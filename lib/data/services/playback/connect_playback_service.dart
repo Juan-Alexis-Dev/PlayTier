@@ -12,13 +12,20 @@ import 'playback_service.dart';
 /// Desktop [PlaybackService] (Linux/Windows) using Spotify Connect through
 /// the Web API (FR-11.3, FR-11.4).
 ///
-/// The Spotify desktop app must be open to appear as a device. The state is
-/// polled every [pollInterval] only while [state] has listeners; between
+/// The Spotify desktop app must be open to appear as a device. Between
 /// polls, use `PlaybackState.positionAt`.
+///
+/// Adaptive polling (FR-11.4, NFR-3), only while [state] has listeners and
+/// the app is in the foreground ([setForeground]):
+/// - every [playingInterval] while playing;
+/// - every [idleInterval] while paused or with nothing playing;
+/// - right after a command, and when the track should end, to catch the
+///   next one without waiting a full interval.
 class ConnectPlaybackService implements PlaybackService {
   ConnectPlaybackService(
     this._api, {
-    this.pollInterval = const Duration(seconds: 5),
+    this.playingInterval = const Duration(seconds: 10),
+    this.idleInterval = const Duration(seconds: 30),
     Future<void> Function(Duration)? delay,
     DateTime Function()? clock,
   })  : _delay = delay ?? ((d) => Future<void>.delayed(d)),
@@ -28,12 +35,24 @@ class ConnectPlaybackService implements PlaybackService {
   final Future<void> Function(Duration) _delay;
   final DateTime Function() _clock;
 
-  /// Time between `GET /me/player` calls (no sub-second polling, C-9).
-  final Duration pollInterval;
+  /// Time between `GET /me/player` calls while playing.
+  final Duration playingInterval;
+
+  /// Time between calls while paused or with nothing playing.
+  final Duration idleInterval;
+
+  /// Smallest wait between polls (no sub-second polling, C-9).
+  static const minDelay = Duration(seconds: 1);
+
+  /// Extra wait after the expected end of a track, so Spotify has already
+  /// moved to the next one.
+  static const endOfTrackMargin = Duration(seconds: 1);
 
   late final StreamController<PlaybackState?> _controller =
-      StreamController.broadcast(onListen: _startPolling, onCancel: _stop);
+      StreamController.broadcast(onListen: _resume, onCancel: _stop);
   Timer? _timer;
+  bool _foreground = true;
+  PlaybackState? _last;
 
   @override
   Stream<PlaybackState?> get state => _controller.stream;
@@ -84,6 +103,19 @@ class ConnectPlaybackService implements PlaybackService {
   Future<void> transferTo(String deviceId) =>
       _command(() => _api.transferPlayback(deviceId));
 
+  /// Stops polling while the app is in the background or minimized, and
+  /// polls again right away when it comes back (FR-11.4). Called from the
+  /// app's lifecycle listener.
+  void setForeground(bool foreground) {
+    if (foreground == _foreground) return;
+    _foreground = foreground;
+    if (foreground) {
+      _resume();
+    } else {
+      _stop();
+    }
+  }
+
   @override
   Future<void> dispose() async {
     _stop();
@@ -123,24 +155,60 @@ class ConnectPlaybackService implements PlaybackService {
     }
   }
 
-  void _startPolling() {
-    unawaited(_refresh());
-    _timer = Timer.periodic(pollInterval, (_) => _refresh());
-  }
+  bool get _shouldPoll =>
+      _foreground && _controller.hasListener && !_controller.isClosed;
+
+  void _resume() => unawaited(_refresh());
 
   void _stop() {
     _timer?.cancel();
     _timer = null;
   }
 
+  /// Polls now and schedules the next poll from the new state.
   Future<void> _refresh() async {
-    if (!_controller.hasListener) return;
+    if (!_shouldPoll) return;
+    _stop(); // A command poll replaces the scheduled one.
     try {
       final player = await _api.getPlayer();
-      if (!_controller.isClosed) _controller.add(toState(player, _clock()));
+      _last = toState(player, _clock());
+      if (!_controller.isClosed) _controller.add(_last);
     } on Exception {
       // Keep the last state; the next poll tries again.
     }
+    _schedule();
+  }
+
+  void _schedule() {
+    _stop();
+    if (!_shouldPoll) return;
+    final wait = nextPollDelay(
+      _last,
+      _clock(),
+      playing: playingInterval,
+      idle: idleInterval,
+    );
+    _timer = Timer(wait, () => unawaited(_refresh()));
+  }
+
+  /// How long to wait before the next poll for [state] read at [now].
+  ///
+  /// Playing: [playing], or less when the track ends sooner (end +
+  /// [endOfTrackMargin]). Paused or nothing playing: [idle]. Never less
+  /// than [minDelay]. Visible for tests.
+  static Duration nextPollDelay(
+    PlaybackState? state,
+    DateTime now, {
+    required Duration playing,
+    required Duration idle,
+  }) {
+    if (state == null || !state.isPlaying) return idle;
+    final remaining = state.duration - state.positionAt(now);
+    if (state.duration > Duration.zero && remaining < playing) {
+      final untilNext = remaining + endOfTrackMargin;
+      return untilNext < minDelay ? minDelay : untilNext;
+    }
+    return playing;
   }
 
   /// Converts a Web API player into a [PlaybackState] read at [now].
