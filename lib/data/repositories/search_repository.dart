@@ -6,14 +6,33 @@ import '../services/spotify/dto/spotify_playlist_item_dto.dart';
 import '../services/spotify/spotify_api_service.dart';
 
 /// Spotify track search with the "already in main" flag (FR-12).
+///
+/// Keeps the last [cacheSize] searches (query + page) for [cacheMaxAge],
+/// so a repeated search makes no request (FR-9.6). Only Spotify's answer
+/// is cached: the "already in main" flag is read again every time.
 class SearchRepository {
-  SearchRepository({required this._api, required this._db});
+  SearchRepository({
+    required this._api,
+    required this._db,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final SpotifyApiService _api;
   final AppDatabase _db;
+  final DateTime Function() _clock;
 
   /// Results per page. A full page means there may be more.
   static const pageSize = SpotifyApiService.searchLimit;
+
+  /// Searches kept in memory (each page counts as one).
+  static const cacheSize = 20;
+
+  /// How long a cached search is used.
+  static const cacheMaxAge = Duration(minutes: 10);
+
+  /// `query|offset` → Spotify's answer, least recently used first.
+    final _cache =
+      <String, ({DateTime at, List<SpotifyPlaylistItemDto> items})>{};
 
   /// Searches Spotify for tracks matching [query].
   ///
@@ -28,7 +47,7 @@ class SearchRepository {
     if (text.isEmpty) return const Result.ok([]);
 
     try {
-      final items = await _api.searchTracks(text, offset: offset);
+      final items = await _cachedSearch(text, offset);
       final inMain = await _idsInMain(items.map((t) => t.id).toSet());
       return Result.ok([
         for (final item in items)
@@ -41,6 +60,27 @@ class SearchRepository {
     } on Exception catch (e) {
       return Result.error(e);
     }
+  }
+
+  /// Spotify's answer for [text] at [offset], from the cache when fresh.
+  Future<List<SpotifyPlaylistItemDto>> _cachedSearch(
+    String text,
+    int offset,
+  ) async {
+    final key = '${text.toLowerCase()}|$offset';
+    final now = _clock();
+    final hit = _cache.remove(key);
+    if (hit != null && now.difference(hit.at) < cacheMaxAge) {
+      _cache[key] = hit; // most recently used now
+      return hit.items;
+    }
+
+    final items = await _api.searchTracks(text, offset: offset);
+    _cache[key] = (at: now, items: items);
+    while (_cache.length > cacheSize) {
+      _cache.remove(_cache.keys.first);
+    }
+    return items;
   }
 
   /// The subset of [ids] that are in the local main playlist.
