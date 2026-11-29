@@ -110,6 +110,19 @@ class DiscoverRepository {
   /// Mode 2: Last.fm top tracks requested per genre (any artist).
   static const tracksPerTag = 30;
 
+  /// Own parameters: Last.fm suggestions shared among the chosen artists
+  /// (or genres). With few chips each one needs more suggestions, because
+  /// the user often has most of an artist's top tracks already.
+  static const ownParametersSuggestions = 100;
+
+  /// Top tracks to ask Last.fm for each of [count] chosen values: an even
+  /// share of [ownParametersSuggestions], never less than [minimum].
+  static int ownShare(int count, {required int minimum}) {
+    if (count <= 0) return minimum;
+    final share = (ownParametersSuggestions / count).ceil();
+    return share < minimum ? minimum : share;
+  }
+
   /// Mode 3: favourite tracks (highest level) used as seeds, picked at
   /// random from the top [seedTrackPool].
   static const seedTrackPool = 20;
@@ -177,10 +190,14 @@ class DiscoverRepository {
     if (lastFm == null) return Result.error(_noLastFm);
 
     try {
+      // Own parameters pass the artists: more suggestions per artist.
+      final perArtist = artists == null
+          ? tracksPerArtist
+          : ownShare(artists.length, minimum: tracksPerArtist);
       artists ??= _pick(await _topArtistNames(artistPool), artistsPerRun);
       final topTracks = await Future.wait([
         for (final artist in artists)
-          lastFm.getArtistTopTracks(artist, limit: tracksPerArtist),
+          lastFm.getArtistTopTracks(artist, limit: perArtist),
       ]);
       // Drop owned tracks before mixing, so every artist keeps its turn.
       final owned = (await _ownedSongs()).keys;
@@ -218,6 +235,10 @@ class DiscoverRepository {
     if (lastFm == null) return Result.error(_noLastFm);
 
     try {
+      // Own parameters pass the genres: more suggestions per genre.
+      final perTag = genres == null
+          ? tracksPerTag
+          : ownShare(genres.length, minimum: tracksPerTag);
       genres ??= _pick(await _topGenres(genrePool), genresPerRun);
       final artistPools = await _topArtistsOfGenres(
         genres,
@@ -236,7 +257,7 @@ class DiscoverRepository {
         for (final artist in artists)
           lastFm.getArtistTopTracks(artist, limit: tracksPerArtist),
         for (final genre in genres)
-          lastFm.getTagTopTracks(genre, limit: tracksPerTag),
+          lastFm.getTagTopTracks(genre, limit: perTag),
       ]);
       final byArtist = {
         for (final (i, artist) in artists.indexed) artist: responses[i],
