@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -96,5 +98,37 @@ void main() {
 
     expect(response.statusCode, 429);
     expect(calls, 3); // 1 try + 2 retries
+  });
+
+  test('on 429 with a long Retry-After returns it without waiting', () async {
+    final waits = <Duration>[];
+    var calls = 0;
+    final client = SpotifyHttpClient(
+      getAccessToken: () async => 't',
+      refreshAccessToken: () async => null,
+      delay: (d) async => waits.add(d),
+      inner: MockClient((request) async {
+        calls++;
+        // QUOTA_EXCEEDED usually comes with a long Retry-After.
+        return http.Response('', 429, headers: {'retry-after': '3600'});
+      }),
+    );
+
+    final response = await client.get(uri);
+
+    expect(response.statusCode, 429);
+    expect(calls, 1);
+    expect(waits, isEmpty);
+  });
+
+  test('a request that never answers times out', () async {
+    final client = SpotifyHttpClient(
+      getAccessToken: () async => 't',
+      refreshAccessToken: () async => null,
+      requestTimeout: const Duration(milliseconds: 50),
+      inner: MockClient((request) => Completer<http.Response>().future),
+    );
+
+    expect(client.get(uri), throwsA(isA<TimeoutException>()));
   });
 }
