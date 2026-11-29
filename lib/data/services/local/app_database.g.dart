@@ -3162,6 +3162,280 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
   }
 }
 
+class $DiscoverMatchesTable extends DiscoverMatches
+    with TableInfo<$DiscoverMatchesTable, DiscoverMatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DiscoverMatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackJsonMeta = const VerificationMeta(
+    'trackJson',
+  );
+  @override
+  late final GeneratedColumn<String> trackJson = GeneratedColumn<String>(
+    'track_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cachedAtMeta = const VerificationMeta(
+    'cachedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cachedAt = GeneratedColumn<DateTime>(
+    'cached_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, trackJson, cachedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'discover_matches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DiscoverMatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('track_json')) {
+      context.handle(
+        _trackJsonMeta,
+        trackJson.isAcceptableOrUnknown(data['track_json']!, _trackJsonMeta),
+      );
+    }
+    if (data.containsKey('cached_at')) {
+      context.handle(
+        _cachedAtMeta,
+        cachedAt.isAcceptableOrUnknown(data['cached_at']!, _cachedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cachedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  DiscoverMatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DiscoverMatchRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      trackJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_json'],
+      ),
+      cachedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cached_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DiscoverMatchesTable createAlias(String alias) {
+    return $DiscoverMatchesTable(attachedDatabase, alias);
+  }
+}
+
+class DiscoverMatchRow extends DataClass
+    implements Insertable<DiscoverMatchRow> {
+  /// Normalized `name|artist` of the Last.fm suggestion
+  /// (`DiscoverRepository.songKey`).
+  final String key;
+
+  /// The matched track as Spotify track JSON; null when Spotify had no
+  /// match (a miss is cached too).
+  final String? trackJson;
+  final DateTime cachedAt;
+  const DiscoverMatchRow({
+    required this.key,
+    this.trackJson,
+    required this.cachedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    if (!nullToAbsent || trackJson != null) {
+      map['track_json'] = Variable<String>(trackJson);
+    }
+    map['cached_at'] = Variable<DateTime>(cachedAt);
+    return map;
+  }
+
+  DiscoverMatchesCompanion toCompanion(bool nullToAbsent) {
+    return DiscoverMatchesCompanion(
+      key: Value(key),
+      trackJson: trackJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackJson),
+      cachedAt: Value(cachedAt),
+    );
+  }
+
+  factory DiscoverMatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DiscoverMatchRow(
+      key: serializer.fromJson<String>(json['key']),
+      trackJson: serializer.fromJson<String?>(json['trackJson']),
+      cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'trackJson': serializer.toJson<String?>(trackJson),
+      'cachedAt': serializer.toJson<DateTime>(cachedAt),
+    };
+  }
+
+  DiscoverMatchRow copyWith({
+    String? key,
+    Value<String?> trackJson = const Value.absent(),
+    DateTime? cachedAt,
+  }) => DiscoverMatchRow(
+    key: key ?? this.key,
+    trackJson: trackJson.present ? trackJson.value : this.trackJson,
+    cachedAt: cachedAt ?? this.cachedAt,
+  );
+  DiscoverMatchRow copyWithCompanion(DiscoverMatchesCompanion data) {
+    return DiscoverMatchRow(
+      key: data.key.present ? data.key.value : this.key,
+      trackJson: data.trackJson.present ? data.trackJson.value : this.trackJson,
+      cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscoverMatchRow(')
+          ..write('key: $key, ')
+          ..write('trackJson: $trackJson, ')
+          ..write('cachedAt: $cachedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, trackJson, cachedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiscoverMatchRow &&
+          other.key == this.key &&
+          other.trackJson == this.trackJson &&
+          other.cachedAt == this.cachedAt);
+}
+
+class DiscoverMatchesCompanion extends UpdateCompanion<DiscoverMatchRow> {
+  final Value<String> key;
+  final Value<String?> trackJson;
+  final Value<DateTime> cachedAt;
+  final Value<int> rowid;
+  const DiscoverMatchesCompanion({
+    this.key = const Value.absent(),
+    this.trackJson = const Value.absent(),
+    this.cachedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DiscoverMatchesCompanion.insert({
+    required String key,
+    this.trackJson = const Value.absent(),
+    required DateTime cachedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       cachedAt = Value(cachedAt);
+  static Insertable<DiscoverMatchRow> custom({
+    Expression<String>? key,
+    Expression<String>? trackJson,
+    Expression<DateTime>? cachedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (trackJson != null) 'track_json': trackJson,
+      if (cachedAt != null) 'cached_at': cachedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DiscoverMatchesCompanion copyWith({
+    Value<String>? key,
+    Value<String?>? trackJson,
+    Value<DateTime>? cachedAt,
+    Value<int>? rowid,
+  }) {
+    return DiscoverMatchesCompanion(
+      key: key ?? this.key,
+      trackJson: trackJson ?? this.trackJson,
+      cachedAt: cachedAt ?? this.cachedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (trackJson.present) {
+      map['track_json'] = Variable<String>(trackJson.value);
+    }
+    if (cachedAt.present) {
+      map['cached_at'] = Variable<DateTime>(cachedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiscoverMatchesCompanion(')
+          ..write('key: $key, ')
+          ..write('trackJson: $trackJson, ')
+          ..write('cachedAt: $cachedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3175,6 +3449,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PalettesTable palettes = $PalettesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $AppPlaylistsTable appPlaylists = $AppPlaylistsTable(this);
+  late final $DiscoverMatchesTable discoverMatches = $DiscoverMatchesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3190,6 +3467,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     palettes,
     settings,
     appPlaylists,
+    discoverMatches,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5873,6 +6151,183 @@ typedef $$AppPlaylistsTableProcessedTableManager =
       AppPlaylistRow,
       PrefetchHooks Function()
     >;
+typedef $$DiscoverMatchesTableCreateCompanionBuilder =
+    DiscoverMatchesCompanion Function({
+      required String key,
+      Value<String?> trackJson,
+      required DateTime cachedAt,
+      Value<int> rowid,
+    });
+typedef $$DiscoverMatchesTableUpdateCompanionBuilder =
+    DiscoverMatchesCompanion Function({
+      Value<String> key,
+      Value<String?> trackJson,
+      Value<DateTime> cachedAt,
+      Value<int> rowid,
+    });
+
+class $$DiscoverMatchesTableFilterComposer
+    extends Composer<_$AppDatabase, $DiscoverMatchesTable> {
+  $$DiscoverMatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackJson => $composableBuilder(
+    column: $table.trackJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DiscoverMatchesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DiscoverMatchesTable> {
+  $$DiscoverMatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackJson => $composableBuilder(
+    column: $table.trackJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DiscoverMatchesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DiscoverMatchesTable> {
+  $$DiscoverMatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get trackJson =>
+      $composableBuilder(column: $table.trackJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cachedAt =>
+      $composableBuilder(column: $table.cachedAt, builder: (column) => column);
+}
+
+class $$DiscoverMatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DiscoverMatchesTable,
+          DiscoverMatchRow,
+          $$DiscoverMatchesTableFilterComposer,
+          $$DiscoverMatchesTableOrderingComposer,
+          $$DiscoverMatchesTableAnnotationComposer,
+          $$DiscoverMatchesTableCreateCompanionBuilder,
+          $$DiscoverMatchesTableUpdateCompanionBuilder,
+          (
+            DiscoverMatchRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DiscoverMatchesTable,
+              DiscoverMatchRow
+            >,
+          ),
+          DiscoverMatchRow,
+          PrefetchHooks Function()
+        > {
+  $$DiscoverMatchesTableTableManager(
+    _$AppDatabase db,
+    $DiscoverMatchesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DiscoverMatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DiscoverMatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DiscoverMatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String?> trackJson = const Value.absent(),
+                Value<DateTime> cachedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DiscoverMatchesCompanion(
+                key: key,
+                trackJson: trackJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                Value<String?> trackJson = const Value.absent(),
+                required DateTime cachedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DiscoverMatchesCompanion.insert(
+                key: key,
+                trackJson: trackJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DiscoverMatchesTable, DiscoverMatchRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DiscoverMatchesTable,
+                    DiscoverMatchRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DiscoverMatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DiscoverMatchesTable,
+      DiscoverMatchRow,
+      $$DiscoverMatchesTableFilterComposer,
+      $$DiscoverMatchesTableOrderingComposer,
+      $$DiscoverMatchesTableAnnotationComposer,
+      $$DiscoverMatchesTableCreateCompanionBuilder,
+      $$DiscoverMatchesTableUpdateCompanionBuilder,
+      (
+        DiscoverMatchRow,
+        BaseReferences<_$AppDatabase, $DiscoverMatchesTable, DiscoverMatchRow>,
+      ),
+      DiscoverMatchRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5897,4 +6352,6 @@ class $AppDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$AppPlaylistsTableTableManager get appPlaylists =>
       $$AppPlaylistsTableTableManager(_db, _db.appPlaylists);
+  $$DiscoverMatchesTableTableManager get discoverMatches =>
+      $$DiscoverMatchesTableTableManager(_db, _db.discoverMatches);
 }

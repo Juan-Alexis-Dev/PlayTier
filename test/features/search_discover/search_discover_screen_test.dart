@@ -137,9 +137,13 @@ void main() {
     // The own-parameters card pushes the grid down.
     await tester.ensureVisible(find.text('New music from your artists'));
     await tester.tap(find.text('New music from your artists'));
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the cooldown repaints every second (FR-10.10).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text(DiscoverViewModel.emptyText), findsOneWidget);
+    // Cooldown (FR-10.10): the card shows the time left.
+    expect(find.text('Try again in 60 s'), findsOneWidget);
   });
 
   testWidgets('typing hides the Discover cards', (tester) async {
@@ -247,7 +251,9 @@ void main() {
     expect(tester.widget<FilledButton>(discoverButton).onPressed, isNotNull);
 
     await tester.tap(discoverButton);
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the cooldown repaints every second (FR-10.10).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     verify(() => discover.fromOwnParameters(
           artists: ['Muse'],

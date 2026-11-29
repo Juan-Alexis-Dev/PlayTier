@@ -11,7 +11,7 @@ part 'app_database.g.dart';
 /// [migration] and regenerate:
 ///
 /// ```bash
-/// dart run build_runner build --delete-conflicting-outputs
+/// dart run build_runner build
 /// ```
 @DriftDatabase(
   tables: [
@@ -25,6 +25,7 @@ part 'app_database.g.dart';
     Palettes,
     Settings,
     AppPlaylists,
+    DiscoverMatches,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -34,12 +35,16 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'playtier'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         // Version 1: create every table.
         onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          // Version 2 (v0.6.1): Discover match cache (FR-10.9).
+          if (from < 2) await m.createTable(discoverMatches);
+        },
         beforeOpen: (details) async {
           // SQLite ignores foreign keys (and cascades) unless enabled.
           await customStatement('PRAGMA foreign_keys = ON');

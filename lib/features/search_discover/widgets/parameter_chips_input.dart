@@ -68,7 +68,10 @@ class ParameterChipsInput extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.auto_awesome),
-                label: const Text('Discover'),
+                label: Text(switch (vm.cooldownLeft(DiscoverMode.custom)) {
+                  final Duration left => 'Discover (${left.inSeconds} s)',
+                  null => 'Discover',
+                }),
               ),
             ),
           ],

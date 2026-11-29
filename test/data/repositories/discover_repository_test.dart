@@ -316,6 +316,72 @@ void main() {
       expect(searchCount(), 2);
     });
 
+    DiscoverRepository newRepo({DateTime Function()? clock}) =>
+        DiscoverRepository(
+          api: api,
+          db: db,
+          lastFm: lastFm,
+          shuffle: keepOrder,
+          clock: clock,
+        );
+
+    test('matches are kept on disk: a new session does not search again',
+        () async {
+      spotify[q('Uprising')] = [
+        dto('t1', 'Uprising', artists: ['Muse', 'Guest']),
+      ];
+      final candidates = [lf('Uprising'), lf('Nothing Here')];
+      await repo.matchTracks(candidates);
+
+      // Like reopening the app: a new repository on the same database.
+      final again = okValue(await newRepo().matchTracks(candidates));
+
+      expect(searchCount(), 2); // only the first session searched
+      final hit = again.single;
+      expect(hit.track.id, 't1');
+      expect(hit.track.uri, 'spotify:track:t1');
+      expect(hit.track.albumName, 'Album t1');
+      expect(hit.track.coverUrl, 'https://img/t1');
+      expect(hit.track.duration, const Duration(seconds: 200));
+      expect(hit.artistNames, ['Muse', 'Guest']);
+    });
+
+    test('matches older than 30 days are searched again', () async {
+      var now = DateTime(2026, 11, 28);
+      spotify[q('Uprising')] = [dto('t1', 'Uprising')];
+      await newRepo(clock: () => now).matchTracks([lf('Uprising')]);
+
+      now = now.add(
+        DiscoverRepository.matchCacheMaxAge + const Duration(days: 1),
+      );
+      await newRepo(clock: () => now).matchTracks([lf('Uprising')]);
+
+      expect(searchCount(), 2);
+      // The expired row was replaced by the new one.
+      final rows = await db.select(db.discoverMatches).get();
+      expect(rows.single.cachedAt, now);
+    });
+
+    test('a rate limit still saves what was found before it', () async {
+      for (var i = 0; i < 6; i++) {
+        spotify[q('Song $i')] = [dto('s$i', 'Song $i')];
+      }
+      throwFor(
+        {q('Song 4')},
+        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
+      );
+      final candidates = [for (var i = 0; i < 6; i++) lf('Song $i')];
+      await repo.matchTracks(candidates);
+      searchCount(); // marks the first session's searches as verified
+
+      stubSearch(); // the limit is over
+      await newRepo().matchTracks(candidates);
+
+      // Songs 0–3 and 5 were cached; only Song 4 is searched again.
+      // (verify only counts calls not verified before.)
+      expect(searchCount(), 1);
+    });
+
     test('stops after maxSearchesPerRun new searches', () async {
       final candidates = [for (var i = 0; i < 100; i++) lf('Song $i')];
 

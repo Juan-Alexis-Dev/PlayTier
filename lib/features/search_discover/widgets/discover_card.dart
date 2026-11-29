@@ -5,7 +5,8 @@ import '../../../domain/models/discover_mode.dart';
 /// One Discover option: icon, title and description (FR-10).
 ///
 /// Disabled when [onTap] is null; [comingSoon] replaces the description
-/// with "Coming soon". Shows a spinner while [loading].
+/// with "Coming soon", and [waitLeft] with "Try again in N s" (cooldown,
+/// FR-10.10). Shows a spinner while [loading].
 class DiscoverCard extends StatelessWidget {
   const DiscoverCard({
     super.key,
@@ -13,12 +14,17 @@ class DiscoverCard extends StatelessWidget {
     required this.onTap,
     this.loading = false,
     this.comingSoon = false,
+    this.waitLeft,
   });
 
   final DiscoverMode mode;
   final VoidCallback? onTap;
   final bool loading;
   final bool comingSoon;
+  final Duration? waitLeft;
+
+  /// Text shown under the title during a cooldown.
+  static String waitText(Duration left) => 'Try again in ${left.inSeconds} s';
 
   static IconData iconOf(DiscoverMode mode) => switch (mode) {
         DiscoverMode.fromArtists => Icons.person_search,
@@ -66,7 +72,11 @@ class DiscoverCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                comingSoon ? 'Coming soon' : mode.description,
+                switch ((comingSoon, waitLeft)) {
+                  (true, _) => 'Coming soon',
+                  (_, final Duration left) => waitText(left),
+                  _ => mode.description,
+                },
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

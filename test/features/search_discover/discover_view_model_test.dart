@@ -39,6 +39,7 @@ void main() {
   late MockDiscover discover;
   late MockLibrary library;
   late DiscoverViewModel vm;
+  late DateTime now;
 
   setUp(() async {
     discover = MockDiscover();
@@ -54,7 +55,12 @@ void main() {
           vp('rock', 'Rock'),
           vp('alternative rock', 'Alternative Rock'),
         ]));
-    vm = DiscoverViewModel(discover: discover, library: library)..init();
+    now = DateTime(2026, 11, 28, 23);
+    vm = DiscoverViewModel(
+      discover: discover,
+      library: library,
+      clock: () => now,
+    )..init();
     await Future<void>.delayed(Duration.zero); // let the streams emit
   });
   tearDown(() => vm.dispose());
@@ -124,10 +130,68 @@ void main() {
     stubRun(() async => Result.error(Exception('offline')));
     await vm.run(DiscoverMode.fromArtists);
 
+    now = now.add(DiscoverViewModel.cooldown);
     stubRun(() async => const Result.ok(draft));
     await vm.run(DiscoverMode.fromArtists);
 
     expect(vm.errorMessage, isNull);
+  });
+
+  group('cooldown', () {
+    test('the same mode waits 60 s after a run; others do not', () async {
+      stubRun(() async => const Result.ok(draft));
+      await vm.run(DiscoverMode.fromArtists);
+
+      expect(vm.canRun(DiscoverMode.fromArtists), isFalse);
+      expect(
+        vm.cooldownLeft(DiscoverMode.fromArtists),
+        const Duration(seconds: 60),
+      );
+      expect(vm.canRun(DiscoverMode.toTry), isTrue);
+      expect(vm.cooldownLeft(DiscoverMode.toTry), isNull);
+
+      // A run during the cooldown does nothing.
+      expect(await vm.run(DiscoverMode.fromArtists), isNull);
+      verify(() => discover.newFromYourArtists(
+            maxTracks: any(named: 'maxTracks'),
+          )).called(1);
+    });
+
+    test('the time left counts down and rounds up', () async {
+      stubRun(() async => const Result.ok(draft));
+      await vm.run(DiscoverMode.fromArtists);
+
+      now = now.add(const Duration(seconds: 59, milliseconds: 100));
+      expect(
+        vm.cooldownLeft(DiscoverMode.fromArtists),
+        const Duration(seconds: 1),
+      );
+
+      now = now.add(const Duration(seconds: 1));
+      expect(vm.cooldownLeft(DiscoverMode.fromArtists), isNull);
+      expect(vm.canRun(DiscoverMode.fromArtists), isTrue);
+    });
+
+    test('a failed or empty run also starts the cooldown', () async {
+      stubRun(() async => Result.error(Exception('offline')));
+      await vm.run(DiscoverMode.fromArtists);
+
+      expect(vm.cooldownLeft(DiscoverMode.fromArtists), isNotNull);
+    });
+
+    test('own parameters have one cooldown, whatever the chips', () async {
+      when(() => discover.fromOwnParameters(
+            artists: any(named: 'artists'),
+            genres: any(named: 'genres'),
+            maxTracks: any(named: 'maxTracks'),
+          )).thenAnswer((_) async => const Result.ok(draft));
+      vm.addParameter(const DiscoverParameter.artist(id: 'a1', label: 'Muse'));
+      await vm.run(DiscoverMode.custom);
+
+      vm.addParameter(const DiscoverParameter.genre('rock'));
+      expect(vm.canRun(DiscoverMode.custom), isFalse);
+      expect(vm.cooldownLeft(DiscoverMode.custom), isNotNull);
+    });
   });
 
   test('a second tap while running is ignored', () async {

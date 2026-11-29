@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:math';
+
+import 'package:drift/drift.dart';
 
 import '../../domain/engines/genre_cleaner.dart';
 import '../../domain/models/discover_mode.dart';
@@ -38,7 +41,9 @@ class DiscoverRepository {
     required this._db,
     required this._lastFm,
     Shuffler? shuffle,
-  }) : _shuffle = shuffle ?? _randomShuffle;
+    DateTime Function()? clock,
+  })  : _shuffle = shuffle ?? _randomShuffle,
+        _clock = clock ?? DateTime.now;
 
   final SpotifyApiService _api;
   final AppDatabase _db;
@@ -49,11 +54,15 @@ class DiscoverRepository {
   /// Shuffles a list in place (random by default; tests pass their own).
   final Shuffler _shuffle;
 
+  final DateTime Function() _clock;
+
   static final _random = Random();
   static void _randomShuffle(List<Object?> list) => list.shuffle(_random);
 
-  /// Default size of a discover playlist.
-  static const defaultMaxTracks = 50;
+  /// Default size of a discover playlist. Equal to [maxSearchesPerRun]
+  /// (about 1 search per track), so every match from the cache saves a
+  /// search instead of only making the playlist longer (FR-10.9).
+  static const defaultMaxTracks = 40;
 
   /// Spotify results checked per candidate.
   static const _resultsPerSearch = 5;
@@ -66,10 +75,18 @@ class DiscoverRepository {
   /// the cache do not count.
   static const maxSearchesPerRun = 40;
 
-  /// Spotify match of each Last.fm candidate (by [songKey]) found in this
-  /// session, `null` = no match. Running a mode again re-uses it instead of
-  /// searching again.
+  /// How long a Last.fm → Spotify match stays in the disk cache (FR-10.9).
+  static const matchCacheMaxAge = Duration(days: 30);
+
+  /// Spotify match of each Last.fm candidate (by [songKey]), `null` = no
+  /// match. Loaded from the disk cache on the first run of the session;
+  /// running a mode again re-uses it instead of searching again.
   final Map<String, SpotifyPlaylistItemDto?> _matchCache = {};
+
+  /// Matches found in the current run, not written to disk yet.
+  final Map<String, SpotifyPlaylistItemDto?> _unsavedMatches = {};
+
+  bool _cacheLoaded = false;
 
   /// Mode 1: user's artists with the most tracks in the main playlist,
   /// [artistsPerRun] of them picked at random each run.
@@ -517,59 +534,137 @@ class DiscoverRepository {
             c,
       ];
 
-      final matches = <SearchResult>[];
-      final matchIds = <String>{};
-      final matchKeys = <String>{};
-      var next = 0;
-      var searches = 0;
-      while (next < pending.length && matches.length < maxTracks) {
-        // Next batch: up to [parallelSearches] candidates, without going
-        // over [maxSearchesPerRun] new searches (cached ones are free).
-        final batch = <LastFmTrack>[];
-        while (next < pending.length && batch.length < parallelSearches) {
-          final c = pending[next];
-          final cached = _matchCache.containsKey(songKey(c.name, c.artist));
-          if (!cached) {
-            if (searches >= maxSearchesPerRun) break;
-            searches++;
-          }
-          batch.add(c);
-          next++;
-        }
-        if (batch.isEmpty) break;
-
-        final List<SpotifyPlaylistItemDto?> found;
-        try {
-          found = await Future.wait(batch.map(_findOnSpotify));
-        } on SpotifyApiException catch (e) {
-          if (e.statusCode != 429) rethrow;
-          // Rate limited: keep what we have.
-          if (matches.isEmpty) {
-            return const Result.error(RateLimitedException('Spotify'));
-          }
-          break;
-        }
-
-        for (final item in found) {
-          if (item == null || matches.length >= maxTracks) continue;
-          if (owned.ids.contains(item.id) || !matchIds.add(item.id)) continue;
-          // Same song under Spotify's name, or from another album
-          // (single vs album version).
-          final key = songKey(item.name, item.artists.first.name);
-          if (owned.keys.contains(key) || !matchKeys.add(key)) continue;
-
-          matches.add(SearchResult(
-            track: _toTrack(item),
-            artistNames: [for (final a in item.artists) a.name],
-            inMain: false,
-          ));
-        }
+      await _loadMatchCache();
+      try {
+        return Result.ok(await _match(pending, owned, maxTracks));
+      } on RateLimitedException catch (e) {
+        return Result.error(e);
+      } finally {
+        await _saveMatchCache(); // also what was found before a 429
       }
-      return Result.ok(matches);
     } on Exception catch (e) {
       return Result.error(_rateLimitedOr(e));
     }
   }
+
+  /// The search loop of [matchTracks]. Throws [RateLimitedException] when
+  /// Spotify limits requests before anything was found.
+  Future<List<SearchResult>> _match(
+    List<LastFmTrack> pending,
+    ({Set<String> ids, Set<String> keys}) owned,
+    int maxTracks,
+  ) async {
+    final matches = <SearchResult>[];
+    final matchIds = <String>{};
+    final matchKeys = <String>{};
+    var next = 0;
+    var searches = 0;
+    while (next < pending.length && matches.length < maxTracks) {
+      // Next batch: up to [parallelSearches] candidates, without going
+      // over [maxSearchesPerRun] new searches (cached ones are free).
+      final batch = <LastFmTrack>[];
+      while (next < pending.length && batch.length < parallelSearches) {
+        final c = pending[next];
+        final cached = _matchCache.containsKey(songKey(c.name, c.artist));
+        if (!cached) {
+          if (searches >= maxSearchesPerRun) break;
+          searches++;
+        }
+        batch.add(c);
+        next++;
+      }
+      if (batch.isEmpty) break;
+
+      final List<SpotifyPlaylistItemDto?> found;
+      try {
+        found = await Future.wait(batch.map(_findOnSpotify));
+      } on SpotifyApiException catch (e) {
+        if (e.statusCode != 429) rethrow;
+        // Rate limited: keep what we have.
+        if (matches.isEmpty) throw const RateLimitedException('Spotify');
+        break;
+      }
+
+      for (final item in found) {
+        if (item == null || matches.length >= maxTracks) continue;
+        if (owned.ids.contains(item.id) || !matchIds.add(item.id)) continue;
+        // Same song under Spotify's name, or from another album
+        // (single vs album version).
+        final key = songKey(item.name, item.artists.first.name);
+        if (owned.keys.contains(key) || !matchKeys.add(key)) continue;
+
+        matches.add(SearchResult(
+          track: _toTrack(item),
+          artistNames: [for (final a in item.artists) a.name],
+          inMain: false,
+        ));
+      }
+    }
+    return matches;
+  }
+
+  /// Loads the disk cache once per session and drops expired rows.
+  Future<void> _loadMatchCache() async {
+    if (_cacheLoaded) return;
+    _cacheLoaded = true;
+    final cutoff = _clock().subtract(matchCacheMaxAge);
+    await (_db.delete(_db.discoverMatches)
+          ..where((m) => m.cachedAt.isSmallerThanValue(cutoff)))
+        .go();
+    for (final row in await _db.select(_db.discoverMatches).get()) {
+      final json = row.trackJson;
+      _matchCache.putIfAbsent(
+        row.key,
+        () => json == null
+            ? null
+            : SpotifyPlaylistItemDto.tryParseTrack(
+                jsonDecode(json) as Map<String, dynamic>,
+              ),
+      );
+    }
+  }
+
+  /// Writes the matches of this run to the disk cache.
+  Future<void> _saveMatchCache() async {
+    if (_unsavedMatches.isEmpty) return;
+    final now = _clock();
+    final rows = [
+      for (final MapEntry(:key, :value) in _unsavedMatches.entries)
+        DiscoverMatchesCompanion.insert(
+          key: key,
+          trackJson: Value(value == null ? null : jsonEncode(_trackJson(value))),
+          cachedAt: now,
+        ),
+    ];
+    _unsavedMatches.clear();
+    await _db.batch(
+      (b) => b.insertAll(
+        _db.discoverMatches,
+        rows,
+        mode: InsertMode.insertOrReplace,
+      ),
+    );
+  }
+
+  /// [item] as Spotify track JSON, readable by `tryParseTrack`.
+  static Map<String, dynamic> _trackJson(SpotifyPlaylistItemDto item) => {
+        'type': 'track',
+        'id': item.id,
+        'uri': item.uri,
+        'name': item.name,
+        'duration_ms': item.durationMs,
+        'album': {
+          'id': item.albumId,
+          'name': item.albumName,
+          'release_date': ?item.releaseDate,
+          'images': [
+            if (item.coverUrl != null) {'url': item.coverUrl},
+          ],
+        },
+        'artists': [
+          for (final a in item.artists) {'id': a.id, 'name': a.name},
+        ],
+      };
 
   /// Wraps matched tracks in a draft named after [mode].
   static Result<PlaylistDraft> _draft(
@@ -775,7 +870,9 @@ class DiscoverRepository {
   Future<SpotifyPlaylistItemDto?> _findOnSpotify(LastFmTrack candidate) async {
     final key = songKey(candidate.name, candidate.artist);
     if (_matchCache.containsKey(key)) return _matchCache[key];
-    return _matchCache[key] = await _searchSpotify(candidate);
+    final match = await _searchSpotify(candidate);
+    _unsavedMatches[key] = match;
+    return _matchCache[key] = match;
   }
 
   Future<SpotifyPlaylistItemDto?> _searchSpotify(LastFmTrack candidate) async {
