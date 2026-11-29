@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import 'spotify_request_counter.dart';
+
 /// HTTP client for the Spotify Web API.
 ///
 /// - Adds `Authorization: Bearer <token>` to every request.
@@ -12,6 +14,8 @@ import 'package:http/http.dart' as http;
 ///   (e.g. `QUOTA_EXCEEDED`), the `429` is returned right away instead of
 ///   leaving the UI spinning.
 /// - Every request fails with a [TimeoutException] after [requestTimeout].
+/// - With a [counter] (debug builds), every request that reaches Spotify
+///   is counted, retries included (NFR-9).
 ///
 /// Tokens come from callbacks (normally `AuthRepository`), so this class
 /// does not depend on the repository layer.
@@ -23,6 +27,7 @@ class SpotifyHttpClient extends http.BaseClient {
     this.maxRetries = 3,
     this.maxWait = const Duration(seconds: 10),
     this.requestTimeout = const Duration(seconds: 20),
+    this.counter,
     Future<void> Function(Duration)? delay,
   })  : _inner = inner ?? http.Client(),
         _delay = delay ?? ((d) => Future<void>.delayed(d));
@@ -41,6 +46,9 @@ class SpotifyHttpClient extends http.BaseClient {
   /// Longest wait for Spotify to start answering a request.
   final Duration requestTimeout;
 
+  /// Counts requests per endpoint; null in release builds.
+  final SpotifyRequestCounter? counter;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (request is! http.Request) {
@@ -55,6 +63,7 @@ class SpotifyHttpClient extends http.BaseClient {
     while (true) {
       final response =
           await _inner.send(_copy(request, token)).timeout(requestTimeout);
+      counter?.record(request.method, request.url, response.statusCode);
 
       if (response.statusCode == 401 && !refreshed) {
         refreshed = true;
