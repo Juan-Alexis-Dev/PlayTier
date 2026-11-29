@@ -36,12 +36,26 @@ List<SearchResult> page(int start) => [
         result('t$i'),
     ];
 
+/// Fallback for `any(named: 'track')` in `addToMain` mocks.
+const fallbackTrack = Track(
+  id: 'fallback',
+  uri: 'spotify:track:fallback',
+  name: '',
+  artistIds: [],
+  albumId: '',
+  albumName: '',
+  duration: Duration.zero,
+);
+
 void main() {
   late MockSearch search;
   late MockLibrary library;
   late SearchViewModel vm;
 
-  setUpAll(() => registerFallbackValue(<String>[]));
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+    registerFallbackValue(fallbackTrack);
+  });
 
   setUp(() {
     search = MockSearch();
@@ -146,7 +160,11 @@ void main() {
 
   test('add puts the track in main and marks it', () async {
     stubSearch('muse', Result.ok([result('t1'), result('t2')]));
-    when(() => library.addToMain(any()))
+    when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
         .thenAnswer((_) async => const Result.ok(null));
     vm.setQuery('muse');
     await vm.submit();
@@ -154,7 +172,11 @@ void main() {
     final error = await vm.add(vm.results.first);
 
     expect(error, isNull);
-    verify(() => library.addToMain('spotify:track:t1')).called(1);
+    verify(() => library.addToMain(
+          'spotify:track:t1',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
     expect(vm.results.map((r) => r.inMain), [true, false]);
     expect(vm.isDone(vm.results.first), isTrue);
     expect(vm.isAdding('t1'), isFalse);
@@ -165,12 +187,20 @@ void main() {
     final error = await vm.add(result('t1', inMain: true));
 
     expect(error, isNull);
-    verifyNever(() => library.addToMain(any()));
+    verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
   });
 
   test('a failed add keeps the track unmarked', () async {
     stubSearch('muse', Result.ok([result('t1')]));
-    when(() => library.addToMain(any()))
+    when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
         .thenAnswer((_) async => Result.error(Exception('403')));
     vm.setQuery('muse');
     await vm.submit();
@@ -198,7 +228,11 @@ void main() {
       );
       when(() => playlists.addTracks(any(), any()))
           .thenAnswer((_) async => const Result.ok(null));
-      when(() => library.addToMain(any()))
+      when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
           .thenAnswer((_) async => const Result.ok(null));
     });
     tearDown(() => target.dispose());
@@ -216,7 +250,11 @@ void main() {
       expect(error, isNull);
       verify(() => playlists.addTracks('perm1', ['spotify:track:t2']))
           .called(1);
-      verify(() => library.addToMain('spotify:track:t2')).called(1);
+      verify(() => library.addToMain(
+          'spotify:track:t2',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
       expect(target.isDone(result('t2')), isTrue);
       expect(target.addedCount, 1);
     });
@@ -227,7 +265,11 @@ void main() {
       expect(error, isNull);
       verify(() => playlists.addTracks('perm1', ['spotify:track:t2']))
           .called(1);
-      verifyNever(() => library.addToMain(any()));
+      verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
     });
 
     test('a track already in the playlist is not added again', () async {
@@ -235,7 +277,11 @@ void main() {
 
       expect(error, isNull);
       verifyNever(() => playlists.addTracks(any(), any()));
-      verifyNever(() => library.addToMain(any()));
+      verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
     });
 
     test('if the playlist fails, main is not touched', () async {
@@ -245,12 +291,20 @@ void main() {
       final error = await target.add(result('t2'));
 
       expect(error, contains('this playlist'));
-      verifyNever(() => library.addToMain(any()));
+      verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
       expect(target.isDone(result('t2')), isFalse);
     });
 
     test('if only main fails, the track stays in the playlist', () async {
-      when(() => library.addToMain(any()))
+      when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
           .thenAnswer((_) async => Result.error(Exception('500')));
 
       final error = await target.add(result('t2'));

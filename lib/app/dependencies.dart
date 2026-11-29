@@ -53,7 +53,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   // Debug builds count Spotify requests and log a summary every 5 minutes
   // (NFR-9), to check the API budget (NFR-3).
   final requestCounter = kDebugMode ? SpotifyRequestCounter() : null;
-  requestCounter?.startLogging(debugPrint);
+requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final httpClient = SpotifyHttpClient(
     getAccessToken: authRepository.getAccessToken,
     refreshAccessToken: authRepository.refreshAccessToken,

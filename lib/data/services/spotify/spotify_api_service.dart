@@ -68,6 +68,15 @@ class SpotifyApiService {
     return SpotifyArtistDto.fromJson(json);
   }
 
+  /// One track (`GET /tracks/{id}`), or null if it is not playable.
+  Future<SpotifyPlaylistItemDto?> getTrack(String trackId) async {
+    final json = await _getJson(
+      Uri.parse('$_baseUrl/tracks/$trackId')
+          .replace(queryParameters: {'market': 'from_token'}),
+    );
+    return SpotifyPlaylistItemDto.tryParseTrack(json);
+  }
+
   /// Max results per search request in Development Mode (Feb 2026).
   static const searchLimit = 10;
 
@@ -136,10 +145,27 @@ class SpotifyApiService {
   }
 
   /// Appends [uris] to a playlist in order, in chunks of 100.
-  Future<void> addPlaylistItems(String playlistId, List<String> uris) async {
+  ///
+  /// Returns the playlist's new `snapshot_id` (from the last chunk), or
+  /// null if Spotify did not send one.
+  Future<String?> addPlaylistItems(String playlistId, List<String> uris) async {
     final uri = _itemsUri(playlistId);
+    String? snapshotId;
     for (final chunk in _chunks(uris)) {
-      await _send('POST', uri, body: {'uris': chunk});
+      final response = await _send('POST', uri, body: {'uris': chunk});
+      snapshotId = _snapshotOf(response) ?? snapshotId;
+    }
+    return snapshotId;
+  }
+
+  static String? _snapshotOf(http.Response response) {
+    try {
+      final json = jsonDecode(response.body);
+      return json is Map<String, dynamic>
+          ? json['snapshot_id'] as String?
+          : null;
+    } on FormatException {
+      return null;
     }
   }
 

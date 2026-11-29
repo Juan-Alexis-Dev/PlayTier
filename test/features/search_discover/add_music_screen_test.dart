@@ -31,12 +31,26 @@ SearchResult result(String id, {bool inMain = false}) => SearchResult(
       inMain: inMain,
     );
 
+/// Fallback for `any(named: 'track')` in `addToMain` mocks.
+const fallbackTrack = Track(
+  id: 'fallback',
+  uri: 'spotify:track:fallback',
+  name: '',
+  artistIds: [],
+  albumId: '',
+  albumName: '',
+  duration: Duration.zero,
+);
+
 void main() {
   late MockSearch search;
   late MockLibrary library;
   late MockPlaylists playlists;
 
-  setUpAll(() => registerFallbackValue(<String>[]));
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+    registerFallbackValue(fallbackTrack);
+  });
 
   setUp(() {
     search = MockSearch();
@@ -98,7 +112,11 @@ void main() {
         .thenAnswer((_) async => Result.ok([result('t2')]));
     when(() => playlists.addTracks(any(), any()))
         .thenAnswer((_) async => const Result.ok(null));
-    when(() => library.addToMain(any()))
+    when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
         .thenAnswer((_) async => const Result.ok(null));
     await pumpScreen(tester);
     await type(tester, 'muse');
@@ -108,7 +126,11 @@ void main() {
 
     verify(() => playlists.addTracks('perm1', ['spotify:track:t2']))
         .called(1);
-    verify(() => library.addToMain('spotify:track:t2')).called(1);
+    verify(() => library.addToMain(
+          'spotify:track:t2',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
     expect(find.byTooltip('In this playlist'), findsOneWidget);
     expect(find.text('Added "Song t2" to "Road trip".'), findsOneWidget);
   });

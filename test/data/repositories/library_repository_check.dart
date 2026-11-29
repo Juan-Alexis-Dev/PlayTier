@@ -26,7 +26,7 @@ void main() {
     repo = LibraryRepository(api: api, db: db, settings: settings);
 
     when(settings.getMainPlaylistId).thenAnswer((_) async => 'main1');
-    when(() => api.addPlaylistItems(any(), any())).thenAnswer((_) async {});
+    when(() => api.addPlaylistItems(any(), any())).thenAnswer((_) async => null);
     // The sync after adding is not under test here; it fails quietly.
     when(() => api.getPlaylistInfo(any())).thenThrow(Exception('offline'));
   });

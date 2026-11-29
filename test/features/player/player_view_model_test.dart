@@ -12,6 +12,7 @@ import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/playback_state.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/features/player/player_view_model.dart';
+import 'package:playtier/domain/models/track.dart';
 
 class MockPlayback extends Mock implements PlaybackRepository {}
 
@@ -40,6 +41,17 @@ PlaybackState playing({
 /// Lets the stream deliver its events.
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
+/// Fallback for `any(named: 'track')` in `addToMain` mocks.
+const fallbackTrack = Track(
+  id: 'fallback',
+  uri: 'spotify:track:fallback',
+  name: '',
+  artistIds: [],
+  albumId: '',
+  albumName: '',
+  duration: Duration.zero,
+);
+
 void main() {
   late MockPlayback playback;
   late MockLevels levels;
@@ -51,6 +63,7 @@ void main() {
   late PlayerViewModel vm;
 
   setUpAll(() {
+    registerFallbackValue(fallbackTrack);
     registerFallbackValue(LikeLevel.defaultLevel);
     registerFallbackValue(Duration.zero);
     registerFallbackValue(RepeatMode.off);
@@ -77,7 +90,11 @@ void main() {
     when(() => levels.watchLevels()).thenAnswer((_) => levelRows.stream);
     when(() => levels.setLevel(any(), any()))
         .thenAnswer((_) async => const Result.ok(null));
-    when(() => library.addToMain(any()))
+    when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
         .thenAnswer((_) async => const Result.ok(null));
 
     vm = PlayerViewModel(
@@ -302,7 +319,11 @@ void main() {
       await startPlaying(const {});
 
       expect(await vm.addToMainPlaylist(), isNull);
-      verify(() => library.addToMain('spotify:track:t1')).called(1);
+      verify(() => library.addToMain(
+          'spotify:track:t1',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
       expect(vm.addingToMain, isFalse);
     });
 
@@ -317,7 +338,11 @@ void main() {
       expect(vm.waitingForSync, isTrue);
       // A second call does nothing.
       await vm.addToMainPlaylist();
-      verify(() => library.addToMain('spotify:track:t1')).called(1);
+      verify(() => library.addToMain(
+          'spotify:track:t1',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
 
       // The sync brings it in with level 1: stars on, no message.
       levelRows.add(const {'t1': 1});
@@ -327,7 +352,11 @@ void main() {
     });
 
     test('a failed add offers the button again', () async {
-      when(() => library.addToMain(any()))
+      when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
           .thenAnswer((_) async => Result.error(Exception('offline')));
       await startPlaying(const {});
 
@@ -338,7 +367,11 @@ void main() {
     });
 
     test('a failed add returns a message', () async {
-      when(() => library.addToMain(any()))
+      when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
           .thenAnswer((_) async => Result.error(Exception('offline')));
       await startPlaying(const {});
 
@@ -353,7 +386,11 @@ void main() {
       await startPlaying(const {'t1': 2});
 
       await vm.addToMainPlaylist();
-      verifyNever(() => library.addToMain(any()));
+      verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
     });
 
     test('stars become enabled once the sync gives it level 1', () async {
