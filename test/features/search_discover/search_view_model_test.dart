@@ -112,6 +112,45 @@ void main() {
     expect(vm.hasSearched, isFalse);
   });
 
+  group('minimum length and debounce (FR-9.6)', () {
+    test('one character does not search, by typing or submitting',
+        () async {
+      vm.setQuery('m');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await vm.submit();
+
+      expect(vm.canSearch, isFalse);
+      verifyNever(() => search.search(any(), offset: any(named: 'offset')));
+    });
+
+    test('two characters are enough (e.g. "U2")', () async {
+      stubSearch('U2', Result.ok([result('t1')]));
+
+      vm.setQuery('U2');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      expect(vm.canSearch, isTrue);
+      verify(() => search.search('U2', offset: 0)).called(1);
+    });
+
+    test('going back to one character clears the results', () async {
+      stubSearch('muse', Result.ok([result('t1')]));
+      vm.setQuery('muse');
+      await vm.submit();
+
+      vm.setQuery('m');
+
+      expect(vm.results, isEmpty);
+      expect(vm.hasSearched, isFalse);
+    });
+
+    test('the default debounce is 600 ms', () {
+      final defaults = SearchViewModel(search: search, library: library);
+      addTearDown(defaults.dispose);
+      expect(defaults.debounce, const Duration(milliseconds: 600));
+    });
+  });
+
   test('a late answer of an older search is ignored', () async {
     final slow = Completer<Result<List<SearchResult>>>();
     when(() => search.search('old', offset: 0))
