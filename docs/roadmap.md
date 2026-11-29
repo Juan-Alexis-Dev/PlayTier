@@ -1,7 +1,7 @@
 # Music Program — Roadmap
 
 > Step-by-step plan from zero to v1.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
-> Last updated: 2026-11-26
+> Last updated: 2026-11-28
 
 ## How to use this plan
 
@@ -117,7 +117,7 @@
 8. Liked page: levels 2–5, level filter bar.
 9. Set the level from track lists without playing (long press / "More options" → level sheet) + "★N" badge next to the duration (FR-3.3, FR-3.4).
 10. Device selector (play on PC from phone).
-11. Test v0.3 on Android, Linux and Windows.
+11. Test v0.3 on Android, Linux and Windows (`docs/testing/v0.3.md`).
 
 **Definition of done:** levels can be set from Now Playing and from any track list; shuffle respects levels and spacing; Liked page filters by level; mini-player works on phone and desktop.
 
@@ -158,18 +158,39 @@
 7. Own parameters: autocomplete chips input → modes 1/2 with chosen values.
 8. All modes end in the Preview screen; Permanent creates only the playlist.
 
+Fixes found while testing: random seeds per run (FR-10.8); no duplicate "Add to main" (FR-2.7); rate limits: timeouts, no long `Retry-After` waits, 40-search cap, session cache, partial results (FR-10.11, NFR-10).
+
 **Definition of done:** each card returns a reasonable list of tracks the user does not have, and it can be played or saved.
 
 ---
 
-## v0.7 — About, lyrics and palette import
+## v0.6.1 — API budget
+
+**Goal:** normal use stays well below Spotify's Development Mode quota (C-9, NFR-3). Found in v0.6 testing: Discover got `429 QUOTA_EXCEEDED`.
+
+1. Request counter per endpoint in debug builds; log a summary every 5 minutes (NFR-9). Write down a baseline before the next steps.
+2. Adaptive desktop polling: 10 s playing, 30 s paused or no device, stopped in background; extra poll after commands and at the end of the track; Lyrics without extra polling (FR-11.4, FR-13.3).
+3. Add to main: insert the track locally and store the `snapshot_id` from Spotify's response, without downloading the whole playlist (FR-2.6).
+4. Discover: persistent match cache in drift (30 days) + 60 s cooldown per mode with the time left on the card (FR-10.9, FR-10.10).
+5. Search: minimum 2 characters, 600 ms debounce, cache of the last 20 queries for 10 minutes (FR-9.6).
+6. Measure again with the counter and test v0.6.1 on Android, Linux and Windows (`docs/testing/v0.6.1.md`).
+
+**Definition of done:** with the counter, one hour of listening on desktop ≤ ~360 calls (≈ 0 in background), Add to main ≤ 2, a Discover run ≤ 40 and a repeated run far fewer; no `429` during the manual test.
+
+---
+
+## v0.7 — About, lyrics, palettes and levels file
 
 1. About sheet (Last.fm track/artist info, fallback metadata).
-2. *(If GO in v0.0b)* `LrcParser` + `LyricsSync` + tests, `LyricsRepository`, Lyrics screen with highlight and auto-scroll, LRCLIB credit, Settings toggle.
-3. `PaletteValidator` + tests; import/export palette JSON in Settings.
-4. Settings screen complete: account, main playlist, Home option, manual sync, palettes, lyrics, attributions.
+2. *(If GO in v0.0b)* `LrcParser` + `LyricsSync` + tests, `LyricsRepository`, Lyrics screen with highlight and auto-scroll, LRCLIB credit, Settings toggle. Follows FR-13.3: no extra polling.
+3. `FileService` (pick/save JSON files with `file_picker`), shared by palettes and levels.
+4. `PaletteValidator` + tests; import/export palette JSON in Settings.
+5. `LevelsBackup` model + `LevelsBackupCodec` (encode/decode/validate the levels file) + tests (FR-3.5).
+6. `LevelsRepository.exportBackup()` / `importBackup()` (replace levels, skip tracks not in main) + `PlaylistRepository` import of permanent playlists that still exist in Spotify + tests.
+7. Settings → Like levels: **Export** and **Import** with a summary dialog before applying.
+8. Settings screen complete: account, main playlist, Home option, manual sync, like levels, palettes, lyrics, attributions.
 
-**Definition of done:** all requirements in `requirements.md` are implemented (or explicitly dropped).
+**Definition of done:** all requirements in `requirements.md` are implemented (or explicitly dropped); levels exported on one device and imported on another give the same Liked page and stars.
 
 ---
 
@@ -177,10 +198,10 @@
 
 1. Bug-fix pass on Android, Linux and Windows.
 2. Error and empty states everywhere (no device, no network, 429, empty playlist).
-3. Performance check: filters/shuffle < 200 ms with 2,000 tracks.
+3. Performance check: filters/shuffle < 200 ms with 2,000 tracks; API budget (NFR-3) checked with the request counter.
 4. Accessibility pass: text sizes, contrast, tooltips on icon buttons.
 5. App name, logo and icons (Q-3).
-6. README final: description, screenshots/GIFs, features, architecture summary, setup guide (Spotify app, redirect URIs, Premium, 5-user limit, Last.fm key, `config.json`), attributions, license.
+6. README final: description, screenshots/GIFs, features, architecture summary, setup guide (Spotify app, redirect URIs, Premium, 5-user limit, shared API quota, Last.fm key, `config.json`), palette and levels file formats, attributions, license.
 7. Build artifacts: Android APK, Linux bundle (tar.gz or AppImage), Windows zip.
 8. GitHub Release `v1.0.0` with artifacts and changelog.
 9. Pin the repository on your GitHub profile and add it to LinkedIn/CV.
@@ -191,7 +212,8 @@
 
 ## After v1.0 (ideas, not committed)
 
-- Cross-device sync of levels (export/import or backend).
+- **Automatic** cross-device sync of levels (e.g. one private Spotify playlist per level, or a backend).
 - Riverpod migration.
 - Word-level lyric highlight.
 - Statistics page (top genres/artists of the main playlist).
+- Own parameters: search any Last.fm artist (`artist.search`), not only the library.

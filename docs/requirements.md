@@ -1,7 +1,7 @@
-# Music Program — Requirements (v0.4 draft)
+# Music Program — Requirements (v0.6 draft)
 
 > Working name. Final name and logo pending (author's own design).
-> Last updated: 2026-11-26
+> Last updated: 2026-11-28
 
 ## 1. Overview
 
@@ -21,7 +21,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 | C-6 | Spotify content must be **attributed** (Spotify logo/icon) and **link back** to Spotify. Titles are shown unmodified. | Spotify Design & Branding Guidelines |
 | C-7 | No mixing with **streams from other services** (e.g. YouTube). External services may provide metadata only. | Spotify Developer Policy |
 | C-8 | Removed Spotify endpoints (recommendations, related artists, audio features, artist top tracks, batch fetches, `popularity` field) must not be relied on. Spotify provides **no lyrics** through its API. | Spotify Web API changes (Nov 2024, Feb 2026) |
-| C-9 | API quota is limited and shared per developer account → minimize calls, cache aggressively, handle `429` with retry/backoff. Avoid high-frequency polling. | Spotify Web API (Jul 2026 quota update) |
+| C-9 | Spotify limits are **not published** and come in two kinds: a rate limit over a rolling 30-second window, and a longer **Development Mode quota** (`429` with `reason: QUOTA_EXCEEDED`, where `Retry-After` can be hours). The quota is **shared by every app and every authorized user of the developer account**. The app must stay well below it: follow the API budget (NFR-3), cache aggressively and avoid high-frequency polling. | Spotify Web API (Jul 2026 quota update) |
 | C-10 | App name, logo and default theme must not imply an official Spotify product (e.g. do not copy Spotify's exact green + black look). | Spotify Branding Guidelines |
 | C-11 | Lyrics are copyrighted. Free synced lyrics come from a community source (LRCLIB), not a licensed provider → lyrics feature is for personal, non-commercial use, with attribution, and can be disabled. | Lyrics licensing |
 
@@ -36,6 +36,8 @@ The app does **not** play audio itself. It reads the user's library through the 
 - **Permanent playlist** — A real playlist created in the user's Spotify account.
 - **Playback playlist** — A private Spotify playlist owned by the app where the computed play order is written so Spotify plays it in order.
 - **Theme palette** — A named dark color set (seed color + optional overrides) that styles the whole app.
+- **Levels file** — A JSON file with the like levels and the app's permanent playlists, used to copy them from one device to another (FR-3.5).
+- **API budget** — The maximum number of Spotify Web API calls each action may use (NFR-3).
 
 ## 4. Functional requirements
 
@@ -53,12 +55,31 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-2.3 A new track in the main playlist (added from this app or from Spotify) gets like level 1 and is automatically placed in the matching virtual playlists.
 - FR-2.4 A track removed from the main playlist disappears from all virtual playlists and its like level is deleted. Permanent playlists already created in Spotify are not modified.
 - FR-2.5 Genre enrichment: use Spotify artist genres first; if empty, use Last.fm artist top tags; MusicBrainz as fallback.
+- FR-2.6 When the app adds a track to the main playlist (Search, "Add music", Now Playing), it inserts the track into the local cache with the data it already has and stores the `snapshot_id` returned by Spotify. It does **not** download the whole playlist again.
+- FR-2.7 A track added from the app and not shown locally yet is never added twice: repeated taps and parallel calls do nothing, and the button shows "Added".
 
 ### FR-3 Like levels
 - FR-3.1 Every track in the main playlist has a level from 1 to 5 (default 1). Shown as 5 stars/hearts; UI to raise/lower it.
-- FR-3.2 Levels are stored **locally on each device**. They are **not synced** between devices.
+- FR-3.2 Levels are stored **locally on each device**. They are **not synced automatically** between devices; they can be copied manually with a levels file (FR-3.5).
 - FR-3.3 The level can be set **without playing the track**: long press on a track in any track list (or its "More options" button on desktop) opens a sheet with cover, title and the 5 stars. Tracks not in the main playlist show the stars disabled (same rule as FR-12.4).
 - FR-3.4 Track lists show a small "★N" badge next to the duration for tracks with level 2–5.
+- FR-3.5 **Levels export/import** (Settings):
+  - **Export** saves a levels file (JSON) with every track at level 2–5 and the permanent playlists created with the app (id and name).
+  - **Import** reads a levels file, validates it (app name, format version, levels 1–5) and shows a summary before applying: tracks with a level, tracks not in the main playlist (skipped), permanent playlists.
+  - Import **replaces** the levels: tracks in the file get their level, every other main track goes back to level 1, so both devices end up the same. Permanent playlists from the file are added to the app's list if they still exist in the user's Spotify account.
+  - Moving the file between devices is up to the user (cloud drive, cable, messaging app).
+
+Levels file format (draft):
+
+```json
+{
+  "app": "PlayTier",
+  "version": 1,
+  "exportedAt": "2026-11-26T11:30:00Z",
+  "levels": { "4uLU6hMCjMI75M1A2tKUQC": 5, "7GhIk7Il098yCjg4BQjzvb": 3 },
+  "permanentPlaylists": [{ "id": "37i9dQZF1DXcBWIGoYBM5M", "name": "Rock + Pop" }]
+}
+```
 
 ### FR-4 Weighted shuffle
 - FR-4.1 Applies to any list: main playlist, virtual playlist, filter result, Liked page.
@@ -79,7 +100,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 ### FR-6 Virtual playlists
 - FR-6.1 **Genres page:** one virtual playlist per genre present in the main playlist. A track with several genres appears in several playlists.
 - FR-6.2 **Artists page:** one virtual playlist per artist present in the main playlist (featured artists included).
-- FR-6.3 Virtual playlists update automatically after each sync. Nothing is created in Spotify.
+- FR-6.3 Virtual playlists update automatically after each sync. Nothing is created in Spotify. Because they are computed from the main playlist, every device shows the same virtual playlists.
 
 ### FR-7 Liked page
 - FR-7.1 Shows tracks with level 2–5, each **once**.
@@ -99,6 +120,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-9.3 "Add" from Search = add to the main playlist; it then flows through FR-2.3.
 - FR-9.4 "Add music" inside a **permanent playlist** adds the track to that playlist **and** to the main playlist (if missing).
 - FR-9.5 "Add music" is **hidden** in genre and artist virtual playlists.
+- FR-9.6 Search starts with **2 or more characters**, after a **600 ms** pause in typing (or on submit). The last 20 queries are cached for 10 minutes; a repeated query makes no request.
 
 ### FR-10 Discover
 - FR-10.1 **New music from your artists:** tracks from the user's artists that are not in the main playlist, ranked with Last.fm `artist.getTopTracks`.
@@ -108,12 +130,16 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-10.5 **Own parameters:** input with autocomplete where the user picks artists and/or genres as chips, then runs FR-10.1 / FR-10.2 with them.
 - FR-10.6 Last.fm results are matched to Spotify tracks via Spotify search. Tracks already in the main playlist are excluded.
 - FR-10.7 Results always go through the preview (FR-8). **Permanent → only a new playlist is created in Spotify; the tracks are NOT added to the main playlist.** The user can add individual tracks to the main playlist afterwards (e.g. from Now Playing, FR-12.4).
+- FR-10.8 Each run picks its seeds at random from a pool of the best artists/genres/favourites, so running a mode again gives a different list.
+- FR-10.9 **Search budget:** a run makes at most **40 new Spotify searches**, at most **3 at a time**. Last.fm → Spotify matches (found or not) are cached **on disk for 30 days** and cost nothing on later runs. A Discover playlist can therefore have fewer than 50 tracks.
+- FR-10.10 **Cooldown:** the same mode (or "Own parameters") can run again only after **60 seconds**; the card shows the time left.
+- FR-10.11 If Spotify or Last.fm starts limiting requests during a run, the tracks found so far are kept. If none were found, the message says which service is limiting and asks to try again in a few minutes. A run never waits on a long `Retry-After`.
 
 ### FR-11 Playback control
 - FR-11.1 Play/pause, next, previous, seek, repeat, current track display.
 - FR-11.2 Select target device (e.g. control the PC from the phone).
 - FR-11.3 Android: Spotify App Remote SDK (push updates of player state). Linux/Windows: Web API player endpoints (Spotify Connect).
-- FR-11.4 On desktop, playback position is obtained by polling the player every few seconds and interpolated locally with a timer; re-synced on track change, seek or pause.
+- FR-11.4 On desktop, playback position is obtained by polling the player and interpolated locally with a timer. Polling is adaptive: every **10 s** while playing, every **30 s** while paused or with no active device, and **stopped** while the app is in the background or minimized. An extra poll is made right after a command (play, skip, seek) and when the local timer reaches the end of the track.
 - FR-11.5 Clear message when no active Spotify device is found.
 
 ### FR-12 Now Playing (song view)
@@ -127,7 +153,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-13.0 **Go/no-go:** this feature is built only if the lyrics spike (milestone v0.0b) passes: LRCLIB must have synced lyrics for **≥ 70%** of the author's main playlist and line highlighting must stay in sync on both Android and desktop. Otherwise the feature is dropped and the Lyrics button is removed.
 - FR-13.1 Replaces the song view. Top: playlist name, track name, artist and a back button to the song view.
 - FR-13.2 Rest of the screen: lyrics only.
-- FR-13.3 Synced lyrics: the current line is highlighted with the theme's highlight color and auto-scrolled into view, following the playback position (FR-11.4). Word-level highlight only if the source provides it.
+- FR-13.3 Synced lyrics: the current line is highlighted with the theme's highlight color and auto-scrolled into view, following the playback position (FR-11.4). Word-level highlight only if the source provides it. The Lyrics view uses the interpolated position and adds **no extra polling** (at most one poll when it opens).
 - FR-13.4 Fallback: plain lyrics without highlight; if none, a "No lyrics available" message.
 - FR-13.5 Source: LRCLIB (free, no API key), queried by track name, artist, album and duration. Lyrics cached locally. LRCLIB is credited in the view.
 
@@ -177,7 +203,7 @@ Navigation: bottom bar on phones, side navigation rail on desktop (Linux/Windows
 | 2 | **Search & Discover** | Search bar on top. Text: "Want new music? Try these:". "Own parameters" input (FR-10.5). Four cards in a 2×2 grid: New music from your artists / from your genres / you could like / to try. |
 | 3 | **Genres** | Search bar to find a genre. Symmetric grid of genre cards (name, track count, cover mosaic), ordered by track count. |
 | 4 | **Artists** | Same layout as Genres, with artist content. |
-| 5 | **Settings** | Generic settings page: account, main playlist, Home playlists option, sync (manual sync, last sync time), theme palettes (select/import/export), lyrics on/off, about the app and attributions. |
+| 5 | **Settings** | Generic settings page: account, main playlist, Home playlists option, sync (manual sync, last sync time), like levels (export/import, FR-3.5), theme palettes (select/import/export), lyrics on/off, about the app and attributions. |
 
 Shared screens:
 
@@ -191,12 +217,31 @@ Layout must be symmetric and responsive.
 
 - NFR-1 Platforms: Android, Linux, Windows.
 - NFR-2 Filtering, sorting and shuffle run locally; results in < 200 ms for a 2,000-track library.
-- NFR-3 Minimize API calls: incremental sync, per-artist caching, retry with backoff on `429`, no sub-second polling.
-- NFR-4 Core logic (filters, sort, weighted shuffle, name generator, LRC parser, palette validation) is pure Dart and covered by unit tests.
+- NFR-3 **Spotify API budget.** Normal use must stay well below the Development Mode quota (C-9). Targets, in Spotify Web API calls:
+
+  | Action | Budget |
+  |---|---|
+  | Filters, sorting, preview, like levels | 0 (local) |
+  | Open the app, playlist unchanged | 1 (`snapshot_id` check) |
+  | Sync when the playlist changed | 1 + 1 per 50 tracks |
+  | Search | 1 per new query (0 if cached, FR-9.6) |
+  | Add to main playlist | 1–2 (FR-2.6) |
+  | Play / Temporary | 1 + 1 per 100 tracks |
+  | Weighted shuffle round | 1 per 100 queued items + 1 |
+  | Create a permanent playlist | 1 + 1 per 100 tracks |
+  | Genre enrichment | 1 per new artist, once |
+  | One Discover run | ≤ 40 searches (FR-10.9) |
+  | Listening on desktop | ≤ 6 per minute while playing and visible; 0 in background (FR-11.4) |
+  | Lyrics view open | 0 extra (FR-13.3) |
+  | Android playback (App Remote SDK) | 0 |
+
+- NFR-4 Core logic (filters, sort, weighted shuffle, name generator, LRC parser, palette validation, levels file codec) is pure Dart and covered by unit tests.
 - NFR-5 No secrets in the repository; Client ID and Last.fm API key loaded from local config.
-- NFR-6 README documents setup: Spotify Developer app, redirect URIs, Premium requirement, 5-user limit, Last.fm key, data source attributions, palette file format.
+- NFR-6 README documents setup: Spotify Developer app, redirect URIs, Premium requirement, 5-user limit, Last.fm key, data source attributions, palette and levels file formats.
 - NFR-7 Responsive layout: phone (bottom navigation) and desktop (navigation rail).
 - NFR-8 All colors come from the active theme; no hard-coded colors in widgets.
+- NFR-9 **Request counter** (debug builds): the Spotify HTTP client counts requests per endpoint and logs a summary every 5 minutes, so NFR-3 can be checked with real numbers.
+- NFR-10 **Network robustness:** every Spotify and Last.fm request times out after 20 s. On `429`, the client waits and retries only when `Retry-After` is ≤ 10 s; longer waits fail at once with a clear message instead of a spinner that never ends.
 
 ## 7. External data sources
 
@@ -219,7 +264,8 @@ Layout must be symmetric and responsive.
 - Licensed lyrics providers (e.g. paid Musixmatch plans).
 - Visual theme editor inside the app (palettes are imported as files).
 - Light mode.
-- Cross-device sync of like levels (no backend).
+- **Automatic** cross-device sync of like levels (no backend). Manual copy with a levels file is supported (FR-3.5).
+- Per-user limits on how many playlists or searches a user makes (the API budget, NFR-3, is used instead; Discover only has a short cooldown, FR-10.10).
 
 ## 9. Milestones
 
@@ -233,7 +279,8 @@ Layout must be symmetric and responsive.
 | v0.4 | Genres and Artists pages (virtual playlists) + genre enrichment |
 | v0.5 | Search + add music |
 | v0.6 | Discover |
-| v0.7 | About view + lyrics (if v0.0b passed) + palette import/export |
+| v0.6.1 | API budget: request counter, adaptive desktop polling, add-to-main without full re-sync, Discover disk cache + cooldown, search cache (NFR-3, NFR-9, FR-2.6, FR-9.6, FR-10.9–10.10, FR-11.4) |
+| v0.7 | About view + lyrics (if v0.0b passed) + palette import/export + levels export/import |
 
 ## 10. Open questions
 
@@ -261,3 +308,6 @@ Layout must be symmetric and responsive.
 | 2026-11-13 | Like levels are device-local; no cross-device sync, no backend. |
 | 2026-11-13 | Discover → Permanent creates a playlist only; tracks are not added to the main playlist. |
 | 2026-11-26 | Levels can also be set from track lists without playing (long press / "More options" → level sheet), and lists show a "★N" badge for levels 2–5 (FR-3.3, FR-3.4). Added to v0.3 as issue 9; device selector moves to issue 10. |
+| 2026-11-26 | Levels and the app's permanent playlists can be copied between devices with a JSON levels file (export/import in Settings, FR-3.5). Import replaces the levels so both devices match. Chosen over storing levels in Spotify playlists or a backend. Planned for v0.7, next to palette import/export (shared `FileService`). |
+| 2026-11-28 | "Own parameters" suggestions come from the user's library (artists and genres); searching any Last.fm artist is left for later. |
+| 2026-11-28 | Discover hit Spotify's `429 QUOTA_EXCEEDED` (over 100 searches per run, plus desktop polling every 5 s and every 1 s with Lyrics open). Instead of limiting how many playlists or searches users make, the app follows a per-action API budget (NFR-3): adaptive polling, add-to-main without a full re-sync, a Discover search cap with a disk cache and a 60 s cooldown, a search cache, timeouts, and no long `Retry-After` waits. New milestone v0.6.1. |
