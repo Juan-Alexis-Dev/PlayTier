@@ -750,6 +750,35 @@ void main() {
       expect(draft.tracks.map((t) => t.id), ['a1', 'a2', 'a3']);
     });
 
+    test('both parts share one budget of 40 searches', () async {
+      // Nothing matches on Spotify: every candidate costs a search.
+      stubLastFm(
+        byArtist: {
+          'Radiohead': [for (var i = 0; i < 30; i++) lf('R$i', 'Radiohead')],
+        },
+        byTag: {
+          'alternative': [for (var i = 0; i < 60; i++) lf('T$i', 'Band')],
+        },
+      );
+
+      await repo.newFromYourGenres();
+
+      // Part 1 used 30, part 2 only the 10 left (it used to get 40 more).
+      expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
+    });
+
+    test('each run gets its own budget', () async {
+      stubLastFm(byTag: {
+        'alternative': [for (var i = 0; i < 100; i++) lf('T$i', 'Band')],
+      });
+
+      await repo.newFromYourGenres();
+      expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
+
+      await repo.newFromYourGenres(); // 40 new candidates: a new budget
+      expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
+    });
+
     test('no genres yet returns an empty draft without calls', () async {
       await db.delete(db.artistGenres).go();
       stubLastFm();
@@ -1332,6 +1361,21 @@ void main() {
         'ar-every-0': 'Placebo',
         'ar-songr-0': 'Band R',
       });
+    });
+
+    test('artists and genres together share one budget', () async {
+      stubLastFm(
+        artistTop: {
+          'Placebo': [for (var i = 0; i < 100; i++) lf('P$i', 'Placebo')],
+        },
+        tagTop: {
+          'rock': [for (var i = 0; i < 100; i++) lf('R$i', 'Band')],
+        },
+      );
+
+      await repo.fromOwnParameters(artists: ['Placebo'], genres: ['rock']);
+
+      expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
     });
 
     test('an error in one part returns Error', () async {
