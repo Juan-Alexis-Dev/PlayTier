@@ -1265,6 +1265,32 @@ void main() {
       );
     });
 
+    test('few chosen artists get more suggestions each', () async {
+      stubLastFm();
+
+      await repo.fromOwnParameters(artists: ['Placebo']);
+      verify(() => lastFm.getArtistTopTracks('Placebo', limit: 100))
+          .called(1);
+
+      await repo.fromOwnParameters(artists: ['A', 'B', 'C', 'D', 'E']);
+      verify(() => lastFm.getArtistTopTracks('A', limit: 20)).called(1);
+    });
+
+    test('chosen genres get more suggestions each', () async {
+      stubLastFm();
+
+      await repo.fromOwnParameters(genres: ['rock']);
+
+      verify(() => lastFm.getTagTopTracks('rock', limit: 100)).called(1);
+    });
+
+    test('ownShare splits the suggestions with a minimum', () {
+      expect(DiscoverRepository.ownShare(1, minimum: 15), 100);
+      expect(DiscoverRepository.ownShare(3, minimum: 15), 34);
+      expect(DiscoverRepository.ownShare(10, minimum: 15), 15);
+      expect(DiscoverRepository.ownShare(0, minimum: 15), 15);
+    });
+
     test('genres only: mode 2 with the chosen genres', () async {
       stubLastFm(tagTop: {
         'rock': [lf('Song R', 'Band R')],
