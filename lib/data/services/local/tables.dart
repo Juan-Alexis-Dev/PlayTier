@@ -157,3 +157,20 @@ class AppPlaylists extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+/// Discover: Spotify match of each Last.fm suggestion (FR-10.9), so a later
+/// run does not search it again. Kept for 30 days.
+@DataClassName('DiscoverMatchRow')
+class DiscoverMatches extends Table {
+  /// Normalized `name|artist` of the Last.fm suggestion
+  /// (`DiscoverRepository.songKey`).
+  TextColumn get key => text()();
+
+  /// The matched track as Spotify track JSON; null when Spotify had no
+  /// match (a miss is cached too).
+  TextColumn get trackJson => text().nullable()();
+
+  DateTimeColumn get cachedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}

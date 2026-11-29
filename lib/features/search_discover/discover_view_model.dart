@@ -19,10 +19,19 @@ import '../../domain/models/result.dart';
 ///
 /// Call [init] once to load the artists and genres used as suggestions.
 class DiscoverViewModel extends ChangeNotifier {
-  DiscoverViewModel({required this._discover, required this._library});
+  DiscoverViewModel({
+    required this._discover,
+    required this._library,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final DiscoverRepository _discover;
   final LibraryRepository _library;
+  final DateTime Function() _clock;
+
+  /// Wait before the same mode can run again (FR-10.10). Own parameters
+  /// count as one mode, whatever the chips.
+  static const cooldown = Duration(seconds: 60);
 
   /// Modes implemented so far; cards of other modes show "Coming soon".
   static const readyModes = {
@@ -66,6 +75,12 @@ class DiscoverViewModel extends ChangeNotifier {
   List<DiscoverParameter> _genreOptions = const [];
   final List<DiscoverParameter> _selected = [];
 
+  /// When each mode may run again.
+  final Map<DiscoverMode, DateTime> _readyAt = {};
+
+  /// Ticks every second while a cooldown is active, so the cards update.
+  Timer? _ticker;
+
   /// False without a Last.fm API key.
   bool get isAvailable => _discover.isAvailable;
 
@@ -83,12 +98,24 @@ class DiscoverViewModel extends ChangeNotifier {
 
   bool isReady(DiscoverMode mode) => readyModes.contains(mode);
 
-  /// Whether [mode] can run now (own parameters needs at least one chip).
+  /// Whether [mode] can run now (own parameters needs at least one chip,
+  /// and no mode runs during its cooldown).
   bool canRun(DiscoverMode mode) =>
       isAvailable &&
       isReady(mode) &&
       !busy &&
+      cooldownLeft(mode) == null &&
       (mode != DiscoverMode.custom || _selected.isNotEmpty);
+
+  /// Time left before [mode] can run again (rounded up to seconds), or
+  /// null when it can run.
+  Duration? cooldownLeft(DiscoverMode mode) {
+    final readyAt = _readyAt[mode];
+    if (readyAt == null) return null;
+    final left = readyAt.difference(_clock());
+    if (left <= Duration.zero) return null;
+    return Duration(seconds: (left.inMilliseconds / 1000).ceil());
+  }
 
   /// Listens to the library's artists and genres (most tracks first).
   void init() {
@@ -174,8 +201,23 @@ class DiscoverViewModel extends ChangeNotifier {
     }
 
     _running = null;
+    // Every finished run uses requests, whatever its result.
+    _readyAt[mode] = _clock().add(cooldown);
+    _startTicker();
     notifyListeners();
     return draft;
+  }
+
+  void _startTicker() {
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = _clock();
+      _readyAt.removeWhere((_, readyAt) => !readyAt.isAfter(now));
+      if (_readyAt.isEmpty) {
+        _ticker?.cancel();
+        _ticker = null;
+      }
+      notifyListeners();
+    });
   }
 
   Future<Result<PlaylistDraft>> _load(DiscoverMode mode) {
@@ -193,6 +235,7 @@ class DiscoverViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _ticker?.cancel();
     _artistsSub?.cancel();
     _genresSub?.cancel();
     super.dispose();
