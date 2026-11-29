@@ -131,7 +131,7 @@ Levels file format (draft):
 - FR-10.6 Last.fm results are matched to Spotify tracks via Spotify search. Tracks already in the main playlist are excluded.
 - FR-10.7 Results always go through the preview (FR-8). **Permanent → only a new playlist is created in Spotify; the tracks are NOT added to the main playlist.** The user can add individual tracks to the main playlist afterwards (e.g. from Now Playing, FR-12.4).
 - FR-10.8 Each run picks its seeds at random from a pool of the best artists/genres/favourites, so running a mode again gives a different list.
-- FR-10.9 **Search budget:** a run makes at most **40 new Spotify searches**, at most **3 at a time**. Last.fm → Spotify matches (found or not) are cached **on disk for 30 days** and cost nothing on later runs. A Discover playlist can therefore have fewer than 50 tracks.
+- FR-10.9 **Search budget:** a run makes at most **40 new Spotify searches**, at most **3 at a time**. Last.fm → Spotify matches (found or not) are cached **on disk for 30 days** and cost nothing on later runs. A Discover playlist has **up to 40 tracks** (≈ 1 search per track), so every cached match saves a search.
 - FR-10.10 **Cooldown:** the same mode (or "Own parameters") can run again only after **60 seconds**; the card shows the time left.
 - FR-10.11 If Spotify or Last.fm starts limiting requests during a run, the tracks found so far are kept. If none were found, the message says which service is limiting and asks to try again in a few minutes. A run never waits on a long `Retry-After`.
 
@@ -139,7 +139,7 @@ Levels file format (draft):
 - FR-11.1 Play/pause, next, previous, seek, repeat, current track display.
 - FR-11.2 Select target device (e.g. control the PC from the phone).
 - FR-11.3 Android: Spotify App Remote SDK (push updates of player state). Linux/Windows: Web API player endpoints (Spotify Connect).
-- FR-11.4 On desktop, playback position is obtained by polling the player and interpolated locally with a timer. Polling is adaptive: every **10 s** while playing, every **30 s** while paused or with no active device, and **stopped** while the app is in the background or minimized. An extra poll is made right after a command (play, skip, seek) and when the local timer reaches the end of the track.
+- FR-11.4 On desktop, playback position is obtained by polling the player and interpolated locally with a timer. Polling is adaptive: with the window focused, every **10 s** while playing and every **30 s** while paused or with no active device; with the window **not focused**, every **60 s** (on Linux/Wayland a minimized window is only reported as "not focused"); **stopped** while the window is hidden or the app is in the background (where the system reports it). An extra poll is made right after a command (play, skip, seek), when the local timer reaches the end of the track (focused window only) and when the window gets the focus back.
 - FR-11.5 Clear message when no active Spotify device is found.
 
 ### FR-12 Now Playing (song view)
@@ -231,7 +231,7 @@ Layout must be symmetric and responsive.
   | Create a permanent playlist | 1 + 1 per 100 tracks |
   | Genre enrichment | 1 per new artist, once |
   | One Discover run | ≤ 40 searches (FR-10.9) |
-  | Listening on desktop | ≤ 6 per minute while playing and visible; 0 in background (FR-11.4) |
+  | Listening on desktop | ≤ 6 per minute while playing and focused; 1 per minute without the focus; 0 when hidden (FR-11.4) |
   | Lyrics view open | 0 extra (FR-13.3) |
   | Android playback (App Remote SDK) | 0 |
 
@@ -310,4 +310,5 @@ Layout must be symmetric and responsive.
 | 2026-11-26 | Levels can also be set from track lists without playing (long press / "More options" → level sheet), and lists show a "★N" badge for levels 2–5 (FR-3.3, FR-3.4). Added to v0.3 as issue 9; device selector moves to issue 10. |
 | 2026-11-26 | Levels and the app's permanent playlists can be copied between devices with a JSON levels file (export/import in Settings, FR-3.5). Import replaces the levels so both devices match. Chosen over storing levels in Spotify playlists or a backend. Planned for v0.7, next to palette import/export (shared `FileService`). |
 | 2026-11-28 | "Own parameters" suggestions come from the user's library (artists and genres); searching any Last.fm artist is left for later. |
+| 2026-11-28 | Wayland does not tell apps that their window is minimized, only that it lost the focus. Desktop polling therefore slows to every 60 s without the focus, and stops only where the system reports a hidden window (FR-11.4). |
 | 2026-11-28 | Discover hit Spotify's `429 QUOTA_EXCEEDED` (over 100 searches per run, plus desktop polling every 5 s and every 1 s with Lyrics open). Instead of limiting how many playlists or searches users make, the app follows a per-action API budget (NFR-3): adaptive polling, add-to-main without a full re-sync, a Discover search cap with a disk cache and a 60 s cooldown, a search cache, timeouts, and no long `Retry-After` waits. New milestone v0.6.1. |

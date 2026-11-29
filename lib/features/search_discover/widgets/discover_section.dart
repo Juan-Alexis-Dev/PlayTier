@@ -49,6 +49,7 @@ class DiscoverSection extends StatelessWidget {
           mode: mode,
           loading: vm.running == mode,
           comingSoon: !vm.isReady(mode),
+          waitLeft: vm.cooldownLeft(mode),
           onTap: vm.canRun(mode) ? () => _run(context, mode) : null,
         );
 
