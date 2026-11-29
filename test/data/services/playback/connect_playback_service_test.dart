@@ -314,15 +314,39 @@ void main() {
       addTearDown(sub.cancel);
       await wait(30);
 
-      service.setForeground(false);
+      service.setWindowState(WindowState.hidden);
       await wait(10); // let an in-flight poll finish
       final inBackground = polls();
       await wait(70);
       expect(polls(), inBackground);
 
-      service.setForeground(true);
+      service.setWindowState(WindowState.focused);
       await wait(5);
       expect(polls(), inBackground + 1);
+    });
+
+    test('without the focus polls at the unfocused interval', () async {
+      final slow = ConnectPlaybackService(
+        SpotifyApiService(fake.client),
+        playingInterval: const Duration(milliseconds: 20),
+        idleInterval: const Duration(milliseconds: 20),
+        unfocusedInterval: const Duration(seconds: 30),
+        delay: (_) async {},
+      );
+      addTearDown(slow.dispose);
+      final sub = slow.state.listen((_) {});
+      addTearDown(sub.cancel);
+      await wait(10);
+
+      slow.setWindowState(WindowState.unfocused);
+      await wait(10);
+      final unfocused = polls();
+      await wait(70); // would be ~3 polls with the focus
+      expect(polls(), unfocused);
+
+      slow.setWindowState(WindowState.focused);
+      await wait(5);
+      expect(polls(), unfocused + 1); // back: polls right away
     });
 
     test('a command polls right away and keeps a single schedule', () async {

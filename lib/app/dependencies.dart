@@ -65,13 +65,20 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     playbackService = AppRemotePlaybackService(config, apiService);
   } else {
     final connect = ConnectPlaybackService(apiService);
-    // No polling while the window is minimized or hidden (FR-11.4).
-    // Losing focus ("inactive") keeps polling: the window is still visible.
+    // Slower polling without the focus, none when hidden (FR-11.4).
+    // Wayland never reports "minimized", only the lost focus ("inactive").
     AppLifecycleListener(
-      onStateChange: (state) => connect.setForeground(
-        state == AppLifecycleState.resumed ||
-            state == AppLifecycleState.inactive,
-      ),
+      onStateChange: (state) {
+        if (kDebugMode) debugPrint('Window lifecycle: ${state.name}');
+        connect.setWindowState(switch (state) {
+          AppLifecycleState.resumed => WindowState.focused,
+          AppLifecycleState.inactive => WindowState.unfocused,
+          AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached =>
+            WindowState.hidden,
+        });
+      },
     );
     playbackService = connect;
   }
