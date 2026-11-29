@@ -8,6 +8,7 @@ import 'package:playtier/domain/engines/virtual_playlists.dart';
 import 'package:playtier/domain/models/discover_mode.dart';
 import 'package:playtier/domain/models/discover_parameter.dart';
 import 'package:playtier/domain/models/playlist_draft.dart';
+import 'package:playtier/domain/models/rate_limited_exception.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/domain/models/track.dart';
 import 'package:playtier/features/search_discover/discover_view_model.dart';
@@ -109,6 +110,14 @@ void main() {
     expect(await vm.run(DiscoverMode.fromArtists), isNull);
     expect(vm.errorMessage, DiscoverViewModel.errorText);
     expect(vm.busy, isFalse);
+  });
+
+  test('a rate limit says to wait and which service', () async {
+    stubRun(() async => const Result.error(RateLimitedException('Spotify')));
+
+    expect(await vm.run(DiscoverMode.fromArtists), isNull);
+    expect(vm.errorMessage, DiscoverViewModel.rateLimitedText('Spotify'));
+    expect(vm.errorMessage, contains('Wait a few minutes'));
   });
 
   test('a new run clears the previous error', () async {

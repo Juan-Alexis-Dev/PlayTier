@@ -12,6 +12,7 @@ import 'package:playtier/data/services/spotify/dto/spotify_playlist_item_dto.dar
 import 'package:playtier/data/services/spotify/spotify_api_exception.dart';
 import 'package:playtier/data/services/spotify/spotify_api_service.dart';
 import 'package:playtier/domain/models/playlist_draft.dart';
+import 'package:playtier/domain/models/rate_limited_exception.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/domain/models/search_result.dart';
 import 'package:playtier/domain/models/track.dart';
@@ -269,7 +270,8 @@ void main() {
         okValue(await repo.matchTracks(candidates, maxTracks: 3));
 
     expect(results.map((r) => r.track.id), ['s0', 's1', 's2']);
-    expect(searchCount(), 5); // one batch of parallel searches
+    // One batch of parallel searches.
+    expect(searchCount(), DiscoverRepository.parallelSearches);
   });
 
   test('an empty candidate list returns an empty list', () async {
@@ -287,6 +289,90 @@ void main() {
       await repo.matchTracks([lf('Uprising')]),
       isA<Error<List<SearchResult>>>(),
     );
+  });
+
+  group('rate limits and cache', () {
+    void throwFor(Set<String> queries, Exception error) {
+      when(() => api.searchTracks(
+            any(),
+            limit: any(named: 'limit'),
+            offset: any(named: 'offset'),
+          )).thenAnswer((invocation) async {
+        final query = invocation.positionalArguments.first as String;
+        if (queries.contains(query)) throw error;
+        return spotify[query] ?? const [];
+      });
+    }
+
+    test('a second run re-uses the matches instead of searching', () async {
+      spotify[q('Uprising')] = [dto('t1', 'Uprising')];
+      final candidates = [lf('Uprising'), lf('Nothing Here')];
+
+      await repo.matchTracks(candidates);
+      final again = okValue(await repo.matchTracks(candidates));
+
+      expect(again.map((r) => r.track.id), ['t1']);
+      // Once per candidate, including the one with no match.
+      expect(searchCount(), 2);
+    });
+
+    test('stops after maxSearchesPerRun new searches', () async {
+      final candidates = [for (var i = 0; i < 100; i++) lf('Song $i')];
+
+      final results = okValue(await repo.matchTracks(candidates));
+
+      expect(results, isEmpty);
+      expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
+    });
+
+    test('rate limited after some matches keeps them', () async {
+      for (var i = 0; i < 6; i++) {
+        spotify[q('Song $i')] = [dto('s$i', 'Song $i')];
+      }
+      // The second batch (Song 3–5) hits the limit.
+      throwFor(
+        {q('Song 4')},
+        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
+      );
+
+      final results = okValue(await repo.matchTracks([
+        for (var i = 0; i < 6; i++) lf('Song $i'),
+      ]));
+
+      expect(results.map((r) => r.track.id), ['s0', 's1', 's2']);
+    });
+
+    test('rate limited before any match is a RateLimitedException',
+        () async {
+      throwFor(
+        {q('Uprising')},
+        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
+      );
+
+      final result = await repo.matchTracks([lf('Uprising')]);
+
+      expect(
+        (result as Error<List<SearchResult>>).error,
+        isA<RateLimitedException>()
+            .having((e) => e.service, 'service', 'Spotify'),
+      );
+    });
+
+    test('Last.fm rate limit (error 29) is a RateLimitedException',
+        () async {
+      when(() => lastFm.getChartTopTracks(limit: any(named: 'limit')))
+          .thenThrow(
+        const LastFmApiException(429, 'Rate limit exceeded', errorCode: 29),
+      );
+
+      final result = await repo.musicToTry();
+
+      expect(
+        (result as Error<PlaylistDraft>).error,
+        isA<RateLimitedException>()
+            .having((e) => e.service, 'service', 'Last.fm'),
+      );
+    });
   });
 
   test('interleave takes one item of each list per round', () {
