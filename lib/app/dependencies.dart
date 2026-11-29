@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -23,6 +24,7 @@ import '../data/services/playback/playback_service.dart';
 import '../data/services/spotify/spotify_api_service.dart';
 import '../data/services/spotify/spotify_auth_service.dart';
 import '../data/services/spotify/spotify_http_client.dart';
+import '../data/services/spotify/spotify_request_counter.dart';
 import '../features/player/player_view_model.dart';
 import '../features/settings/settings_view_model.dart';
 import 'config.dart';
@@ -46,9 +48,14 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     authService: authService,
     storage: secureStorage,
   );
+  // Debug builds count Spotify requests and log a summary every 5 minutes
+  // (NFR-9), to check the API budget (NFR-3).
+  final requestCounter = kDebugMode ? SpotifyRequestCounter() : null;
+  requestCounter?.startLogging(debugPrint);
   final httpClient = SpotifyHttpClient(
     getAccessToken: authRepository.getAccessToken,
     refreshAccessToken: authRepository.refreshAccessToken,
+    counter: requestCounter,
   );
   final apiService = SpotifyApiService(httpClient);
   final PlaybackService playbackService = Platform.isAndroid

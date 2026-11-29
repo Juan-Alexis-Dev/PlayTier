@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:playtier/data/services/spotify/spotify_http_client.dart';
+import 'package:playtier/data/services/spotify/spotify_request_counter.dart';
 
 void main() {
   final uri = Uri.parse('https://api.spotify.com/v1/me');
@@ -130,5 +131,43 @@ void main() {
     );
 
     expect(client.get(uri), throwsA(isA<TimeoutException>()));
+  });
+
+  test('counts every request that reaches Spotify, retries included',
+      () async {
+    final counter = SpotifyRequestCounter();
+    var calls = 0;
+    final client = SpotifyHttpClient(
+      getAccessToken: () async => 'old',
+      refreshAccessToken: () async => 'new',
+      delay: (_) async {},
+      counter: counter,
+      inner: MockClient((request) async {
+        calls++;
+        return switch (calls) {
+          1 => http.Response('', 401), // refresh, then retry
+          2 => http.Response('', 429, headers: {'retry-after': '1'}),
+          _ => http.Response('{}', 200),
+        };
+      }),
+    );
+
+    await client.get(Uri.parse('https://api.spotify.com/v1/playlists/p1'));
+
+    expect(counter.total, 3);
+    expect(counter.counts, {'GET /v1/playlists/{id}': 3});
+    expect(counter.rateLimited, 1);
+  });
+
+  test('without a counter nothing is counted (release builds)', () async {
+    final client = SpotifyHttpClient(
+      getAccessToken: () async => 't',
+      refreshAccessToken: () async => null,
+      inner: MockClient((request) async => http.Response('{}', 200)),
+    );
+
+    await client.get(uri);
+
+    expect(client.counter, isNull);
   });
 }
