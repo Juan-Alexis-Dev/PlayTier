@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState;
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -58,9 +60,21 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     counter: requestCounter,
   );
   final apiService = SpotifyApiService(httpClient);
-  final PlaybackService playbackService = Platform.isAndroid
-      ? AppRemotePlaybackService(config, apiService)
-      : ConnectPlaybackService(apiService);
+  final PlaybackService playbackService;
+  if (Platform.isAndroid) {
+    playbackService = AppRemotePlaybackService(config, apiService);
+  } else {
+    final connect = ConnectPlaybackService(apiService);
+    // No polling while the window is minimized or hidden (FR-11.4).
+    // Losing focus ("inactive") keeps polling: the window is still visible.
+    AppLifecycleListener(
+      onStateChange: (state) => connect.setForeground(
+        state == AppLifecycleState.resumed ||
+            state == AppLifecycleState.inactive,
+      ),
+    );
+    playbackService = connect;
+  }
   final settingsRepository = SettingsRepository(database);
   final playlistRepository = PlaylistRepository(api: apiService, db: database);
   final levelsRepository = LevelsRepository(database);
