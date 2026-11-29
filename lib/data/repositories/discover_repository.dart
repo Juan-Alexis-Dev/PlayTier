@@ -71,9 +71,25 @@ class DiscoverRepository {
   /// rate limit in Development Mode).
   static const parallelSearches = 3;
 
-  /// Most Spotify searches per [matchTracks] call. Searches answered from
-  /// the cache do not count.
+  /// Most Spotify searches per run of a mode, shared by all its parts
+  /// (e.g. both halves of mode 2). Searches answered from the cache do not
+  /// count (FR-10.9).
   static const maxSearchesPerRun = 40;
+
+  /// Searches left in the current run; null outside a run.
+  int? _searchesLeft;
+
+  /// Runs [body] with one budget of [maxSearchesPerRun] searches. Nested
+  /// calls (a mode that uses another mode, or [matchTracks]) share it.
+  Future<T> _withSearchBudget<T>(Future<T> Function() body) async {
+    if (_searchesLeft != null) return body();
+    _searchesLeft = maxSearchesPerRun;
+    try {
+      return await body();
+    } finally {
+      _searchesLeft = null;
+    }
+  }
 
   /// How long a Last.fm → Spotify match stays in the disk cache (FR-10.9).
   static const matchCacheMaxAge = Duration(days: 30);
@@ -185,6 +201,14 @@ class DiscoverRepository {
   Future<Result<PlaylistDraft>> newFromYourArtists({
     List<String>? artists,
     int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(
+        () => _newFromYourArtists(artists: artists, maxTracks: maxTracks),
+      );
+
+  Future<Result<PlaylistDraft>> _newFromYourArtists({
+    List<String>? artists,
+    int maxTracks = defaultMaxTracks,
   }) async {
     final lastFm = _lastFm;
     if (lastFm == null) return Result.error(_noLastFm);
@@ -228,6 +252,14 @@ class DiscoverRepository {
   /// With [genres] (own parameters, FR-10.5, lower-case as stored) those
   /// are used instead of the top genres.
   Future<Result<PlaylistDraft>> newFromYourGenres({
+    List<String>? genres,
+    int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(
+        () => _newFromYourGenres(genres: genres, maxTracks: maxTracks),
+      );
+
+  Future<Result<PlaylistDraft>> _newFromYourGenres({
     List<String>? genres,
     int maxTracks = defaultMaxTracks,
   }) async {
@@ -322,6 +354,19 @@ class DiscoverRepository {
     List<String> artists = const [],
     List<String> genres = const [],
     int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(
+        () => _fromOwnParameters(
+          artists: artists,
+          genres: genres,
+          maxTracks: maxTracks,
+        ),
+      );
+
+  Future<Result<PlaylistDraft>> _fromOwnParameters({
+    List<String> artists = const [],
+    List<String> genres = const [],
+    int maxTracks = defaultMaxTracks,
   }) async {
     if (artists.isEmpty && genres.isEmpty) {
       return Result.ok(
@@ -389,6 +434,11 @@ class DiscoverRepository {
   /// 3. top tracks of genres similar to your top genres (not the genres
   ///    themselves) — `tag.getSimilar`, often empty.
   Future<Result<PlaylistDraft>> musicYouCouldLike({
+    int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(() => _musicYouCouldLike(maxTracks: maxTracks));
+
+  Future<Result<PlaylistDraft>> _musicYouCouldLike({
     int maxTracks = defaultMaxTracks,
   }) async {
     final lastFm = _lastFm;
@@ -474,6 +524,11 @@ class DiscoverRepository {
   ///    (tags that are not genres, like "seen live", are skipped).
   Future<Result<PlaylistDraft>> musicToTry({
     int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(() => _musicToTry(maxTracks: maxTracks));
+
+  Future<Result<PlaylistDraft>> _musicToTry({
+    int maxTracks = defaultMaxTracks,
   }) async {
     final lastFm = _lastFm;
     if (lastFm == null) return Result.error(_noLastFm);
@@ -542,6 +597,14 @@ class DiscoverRepository {
   Future<Result<List<SearchResult>>> matchTracks(
     List<LastFmTrack> candidates, {
     int maxTracks = defaultMaxTracks,
+  }) =>
+      _withSearchBudget(
+        () => _matchTracks(candidates, maxTracks: maxTracks),
+      );
+
+  Future<Result<List<SearchResult>>> _matchTracks(
+    List<LastFmTrack> candidates, {
+    int maxTracks = defaultMaxTracks,
   }) async {
     try {
       final owned = await _ownedSongs();
@@ -579,17 +642,16 @@ class DiscoverRepository {
     final matchIds = <String>{};
     final matchKeys = <String>{};
     var next = 0;
-    var searches = 0;
     while (next < pending.length && matches.length < maxTracks) {
       // Next batch: up to [parallelSearches] candidates, without going
-      // over [maxSearchesPerRun] new searches (cached ones are free).
+      // over the run's search budget (cached ones are free).
       final batch = <LastFmTrack>[];
       while (next < pending.length && batch.length < parallelSearches) {
         final c = pending[next];
         final cached = _matchCache.containsKey(songKey(c.name, c.artist));
         if (!cached) {
-          if (searches >= maxSearchesPerRun) break;
-          searches++;
+          if (_searchesLeft! <= 0) break;
+          _searchesLeft = _searchesLeft! - 1;
         }
         batch.add(c);
         next++;
