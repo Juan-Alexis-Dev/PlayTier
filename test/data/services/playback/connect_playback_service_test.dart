@@ -218,4 +218,129 @@ void main() {
       });
     });
   });
+
+  group('nextPollDelay (adaptive polling)', () {
+    final now = DateTime(2026, 11, 28, 22);
+    const playing = Duration(seconds: 10);
+    const idle = Duration(seconds: 30);
+
+    PlaybackState state({
+      required bool isPlaying,
+      Duration position = const Duration(minutes: 1),
+      Duration duration = const Duration(minutes: 4),
+    }) =>
+        PlaybackState(
+          trackUri: 'spotify:track:t1',
+          trackName: 'Song',
+          artistNames: const ['Muse'],
+          albumName: 'Album',
+          duration: duration,
+          position: position,
+          isPlaying: isPlaying,
+          updatedAt: now,
+        );
+
+    Duration delay(PlaybackState? s) => ConnectPlaybackService.nextPollDelay(
+          s,
+          now,
+          playing: playing,
+          idle: idle,
+        );
+
+    test('nothing playing or paused waits the idle interval', () {
+      expect(delay(null), idle);
+      expect(delay(state(isPlaying: false)), idle);
+    });
+
+    test('playing in the middle of a track waits the playing interval', () {
+      expect(delay(state(isPlaying: true)), playing);
+    });
+
+    test('near the end, polls right after the track should end', () {
+      final s = state(
+        isPlaying: true,
+        position: const Duration(minutes: 3, seconds: 56),
+      );
+      // 4 s left + 1 s margin.
+      expect(delay(s), const Duration(seconds: 5));
+    });
+
+    test('at the end, never less than one second', () {
+      final s = state(isPlaying: true, position: const Duration(minutes: 4));
+      expect(delay(s), ConnectPlaybackService.minDelay);
+    });
+
+    test('unknown duration keeps the playing interval', () {
+      final s = state(isPlaying: true, duration: Duration.zero);
+      expect(delay(s), playing);
+    });
+  });
+
+  group('polling', () {
+    late FakeSpotify fake;
+    late ConnectPlaybackService service;
+
+    int polls() =>
+        fake.requests.where((r) => r.url.path.endsWith('/me/player')).length;
+
+    Future<void> wait(int ms) =>
+        Future<void>.delayed(Duration(milliseconds: ms));
+
+    setUp(() {
+      fake = FakeSpotify([device('pc', active: true)]);
+      // Nothing playing (204) → the idle interval is used.
+      service = ConnectPlaybackService(
+        SpotifyApiService(fake.client),
+        playingInterval: const Duration(milliseconds: 20),
+        idleInterval: const Duration(milliseconds: 20),
+        delay: (_) async {},
+      );
+    });
+    tearDown(() => service.dispose());
+
+    test('polls only while someone listens', () async {
+      final sub = service.state.listen((_) {});
+      await wait(70);
+      expect(polls(), greaterThanOrEqualTo(3));
+
+      await sub.cancel();
+      final afterCancel = polls();
+      await wait(70);
+      expect(polls(), afterCancel);
+    });
+
+    test('stops in the background and polls at once when back', () async {
+      final sub = service.state.listen((_) {});
+      addTearDown(sub.cancel);
+      await wait(30);
+
+      service.setForeground(false);
+      await wait(10); // let an in-flight poll finish
+      final inBackground = polls();
+      await wait(70);
+      expect(polls(), inBackground);
+
+      service.setForeground(true);
+      await wait(5);
+      expect(polls(), inBackground + 1);
+    });
+
+    test('a command polls right away and keeps a single schedule', () async {
+      final slow = ConnectPlaybackService(
+        SpotifyApiService(fake.client),
+        playingInterval: const Duration(seconds: 30),
+        idleInterval: const Duration(seconds: 30),
+        delay: (_) async {},
+      );
+      addTearDown(slow.dispose);
+      final sub = slow.state.listen((_) {});
+      addTearDown(sub.cancel);
+      await wait(10);
+      expect(polls(), 1); // first poll on listen
+
+      await slow.pause();
+      await wait(10);
+      expect(polls(), 2); // poll after the command, not every 30 s
+    });
+  });
 }
