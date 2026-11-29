@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -308,5 +309,15 @@ void main() {
             .having((e) => e.errorCode, 'errorCode', 29)),
       );
     });
+  });
+
+  test('a request that never answers times out', () async {
+    final api = LastFmService(
+      MockClient((request) => Completer<http.Response>().future),
+      apiKey: 'key123',
+      requestTimeout: const Duration(milliseconds: 50),
+    );
+
+    expect(api.getChartTopTags(), throwsA(isA<TimeoutException>()));
   });
 }

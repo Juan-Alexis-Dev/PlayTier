@@ -3,12 +3,15 @@ import 'dart:math';
 import '../../domain/engines/genre_cleaner.dart';
 import '../../domain/models/discover_mode.dart';
 import '../../domain/models/playlist_draft.dart';
+import '../../domain/models/rate_limited_exception.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/search_result.dart';
 import '../../domain/models/track.dart';
+import '../services/lastfm/lastfm_api_exception.dart';
 import '../services/lastfm/lastfm_service.dart';
 import '../services/local/app_database.dart';
 import '../services/spotify/dto/spotify_playlist_item_dto.dart';
+import '../services/spotify/spotify_api_exception.dart';
 import '../services/spotify/spotify_api_service.dart';
 
 /// Shuffles [list] in place. Injected so tests can keep the order.
@@ -55,8 +58,18 @@ class DiscoverRepository {
   /// Spotify results checked per candidate.
   static const _resultsPerSearch = 5;
 
-  /// Spotify searches sent at the same time.
-  static const _parallelSearches = 5;
+  /// Spotify searches sent at the same time (few, to stay under Spotify's
+  /// rate limit in Development Mode).
+  static const parallelSearches = 3;
+
+  /// Most Spotify searches per [matchTracks] call. Searches answered from
+  /// the cache do not count.
+  static const maxSearchesPerRun = 40;
+
+  /// Spotify match of each Last.fm candidate (by [songKey]) found in this
+  /// session, `null` = no match. Running a mode again re-uses it instead of
+  /// searching again.
+  final Map<String, SpotifyPlaylistItemDto?> _matchCache = {};
 
   /// Mode 1: user's artists with the most tracks in the main playlist,
   /// [artistsPerRun] of them picked at random each run.
@@ -162,7 +175,7 @@ class DiscoverRepository {
         await matchTracks(interleave(fresh), maxTracks: maxTracks),
       );
     } on Exception catch (e) {
-      return Result.error(e);
+      return Result.error(_rateLimitedOr(e));
     }
   }
 
@@ -251,10 +264,13 @@ class DiscoverRepository {
             for (final r in value)
               if (!firstIds.contains(r.track.id)) r,
           ]),
+        // Rate limited in part 2: keep part 1.
+        Error(error: RateLimitedException()) when firstTracks.isNotEmpty =>
+          Result.ok(firstTracks),
         Error(:final error) => Result.error(error),
       });
     } on Exception catch (e) {
-      return Result.error(e);
+      return Result.error(_rateLimitedOr(e));
     }
   }
 
@@ -297,7 +313,13 @@ class DiscoverRepository {
       genres: genres,
       maxTracks: maxTracks - artistTracks.length,
     );
-    if (byGenres case Error(:final error)) return Result.error(error);
+    if (byGenres case Error(:final error)) {
+      // Rate limited in the genre part: keep the artist part.
+      if (error is RateLimitedException && artistTracks.isNotEmpty) {
+        return Result.ok(artistDraft.copyWith(name: DiscoverMode.custom.title));
+      }
+      return Result.error(error);
+    }
     final genreDraft = (byGenres as Ok<PlaylistDraft>).value;
     final artistIds = {for (final t in artistTracks) t.id};
     final genreTracks = [
@@ -399,7 +421,7 @@ class DiscoverRepository {
         ),
       );
     } on Exception catch (e) {
-      return Result.error(e);
+      return Result.error(_rateLimitedOr(e));
     }
   }
 
@@ -468,7 +490,7 @@ class DiscoverRepository {
         ),
       );
     } on Exception catch (e) {
-      return Result.error(e);
+      return Result.error(_rateLimitedOr(e));
     }
   }
 
@@ -476,7 +498,9 @@ class DiscoverRepository {
   /// playlist, keeping the candidates' order, up to [maxTracks].
   ///
   /// Results have `inMain: false`. Candidates with no Spotify match are
-  /// skipped. Any Spotify error returns [Error].
+  /// skipped. Stops after [maxSearchesPerRun] new searches. If Spotify
+  /// starts limiting requests, returns what was found so far, or a
+  /// [RateLimitedException] if nothing was. Other errors return [Error].
   Future<Result<List<SearchResult>>> matchTracks(
     List<LastFmTrack> candidates, {
     int maxTracks = defaultMaxTracks,
@@ -496,11 +520,35 @@ class DiscoverRepository {
       final matches = <SearchResult>[];
       final matchIds = <String>{};
       final matchKeys = <String>{};
-      for (var start = 0;
-          start < pending.length && matches.length < maxTracks;
-          start += _parallelSearches) {
-        final batch = pending.skip(start).take(_parallelSearches);
-        final found = await Future.wait(batch.map(_findOnSpotify));
+      var next = 0;
+      var searches = 0;
+      while (next < pending.length && matches.length < maxTracks) {
+        // Next batch: up to [parallelSearches] candidates, without going
+        // over [maxSearchesPerRun] new searches (cached ones are free).
+        final batch = <LastFmTrack>[];
+        while (next < pending.length && batch.length < parallelSearches) {
+          final c = pending[next];
+          final cached = _matchCache.containsKey(songKey(c.name, c.artist));
+          if (!cached) {
+            if (searches >= maxSearchesPerRun) break;
+            searches++;
+          }
+          batch.add(c);
+          next++;
+        }
+        if (batch.isEmpty) break;
+
+        final List<SpotifyPlaylistItemDto?> found;
+        try {
+          found = await Future.wait(batch.map(_findOnSpotify));
+        } on SpotifyApiException catch (e) {
+          if (e.statusCode != 429) rethrow;
+          // Rate limited: keep what we have.
+          if (matches.isEmpty) {
+            return const Result.error(RateLimitedException('Spotify'));
+          }
+          break;
+        }
 
         for (final item in found) {
           if (item == null || matches.length >= maxTracks) continue;
@@ -519,7 +567,7 @@ class DiscoverRepository {
       }
       return Result.ok(matches);
     } on Exception catch (e) {
-      return Result.error(e);
+      return Result.error(_rateLimitedOr(e));
     }
   }
 
@@ -712,8 +760,25 @@ class DiscoverRepository {
 
   static final _noLastFm = Exception('Last.fm API key is not configured.');
 
+  /// Rate-limit errors of Spotify (HTTP 429) and Last.fm (error 29) become
+  /// a [RateLimitedException], so the UI can say "try again later".
+  static Exception _rateLimitedOr(Exception e) => switch (e) {
+        SpotifyApiException(statusCode: 429) =>
+          const RateLimitedException('Spotify'),
+        LastFmApiException(errorCode: 29) ||
+        LastFmApiException(statusCode: 429) =>
+          const RateLimitedException('Last.fm'),
+        _ => e,
+      };
+
   /// First Spotify track with the candidate's name and artist, or null.
   Future<SpotifyPlaylistItemDto?> _findOnSpotify(LastFmTrack candidate) async {
+    final key = songKey(candidate.name, candidate.artist);
+    if (_matchCache.containsKey(key)) return _matchCache[key];
+    return _matchCache[key] = await _searchSpotify(candidate);
+  }
+
+  Future<SpotifyPlaylistItemDto?> _searchSpotify(LastFmTrack candidate) async {
     final name = _clean(candidate.name);
     final artist = _clean(candidate.artist);
     final items = await _api.searchTracks(

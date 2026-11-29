@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -7,7 +8,10 @@ import 'package:http/http.dart' as http;
 /// - Adds `Authorization: Bearer <token>` to every request.
 /// - On `401`, refreshes the token once and retries.
 /// - On `429`, waits (`Retry-After` or exponential backoff) and retries up
-///   to [maxRetries] times.
+///   to [maxRetries] times. If Spotify asks to wait longer than [maxWait]
+///   (e.g. `QUOTA_EXCEEDED`), the `429` is returned right away instead of
+///   leaving the UI spinning.
+/// - Every request fails with a [TimeoutException] after [requestTimeout].
 ///
 /// Tokens come from callbacks (normally `AuthRepository`), so this class
 /// does not depend on the repository layer.
@@ -17,6 +21,8 @@ class SpotifyHttpClient extends http.BaseClient {
     required this._refreshAccessToken,
     http.Client? inner,
     this.maxRetries = 3,
+    this.maxWait = const Duration(seconds: 10),
+    this.requestTimeout = const Duration(seconds: 20),
     Future<void> Function(Duration)? delay,
   })  : _inner = inner ?? http.Client(),
         _delay = delay ?? ((d) => Future<void>.delayed(d));
@@ -29,7 +35,11 @@ class SpotifyHttpClient extends http.BaseClient {
   /// Maximum retries after a `429` response.
   final int maxRetries;
 
-  static const _maxWait = Duration(seconds: 60);
+  /// Longest `Retry-After` worth waiting for; longer ones return the `429`.
+  final Duration maxWait;
+
+  /// Longest wait for Spotify to start answering a request.
+  final Duration requestTimeout;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -43,7 +53,8 @@ class SpotifyHttpClient extends http.BaseClient {
     var retries = 0;
 
     while (true) {
-      final response = await _inner.send(_copy(request, token));
+      final response =
+          await _inner.send(_copy(request, token)).timeout(requestTimeout);
 
       if (response.statusCode == 401 && !refreshed) {
         refreshed = true;
@@ -56,9 +67,10 @@ class SpotifyHttpClient extends http.BaseClient {
 
       if (response.statusCode == 429 && retries < maxRetries) {
         final wait = _retryAfter(response) ?? Duration(seconds: 1 << retries);
+        if (wait > maxWait) return response; // Too long: let the caller fail.
         await response.stream.drain<void>();
         retries++;
-        await _delay(wait > _maxWait ? _maxWait : wait);
+        await _delay(wait);
         continue;
       }
 
