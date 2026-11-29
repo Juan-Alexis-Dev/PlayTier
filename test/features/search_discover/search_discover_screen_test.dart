@@ -34,7 +34,20 @@ SearchResult result(String id, {bool inMain = false}) => SearchResult(
       inMain: inMain,
     );
 
+/// Fallback for `any(named: 'track')` in `addToMain` mocks.
+const fallbackTrack = Track(
+  id: 'fallback',
+  uri: 'spotify:track:fallback',
+  name: '',
+  artistIds: [],
+  albumId: '',
+  albumName: '',
+  duration: Duration.zero,
+);
+
 void main() {
+  setUpAll(() => registerFallbackValue(fallbackTrack));
+
   late MockSearch search;
   late MockLibrary library;
   late MockDiscover discover;
@@ -160,7 +173,11 @@ void main() {
       (tester) async {
     when(() => search.search('muse', offset: 0))
         .thenAnswer((_) async => Result.ok([result('t2')]));
-    when(() => library.addToMain(any()))
+    when(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ))
         .thenAnswer((_) async => const Result.ok(null));
     await pumpScreen(tester);
     await type(tester, 'muse');
@@ -168,7 +185,11 @@ void main() {
     await tester.tap(find.byTooltip('Add to main playlist'));
     await tester.pumpAndSettle();
 
-    verify(() => library.addToMain('spotify:track:t2')).called(1);
+    verify(() => library.addToMain(
+          'spotify:track:t2',
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        )).called(1);
     expect(find.byTooltip('In main playlist'), findsOneWidget);
     expect(find.textContaining('Added "Song t2"'), findsOneWidget);
   });

@@ -200,7 +200,12 @@ class SearchViewModel extends ChangeNotifier {
       if (item.inMain) return null;
     }
 
-    final result = await _library.addToMain(uri);
+    // The search result already has the track: 1 request (FR-2.6).
+    final result = await _library.addToMain(
+      uri,
+      track: item.track,
+      artistNames: item.artistNames,
+    );
     if (result case Error(:final error)) {
       debugPrint('Add to main failed: $error');
       return target != null

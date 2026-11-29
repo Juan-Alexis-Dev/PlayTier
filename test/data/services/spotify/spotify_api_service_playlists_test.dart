@@ -85,6 +85,45 @@ void main() {
     expect(fake.requests, isEmpty);
   });
 
+  test('addPlaylistItems returns the new snapshot_id', () async {
+    final fake = fakeApi(body: '{"snapshot_id":"s9"}');
+    expect(await fake.api.addPlaylistItems('p1', uris(1)), 's9');
+  });
+
+  test('addPlaylistItems without a snapshot in the body returns null',
+      () async {
+    final fake = fakeApi(body: '');
+    expect(await fake.api.addPlaylistItems('p1', uris(1)), isNull);
+    expect(await fake.api.addPlaylistItems('p1', []), isNull);
+  });
+
+  test('getTrack reads one track with the market of the user', () async {
+    final fake = fakeApi(
+      status: 200,
+      body: jsonEncode({
+        'type': 'track',
+        'id': 't1',
+        'uri': 'spotify:track:t1',
+        'name': 'Song',
+        'duration_ms': 1000,
+        'album': {'id': 'al', 'name': 'Album', 'images': []},
+        'artists': [
+          {'id': 'a1', 'name': 'Muse'},
+        ],
+      }),
+    );
+
+    final track = await fake.api.getTrack('t1');
+
+    expect(track?.name, 'Song');
+    expect(track?.artists.single.name, 'Muse');
+    expect(fake.requests.single.url.path, '/v1/tracks/t1');
+    expect(
+      fake.requests.single.url.queryParameters['market'],
+      'from_token',
+    );
+  });
+
   test('createPlaylist creates a private playlist', () async {
     final fake = fakeApi(
       body: jsonEncode({

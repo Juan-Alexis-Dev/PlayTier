@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../domain/engines/virtual_playlists.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
 import '../services/local/app_database.dart';
+import '../services/spotify/dto/spotify_artist_dto.dart';
 import '../services/spotify/dto/spotify_playlist_item_dto.dart';
 import '../services/spotify/spotify_api_service.dart';
 import 'settings_repository.dart';
@@ -17,7 +19,19 @@ class LibraryRepository {
     required this._db,
     required this._settings,
     this.addSyncRetries = const [Duration(seconds: 3), Duration(seconds: 10)],
-  });
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  /// How long Spotify may keep reporting the old `snapshot_id` after an
+  /// add made from this app.
+  static const staleSnapshotWindow = Duration(minutes: 2);
+
+  final DateTime Function() _clock;
+
+  /// Snapshots replaced by this app's own adds, until when Spotify may
+  /// still report them. Seeing one of them means "no change yet", not a
+  /// change: no full download (FR-2.6).
+  final Map<String, DateTime> _replacedSnapshots = {};
 
   /// Waits before re-checking the sync when an added track did not show
   /// up yet. Tests pass an empty list.
@@ -82,18 +96,27 @@ class LibraryRepository {
   Future<({String? name, String? coverUrl})> getMainPlaylistInfo() =>
       _settings.getMainPlaylistInfo();
 
-  /// Adds [trackUri] to the end of the main playlist in Spotify, then
-  /// syncs so it appears here with level 1 (FR-12.4, FR-2.3).
+  /// Adds [trackUri] to the end of the main playlist in Spotify and inserts
+  /// it into the local copy with level 1 (FR-12.4, FR-2.3, FR-2.6), without
+  /// downloading the whole playlist again.
+  ///
+  /// Cost (NFR-3): 1 request when [track] and [artistNames] are given (e.g.
+  /// from a search result), 2 otherwise (`POST` + `GET /tracks/{id}`). The
+  /// `snapshot_id` from the `POST` is stored, so the next sync does not
+  /// re-download either. If the local insert fails, it falls back to a sync.
   ///
   /// Does nothing if the track is already in the main playlist, or was
   /// already added in this session and is waiting for a sync. Parallel
-  /// calls for the same track share one request. If only the sync fails,
-  /// the result is still ok: the next sync brings it in.
-  Future<Result<void>> addToMain(String trackUri) {
+  /// calls for the same track share one request.
+  Future<Result<void>> addToMain(
+    String trackUri, {
+    Track? track,
+    List<String> artistNames = const [],
+  }) {
     // Block body on purpose: `=> _addsInFlight.remove(...)` would return
     // this same future, and whenComplete would wait for itself forever.
     return _addsInFlight[trackUri] ??=
-        _addToMain(trackUri).whenComplete(() {
+        _addToMain(trackUri, track, artistNames).whenComplete(() {
       _addsInFlight.remove(trackUri);
     });
   }
@@ -102,7 +125,11 @@ class LibraryRepository {
   /// not show it yet.
   bool isPendingAdd(String trackUri) => _pendingAdds.contains(trackUri);
 
-  Future<Result<void>> _addToMain(String trackUri) async {
+  Future<Result<void>> _addToMain(
+    String trackUri,
+    Track? track,
+    List<String> artistNames,
+  ) async {
     try {
       final playlistId = await _settings.getMainPlaylistId();
       if (playlistId == null) {
@@ -119,8 +146,15 @@ class LibraryRepository {
       }
       if (_pendingAdds.contains(trackUri)) return const Result.ok(null);
 
-      await _api.addPlaylistItems(playlistId, [trackUri]);
+      final snapshotId = await _api.addPlaylistItems(playlistId, [trackUri]);
       _pendingAdds.add(trackUri);
+
+      if (await _insertAdded(playlistId, trackUri, snapshotId, track,
+          artistNames)) {
+        _pendingAdds.remove(trackUri);
+        return const Result.ok(null);
+      }
+      // Fallback: let a sync bring it in (old behaviour).
       await syncIfChanged();
       if (_pendingAdds.contains(trackUri)) unawaited(_retrySync(trackUri));
       return const Result.ok(null);
@@ -128,6 +162,119 @@ class LibraryRepository {
       return Result.error(e);
     }
   }
+
+  /// Inserts a track just added in Spotify at the end of the local copy,
+  /// with level 1, and stores [snapshotId] as the synced snapshot. Returns
+  /// false if the track data could not be read (the caller syncs instead).
+  ///
+  /// Uses [track] when given; otherwise asks Spotify for it (1 request).
+  Future<bool> _insertAdded(
+    String playlistId,
+    String trackUri,
+    String? snapshotId,
+    Track? track,
+    List<String> artistNames,
+  ) async {
+    try {
+      final item = track != null && artistNames.length == track.artistIds.length
+          ? _itemOf(track, artistNames)
+          : await _api.getTrack(trackUri.split(':').last);
+      if (item == null || item.uri != trackUri) {
+        // Diagnostic (debug console): why it falls back to a sync.
+        debugPrint('Add to main: local insert skipped for $trackUri '
+            '(${item == null ? 'track not playable' : 'Spotify returned ${item.uri}'})');
+        return false;
+      }
+
+      final last = await _db
+          .customSelect('SELECT COALESCE(MAX(position), -1) AS p FROM tracks')
+          .getSingle();
+      final position = last.read<int>('p') + 1;
+      final previous = await (_db.select(_db.syncState)
+            ..where((s) => s.playlistId.equals(playlistId)))
+          .getSingleOrNull();
+
+      await _db.batch((b) {
+        b.insertAllOnConflictUpdate(_db.artists, [
+          for (final artist in item.artists)
+            ArtistsCompanion.insert(id: artist.id, name: artist.name),
+        ]);
+        b.insert(
+          _db.tracks,
+          TracksCompanion.insert(
+            id: item.id,
+            uri: item.uri,
+            name: item.name,
+            albumId: item.albumId,
+            albumName: item.albumName,
+            durationMs: item.durationMs,
+            releaseDate: Value(item.releaseDate),
+            addedAt: Value(DateTime.now().toUtc()),
+            coverUrl: Value(item.coverUrl),
+            position: position,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+        b.insertAll(
+          _db.trackArtists,
+          [
+            for (final (index, artist) in item.artists.indexed)
+              TrackArtistsCompanion.insert(
+                trackId: item.id,
+                artistId: artist.id,
+                position: index,
+              ),
+          ],
+          mode: InsertMode.insertOrIgnore,
+        );
+        b.insert(
+          _db.trackLevels,
+          TrackLevelsCompanion.insert(trackId: item.id),
+          mode: InsertMode.insertOrIgnore,
+        );
+        // The local copy now matches Spotify's new snapshot. (A change made
+        // in Spotify since the last sync is picked up by the next change or
+        // a manual sync.)
+        if (snapshotId != null) {
+          final old = previous?.snapshotId;
+          if (old != null && old != snapshotId) {
+            _replacedSnapshots[old] = _clock().add(staleSnapshotWindow);
+          }
+          b.insertAllOnConflictUpdate(_db.syncState, [
+            SyncStateCompanion.insert(
+              playlistId: playlistId,
+              snapshotId: snapshotId,
+              lastSyncedAt: DateTime.now(),
+            ),
+          ]);
+        }
+      });
+      return true;
+    } on Exception catch (e) {
+      debugPrint('Add to main: local insert failed for $trackUri ($e)');
+      return false;
+    }
+  }
+
+  /// First characters of a snapshot id, enough to compare them in logs.
+  static String _short(String? snapshot) =>
+      snapshot == null ? 'none' : snapshot.substring(0, snapshot.length.clamp(0, 12));
+
+  static SpotifyPlaylistItemDto _itemOf(Track track, List<String> names) =>
+      SpotifyPlaylistItemDto(
+        id: track.id,
+        uri: track.uri,
+        name: track.name,
+        durationMs: track.duration.inMilliseconds,
+        albumId: track.albumId,
+        albumName: track.albumName,
+        releaseDate: track.releaseDate,
+        coverUrl: track.coverUrl,
+        artists: [
+          for (final (i, id) in track.artistIds.indexed)
+            SpotifyArtistDto(id: id, name: names[i]),
+        ],
+      );
 
   /// Syncs again after each of [addSyncRetries] until [trackUri] is in the
   /// local copy. Errors are ignored: a later sync brings it in.
@@ -163,7 +310,20 @@ class LibraryRepository {
       if (!force && snapshotId != null && state?.snapshotId == snapshotId) {
         return const Result.ok(false);
       }
+      // Right after an add from this app, Spotify can still answer with the
+      // snapshot that the add replaced: the local copy is already newer.
+      final now = _clock();
+      _replacedSnapshots.removeWhere((_, until) => until.isBefore(now));
+      if (!force &&
+          snapshotId != null &&
+          _replacedSnapshots.containsKey(snapshotId)) {
+        return const Result.ok(false);
+      }
 
+      // Diagnostic (debug console): why a full download happens.
+      debugPrint('Sync: full download (force: $force, '
+          'local snapshot: ${_short(state?.snapshotId)}, '
+          'Spotify snapshot: ${_short(snapshotId)})');
       final items = await _api.getPlaylistItems(playlistId);
       await _write(playlistId, snapshotId ?? '', items);
       // A full read is the truth: added tracks are no longer pending
