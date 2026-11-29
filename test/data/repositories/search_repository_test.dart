@@ -111,4 +111,89 @@ void main() {
 
     expect(result, isA<Error<List<SearchResult>>>());
   });
+
+  group('cache (FR-9.6)', () {
+    late DateTime now;
+    late SearchRepository cached;
+
+    setUp(() {
+      now = DateTime(2026, 11, 29);
+      cached = SearchRepository(api: api, db: db, clock: () => now);
+      when(() => api.searchTracks(any(), offset: any(named: 'offset')))
+          .thenAnswer((_) async => [dto('t1'), dto('t2')]);
+    });
+
+    int calls() => verify(
+          () => api.searchTracks(any(), offset: any(named: 'offset')),
+        ).callCount;
+
+    test('a repeated search makes no request (case and spaces ignored)',
+        () async {
+      await cached.search('Muse');
+      final again = okValue(await cached.search('  muse '));
+
+      expect(again.map((r) => r.track.id), ['t1', 't2']);
+      expect(calls(), 1);
+    });
+
+    test('each page is cached on its own', () async {
+      await cached.search('muse');
+      await cached.search('muse', offset: 10);
+      await cached.search('muse', offset: 10);
+
+      expect(calls(), 2);
+    });
+
+    test('after 10 minutes it searches again', () async {
+      await cached.search('muse');
+      now = now.add(SearchRepository.cacheMaxAge);
+      await cached.search('muse');
+
+      expect(calls(), 2);
+    });
+
+    test('keeps only the last 20 searches', () async {
+      for (var i = 0; i <= SearchRepository.cacheSize; i++) {
+        await cached.search('query $i'); // 21 different searches
+      }
+      calls(); // mark them as verified
+
+      await cached.search('query 20'); // still cached
+      await cached.search('query 0'); // the oldest one was dropped
+
+      expect(calls(), 1);
+    });
+
+    test('the "already in main" flag is read again from the database',
+        () async {
+      expect(okValue(await cached.search('muse'))[1].inMain, isFalse);
+
+      // 't2' is added to the main playlist after the first search.
+      await db.into(db.tracks).insert(
+            TracksCompanion.insert(
+              id: 't2',
+              uri: 'spotify:track:t2',
+              name: 'Song t2',
+              albumId: 'al1',
+              albumName: 'Album',
+              durationMs: 180000,
+              position: 1,
+            ),
+          );
+
+      expect(okValue(await cached.search('muse'))[1].inMain, isTrue);
+      expect(calls(), 1);
+    });
+
+    test('errors are not cached', () async {
+      when(() => api.searchTracks(any(), offset: any(named: 'offset')))
+          .thenThrow(const SpotifyApiException(500, 'down'));
+      await cached.search('muse');
+
+      when(() => api.searchTracks(any(), offset: any(named: 'offset')))
+          .thenAnswer((_) async => [dto('t1')]);
+      expect(okValue(await cached.search('muse')), hasLength(1));
+      expect(calls(), 2);
+    });
+  });
 }

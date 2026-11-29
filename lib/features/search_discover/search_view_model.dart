@@ -11,7 +11,8 @@ import '../../domain/models/search_result.dart';
 /// State of the Spotify search (FR-9).
 ///
 /// Typing searches after a short pause ([debounce]); submitting searches
-/// at once.
+/// at once. Queries shorter than [minQueryLength] are not searched
+/// (FR-9.6).
 ///
 /// Two modes:
 /// - Search & Discover tab: "Add" puts a track in the main playlist
@@ -27,7 +28,7 @@ class SearchViewModel extends ChangeNotifier {
     this.targetPlaylistId,
     this.targetName,
     Set<String> targetTrackIds = const {},
-    this.debounce = const Duration(milliseconds: 400),
+    this.debounce = const Duration(milliseconds: 600),
   })  : assert(
           targetPlaylistId == null || playlists != null,
           'A target playlist needs the PlaylistRepository',
@@ -48,6 +49,12 @@ class SearchViewModel extends ChangeNotifier {
 
   /// Pause after the last key before searching.
   final Duration debounce;
+
+  /// Shortest query that is searched (2 keeps names like "U2").
+  static const minQueryLength = 2;
+
+  /// Whether the current query is long enough to search.
+  bool get canSearch => _query.trim().length >= minQueryLength;
 
   /// Track ids already in the target playlist (plus the ones added here).
   final Set<String> _inTarget;
@@ -94,13 +101,13 @@ class SearchViewModel extends ChangeNotifier {
   bool isDone(SearchResult item) =>
       hasTarget ? _inTarget.contains(item.track.id) : item.inMain;
 
-  /// Updates the query and searches after [debounce]. A blank query
-  /// clears the results.
+  /// Updates the query and searches after [debounce]. A query shorter
+  /// than [minQueryLength] clears the results without searching.
   void setQuery(String query) {
     if (query == _query) return;
     _query = query;
     _timer?.cancel();
-    if (query.trim().isEmpty) {
+    if (!canSearch) {
       _request++;
       _clearResults();
     } else {
@@ -113,7 +120,7 @@ class SearchViewModel extends ChangeNotifier {
   Future<void> submit() async {
     _timer?.cancel();
     final text = _query.trim();
-    if (text.isEmpty) return;
+    if (!canSearch) return;
 
     final request = ++_request;
     _loading = true;

@@ -155,6 +155,12 @@ class _SearchPanelState extends State<SearchPanel> {
             : 'Search Spotify by track, artist or album.',
       );
     }
+    if (!vm.canSearch) {
+      return const EmptyState(
+        icon: Icons.search,
+        message: 'Type at least ${SearchViewModel.minQueryLength} characters.',
+      );
+    }
     if (vm.loading) return const CircularProgressIndicator();
     if (error != null) {
       return Column(
