@@ -15,17 +15,21 @@ import 'playback_service.dart';
 /// The Spotify desktop app must be open to appear as a device. Between
 /// polls, use `PlaybackState.positionAt`.
 ///
-/// Adaptive polling (FR-11.4, NFR-3), only while [state] has listeners and
-/// the app is in the foreground ([setForeground]):
-/// - every [playingInterval] while playing;
-/// - every [idleInterval] while paused or with nothing playing;
-/// - right after a command, and when the track should end, to catch the
-///   next one without waiting a full interval.
+/// Adaptive polling (FR-11.4, NFR-3), only while [state] has listeners:
+/// - window focused: every [playingInterval] while playing, every
+///   [idleInterval] while paused or with nothing playing, and when the
+///   track should end, to catch the next one without waiting;
+/// - window not focused (another app, or minimized on Wayland, which does
+///   not report it): every [unfocusedInterval];
+/// - window hidden or app in the background: no polling;
+/// - always right after a command, and right away when the window gets
+///   the focus back ([setWindowState]).
 class ConnectPlaybackService implements PlaybackService {
   ConnectPlaybackService(
     this._api, {
     this.playingInterval = const Duration(seconds: 10),
     this.idleInterval = const Duration(seconds: 30),
+    this.unfocusedInterval = const Duration(seconds: 60),
     Future<void> Function(Duration)? delay,
     DateTime Function()? clock,
   })  : _delay = delay ?? ((d) => Future<void>.delayed(d)),
@@ -41,6 +45,9 @@ class ConnectPlaybackService implements PlaybackService {
   /// Time between calls while paused or with nothing playing.
   final Duration idleInterval;
 
+  /// Time between calls while the window does not have the focus.
+  final Duration unfocusedInterval;
+
   /// Smallest wait between polls (no sub-second polling, C-9).
   static const minDelay = Duration(seconds: 1);
 
@@ -51,7 +58,7 @@ class ConnectPlaybackService implements PlaybackService {
   late final StreamController<PlaybackState?> _controller =
       StreamController.broadcast(onListen: _resume, onCancel: _stop);
   Timer? _timer;
-  bool _foreground = true;
+  WindowState _window = WindowState.focused;
   PlaybackState? _last;
 
   @override
@@ -103,16 +110,19 @@ class ConnectPlaybackService implements PlaybackService {
   Future<void> transferTo(String deviceId) =>
       _command(() => _api.transferPlayback(deviceId));
 
-  /// Stops polling while the app is in the background or minimized, and
-  /// polls again right away when it comes back (FR-11.4). Called from the
-  /// app's lifecycle listener.
-  void setForeground(bool foreground) {
-    if (foreground == _foreground) return;
-    _foreground = foreground;
-    if (foreground) {
+  /// Adapts polling to the window (FR-11.4). Called from the app's
+  /// lifecycle listener. Getting the focus back polls right away.
+  void setWindowState(WindowState window) {
+    if (window == _window) return;
+    final previous = _window;
+    _window = window;
+    if (window == WindowState.hidden) {
+      _stop();
+    } else if (window == WindowState.focused ||
+        previous == WindowState.hidden) {
       _resume();
     } else {
-      _stop();
+      _schedule(); // focused → unfocused: just slow down.
     }
   }
 
@@ -156,7 +166,9 @@ class ConnectPlaybackService implements PlaybackService {
   }
 
   bool get _shouldPoll =>
-      _foreground && _controller.hasListener && !_controller.isClosed;
+      _window != WindowState.hidden &&
+      _controller.hasListener &&
+      !_controller.isClosed;
 
   void _resume() => unawaited(_refresh());
 
@@ -182,12 +194,14 @@ class ConnectPlaybackService implements PlaybackService {
   void _schedule() {
     _stop();
     if (!_shouldPoll) return;
-    final wait = nextPollDelay(
-      _last,
-      _clock(),
-      playing: playingInterval,
-      idle: idleInterval,
-    );
+    final wait = _window == WindowState.unfocused
+        ? unfocusedInterval
+        : nextPollDelay(
+            _last,
+            _clock(),
+            playing: playingInterval,
+            idle: idleInterval,
+          );
     _timer = Timer(wait, () => unawaited(_refresh()));
   }
 
@@ -233,4 +247,17 @@ class ConnectPlaybackService implements PlaybackService {
       coverUrl: player.coverUrl,
     );
   }
+}
+
+/// What the desktop window looks like to the user, for polling (FR-11.4).
+enum WindowState {
+  /// Visible and focused.
+  focused,
+
+  /// Visible without the focus, or minimized where the system cannot tell
+  /// (Wayland).
+  unfocused,
+
+  /// Hidden, minimized (where reported) or in the background.
+  hidden,
 }
