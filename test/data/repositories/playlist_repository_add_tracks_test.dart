@@ -24,7 +24,7 @@ void main() {
   tearDown(() => db.close());
 
   test('addTracks appends the tracks to that playlist', () async {
-    when(() => api.addPlaylistItems(any(), any())).thenAnswer((_) async {});
+    when(() => api.addPlaylistItems(any(), any())).thenAnswer((_) async => null);
 
     final result = await repo.addTracks('perm1', ['spotify:track:t1']);
 

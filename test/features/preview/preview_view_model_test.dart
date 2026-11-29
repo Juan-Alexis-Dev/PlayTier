@@ -28,12 +28,26 @@ Track track(String id, {String? cover}) => Track(
       coverUrl: cover,
     );
 
+/// Fallback for `any(named: 'track')` in `addToMain` mocks.
+const fallbackTrack = Track(
+  id: 'fallback',
+  uri: 'spotify:track:fallback',
+  name: '',
+  artistIds: [],
+  albumId: '',
+  albumName: '',
+  duration: Duration.zero,
+);
+
 void main() {
   late MockLibrary library;
   late MockPlayback playback;
   late MockPlaylists playlists;
 
-  setUpAll(() => registerFallbackValue(<String>[]));
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+    registerFallbackValue(fallbackTrack);
+  });
 
   setUp(() {
     library = MockLibrary();
@@ -177,7 +191,11 @@ void main() {
       await vm.savePermanent();
 
       expect(vm.outcome, PreviewOutcome.saved);
-      verifyNever(() => library.addToMain(any()));
+      verifyNever(() => library.addToMain(
+          any(),
+          track: any(named: 'track'),
+          artistNames: any(named: 'artistNames'),
+        ));
       verifyNever(() => library.syncIfChanged(force: any(named: 'force')));
     });
 
