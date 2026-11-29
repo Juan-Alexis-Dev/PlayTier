@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -19,10 +20,17 @@ typedef LastFmSimilarArtist = ({String name, double match});
 /// v0.6: top tracks, similar artists/tracks/tags and charts (Discover,
 /// FR-10). Every list keeps Last.fm's order (rank or match, best first).
 class LastFmService {
-  LastFmService(this._client, {required this._apiKey});
+  LastFmService(
+    this._client, {
+    required this._apiKey,
+    this.requestTimeout = const Duration(seconds: 20),
+  });
 
   final http.Client _client;
   final String _apiKey;
+
+  /// Every call fails with a [TimeoutException] after this long.
+  final Duration requestTimeout;
 
   static const _baseUrl = 'https://ws.audioscrobbler.com/2.0/';
   static const userAgent =
@@ -162,7 +170,9 @@ class LastFmService {
       'api_key': _apiKey,
       'format': 'json',
     });
-    final response = await _client.get(uri, headers: {'User-Agent': userAgent});
+    final response = await _client
+        .get(uri, headers: {'User-Agent': userAgent})
+        .timeout(requestTimeout);
     final body = _tryDecode(response.body);
 
     // Last.fm reports errors in the body ({"error": 6, "message": "..."}).
