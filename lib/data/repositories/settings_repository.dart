@@ -13,6 +13,7 @@ class SettingsRepository {
   static const _homePlaylistsKey = 'home_playlists';
   static const _paletteKey = 'palette';
   static const _onboardingDoneKey = 'onboarding_done';
+  static const _lyricsEnabledKey = 'lyrics_enabled';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
 
@@ -53,6 +54,13 @@ class SettingsRepository {
 
   Future<void> setOnboardingDone(bool done) =>
       _set(_onboardingDoneKey, '$done');
+
+  /// Lyrics button in Now Playing (FR-13). On by default.
+  Future<bool> isLyricsEnabled() async =>
+      await _get(_lyricsEnabledKey) != 'false';
+
+  Future<void> setLyricsEnabled(bool enabled) =>
+      _set(_lyricsEnabledKey, '$enabled');
 
   Future<String?> _get(String key) async {
     final row = await (_db.select(_db.settings)

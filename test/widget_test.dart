@@ -5,7 +5,9 @@ import 'package:playtier/app/router.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
+import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/features/player/player_view_model.dart';
+import 'package:playtier/features/settings/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
 class MockPlayback extends Mock implements PlaybackRepository {}
@@ -14,9 +16,12 @@ class MockLevels extends Mock implements LevelsRepository {}
 
 class MockLibrary extends Mock implements LibraryRepository {}
 
+class MockSettings extends Mock implements SettingsRepository {}
+
 void main() {
   // Tests the shell only: no login redirect, and only the PlayerViewModel
-  // the mini-player needs (logged out, so nothing plays and it is hidden).
+  // the mini-player needs (logged out, so nothing plays and it is hidden)
+  // and the SettingsViewModel of the Settings tab (defaults, not loaded).
   // Starts on Settings because Home needs more repositories (HomeViewModel).
   Future<void> pumpShell(WidgetTester tester, {Size? size}) async {
     if (size != null) {
@@ -40,12 +45,15 @@ void main() {
       loggedIn: loggedIn,
     )..init();
     addTearDown(player.dispose);
+    final settings = SettingsViewModel(MockSettings());
+    addTearDown(settings.dispose);
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           Provider<LibraryRepository>.value(value: library),
           ChangeNotifierProvider.value(value: player),
+          ChangeNotifierProvider.value(value: settings),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -56,7 +64,7 @@ void main() {
   testWidgets('starts on the initial location', (tester) async {
     await pumpShell(tester);
 
-    expect(find.text('Settings screen'), findsOneWidget);
+    expect(find.text('Show lyrics'), findsOneWidget);
   });
 
   testWidgets('uses a bottom bar on narrow screens', (tester) async {
