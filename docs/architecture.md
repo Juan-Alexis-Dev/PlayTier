@@ -197,6 +197,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lastfm/lastfm_service.dart` | Tags, top tracks, similar artists/tracks/tags, charts, track/artist info. |
 | `musicbrainz/musicbrainz_service.dart` | Artist genre lookup (fallback). |
 | `lrclib/lrclib_service.dart` | Lyrics lookup by track, artist, album, duration. |
+| `lrclib/lrclib_api_exception.dart` | LRCLIB error response (any status except 404). |
 | `local/app_database.dart` | drift database definition and migrations. |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
@@ -215,7 +216,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `playback_repository.dart` | Wraps `PlaybackService`; play list / play shuffled; round regeneration; position stream. |
 | `search_repository.dart` | Spotify search + "already in main" flag. |
 | `discover_repository.dart` | The 5 discover modes; Last.fm → Spotify matching; exclusions. |
-| `lyrics_repository.dart` | Cache + LRCLIB + parsing. |
+| `lyrics_repository.dart` | `lyrics_cache` → LRCLIB (`/api/get`, `/api/search` fallback) → `LrcParser`; misses cached 7 days. |
 | `about_repository.dart` | About sheet data: Last.fm track/artist info + library genres and release date; session cache. |
 | `theme_repository.dart` | Presets + imported palettes; import/export. |
 
