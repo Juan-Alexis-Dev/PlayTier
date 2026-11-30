@@ -1,7 +1,7 @@
 # Music Program — Roadmap
 
 > Step-by-step plan from zero to v1.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
-> Last updated: 2026-11-28
+> Last updated: 2026-11-29
 
 ## How to use this plan
 
@@ -181,14 +181,17 @@ Fixes found while testing: random seeds per run (FR-10.8); no duplicate "Add to 
 
 ## v0.7 — About, lyrics, palettes and levels file
 
-1. About sheet (Last.fm track/artist info, fallback metadata).
-2. *(If GO in v0.0b)* `LrcParser` + `LyricsSync` + tests, `LyricsRepository`, Lyrics screen with highlight and auto-scroll, LRCLIB credit, Settings toggle. Follows FR-13.3: no extra polling.
-3. `FileService` (pick/save JSON files with `file_picker`), shared by palettes and levels.
-4. `PaletteValidator` + tests; import/export palette JSON in Settings.
-5. `LevelsBackup` model + `LevelsBackupCodec` (encode/decode/validate the levels file) + tests (FR-3.5).
-6. `LevelsRepository.exportBackup()` / `importBackup()` (replace levels, skip tracks not in main) + `PlaylistRepository` import of permanent playlists that still exist in Spotify + tests.
-7. Settings → Like levels: **Export** and **Import** with a summary dialog before applying.
-8. Settings screen complete: account, main playlist, Home option, manual sync, like levels, palettes, lyrics, attributions.
+1. About sheet (Last.fm `track.getInfo` / `artist.getInfo`, fallback metadata).
+2. *(GO in v0.0b)* `LrcParser` + `LyricsSync` + `Lyrics` model + tests.
+3. `LrcLibService` + `LyricsRepository` (cache in `lyrics_cache`, misses cached too) + tests.
+4. Lyrics screen: highlight and auto-scroll, LRCLIB credit, Settings toggle. Follows FR-13.3: no extra polling.
+5. `FileService` (pick/save JSON files with `file_picker`), shared by palettes and levels.
+6. `PaletteValidator` + tests; import/export palette JSON in Settings.
+7. `LevelsBackup` model + `LevelsBackupCodec` (encode/decode/validate the levels file) + tests (FR-3.5).
+8. `LevelsRepository.exportBackup()` / `importBackup()` (replace levels, skip tracks not in main) + `PlaylistRepository` import of permanent playlists that still exist in Spotify + tests.
+9. Settings → Like levels: **Export** and **Import** with a summary dialog before applying.
+10. Settings screen complete: account, main playlist, Home option, manual sync, like levels, palettes, lyrics, attributions.
+11. Test v0.7 on Android, Linux and Windows (`docs/testing/v0.7.md`).
 
 **Definition of done:** all requirements in `requirements.md` are implemented (or explicitly dropped); levels exported on one device and imported on another give the same Liked page and stars.
 
