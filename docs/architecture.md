@@ -164,6 +164,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |
 | `playback_state.dart` | Current track, position, playing/paused, device, context. |
+| `track_about.dart` | What the About sheet shows: Last.fm descriptions, genres, release date, Last.fm link. |
 | `lyrics.dart` | `Lyrics` with a list of `LyricLine` (time, text) or plain text. |
 | `palette.dart` | Name, seed, overrides. |
 | `discover_mode.dart` | Enum: fromArtists, fromGenres, youCouldLike, toTry, custom. |
@@ -215,6 +216,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `search_repository.dart` | Spotify search + "already in main" flag. |
 | `discover_repository.dart` | The 5 discover modes; Last.fm → Spotify matching; exclusions. |
 | `lyrics_repository.dart` | Cache + LRCLIB + parsing. |
+| `about_repository.dart` | About sheet data: Last.fm track/artist info + library genres and release date; session cache. |
 | `theme_repository.dart` | Presets + imported palettes; import/export. |
 
 ### `lib/features/` — one folder per screen (View + ViewModel)
@@ -228,7 +230,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `preview/` | `preview_screen.dart`, `preview_view_model.dart` | Name, image, removable tracks, Temporary/Permanent. |
 | `browse/` | `browse_screen.dart`, `browse_view_model.dart` | Genres and Artists (same screen, parameter decides content). |
 | `search_discover/` | `search_discover_screen.dart`, `search_view_model.dart`, `discover_view_model.dart`, `widgets/discover_card.dart`, `widgets/parameter_chips_input.dart` | |
-| `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart` | `PlayerViewModel` is app-wide. |
+| `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart` | `PlayerViewModel` is app-wide. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
 | `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `widgets/palette_picker.dart` | |
 
