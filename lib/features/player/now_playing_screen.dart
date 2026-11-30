@@ -9,6 +9,7 @@ import '../../domain/models/playback_state.dart';
 import '../../shared/widgets/cover_image.dart';
 import '../../shared/widgets/level_stars.dart';
 import '../../shared/widgets/spotify_attribution.dart';
+import '../settings/settings_view_model.dart';
 import 'about_sheet.dart';
 import 'device_sheet.dart';
 import 'mini_player.dart';
@@ -95,6 +96,8 @@ class _Content extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final spotifyUrl = Uri.https('open.spotify.com', '/track/${state.trackId}');
     final level = vm.currentLevel;
+    final lyricsEnabled =
+        context.select<SettingsViewModel, bool>((s) => s.lyricsEnabled);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,6 +190,12 @@ class _Content extends StatelessWidget {
           alignment: WrapAlignment.center,
           spacing: 8,
           children: [
+            if (lyricsEnabled)
+              TextButton.icon(
+                onPressed: () => context.push(AppRoutes.lyrics),
+                icon: const Icon(Icons.lyrics_outlined),
+                label: const Text('Lyrics'),
+              ),
             TextButton.icon(
               onPressed: () => AboutSheet.show(context, vm),
               icon: const Icon(Icons.info_outline),
