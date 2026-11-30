@@ -20,6 +20,8 @@ import '../data/repositories/search_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/services/lastfm/lastfm_service.dart';
 import '../data/services/local/app_database.dart';
+import '../data/services/local/file_picker_dialogs.dart';
+import '../data/services/local/file_service.dart';
 import '../data/services/local/secure_storage_service.dart';
 import '../data/services/lrclib/lrclib_service.dart';
 import '../data/services/musicbrainz/musicbrainz_service.dart';
@@ -40,6 +42,8 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   // Services
   final database = AppDatabase();
   final secureStorage = SecureStorageService();
+  // Palette and levels files (FR-15, FR-3.5).
+  final fileService = FileService(const FilePickerDialogs());
   final authService = SpotifyAuthService(config);
   // Last.fm, MusicBrainz and LRCLIB need no Spotify token: plain client.
   final externalClient = http.Client();
@@ -130,6 +134,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
 
   return [
     Provider.value(value: database),
+    Provider.value(value: fileService),
     Provider.value(value: authRepository),
     Provider.value(value: settingsRepository),
     Provider.value(value: playlistRepository),
