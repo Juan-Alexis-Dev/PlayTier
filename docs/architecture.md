@@ -201,7 +201,10 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `local/app_database.dart` | drift database definition and migrations. |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
-| `local/file_service.dart` | Pick/save palette JSON files. |
+| `local/file_service.dart` | Pick/save JSON files (palettes, levels file): size limit, UTF-8, writes the file on desktop. |
+| `local/file_dialogs.dart` | Interface of the open/save dialogs (faked in tests). |
+| `local/file_picker_dialogs.dart` | `FileDialogs` with `file_picker` (Linux needs `zenity` or `kdialog`). |
+| `local/file_service_exception.dart` | `FileServiceException` (`tooLarge`, `notText`, `io`). |
 
 ### `lib/data/repositories/`
 
