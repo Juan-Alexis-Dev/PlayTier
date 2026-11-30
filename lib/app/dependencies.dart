@@ -12,6 +12,7 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/discover_repository.dart';
 import '../data/repositories/genre_repository.dart';
 import '../data/repositories/levels_repository.dart';
+import '../data/repositories/lyrics_repository.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/repositories/playback_repository.dart';
 import '../data/repositories/playlist_repository.dart';
@@ -20,6 +21,7 @@ import '../data/repositories/settings_repository.dart';
 import '../data/services/lastfm/lastfm_service.dart';
 import '../data/services/local/app_database.dart';
 import '../data/services/local/secure_storage_service.dart';
+import '../data/services/lrclib/lrclib_service.dart';
 import '../data/services/musicbrainz/musicbrainz_service.dart';
 import '../data/services/playback/app_remote_playback_service.dart';
 import '../data/services/playback/connect_playback_service.dart';
@@ -39,12 +41,13 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   final database = AppDatabase();
   final secureStorage = SecureStorageService();
   final authService = SpotifyAuthService(config);
-  // Last.fm and MusicBrainz need no Spotify token: plain client.
+  // Last.fm, MusicBrainz and LRCLIB need no Spotify token: plain client.
   final externalClient = http.Client();
   final lastFmService = config.hasLastFmKey
       ? LastFmService(externalClient, apiKey: config.lastFmApiKey)
       : null;
   final musicBrainzService = MusicBrainzService(externalClient);
+  final lrcLibService = LrcLibService(externalClient);
 
   // Repositories
   final authRepository = AuthRepository(
@@ -104,6 +107,8 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     lastFm: lastFmService,
   );
   final aboutRepository = AboutRepository(db: database, lastFm: lastFmService);
+  final lyricsRepository =
+      LyricsRepository(db: database, lrcLib: lrcLibService);
   final playbackRepository = PlaybackRepository(
     playbackService,
     playlists: playlistRepository,
@@ -135,6 +140,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: levelsRepository),
     Provider.value(value: playbackRepository),
     Provider.value(value: aboutRepository),
+    Provider.value(value: lyricsRepository),
     ChangeNotifierProvider.value(value: settingsViewModel),
     ChangeNotifierProvider.value(value: playerViewModel),
   ];
