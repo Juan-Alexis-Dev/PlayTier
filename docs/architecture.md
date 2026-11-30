@@ -181,7 +181,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `playlist_name_generator.dart` | Provisional names from filters ("Rock + Pop · Artist X"). |
 | `lrc_parser.dart` | Parses LRC text into `LyricLine`s. |
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
-| `palette_validator.dart` | Validates imported palette JSON (hex, fields, contrast). |
+| `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
 
 ### `lib/data/services/` — one per external system
 
@@ -201,7 +201,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `local/app_database.dart` | drift database definition and migrations. |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
-| `local/file_service.dart` | Pick/save JSON files (palettes, levels file): size limit, UTF-8, writes the file on desktop. |
+| `local/file_service.dart` | Pick/save JSON files (palettes, levels file): 1 MB limit, UTF-8 without BOM. |
 | `local/file_dialogs.dart` | Interface of the open/save dialogs (faked in tests). |
 | `local/file_picker_dialogs.dart` | `FileDialogs` with `file_picker` (Linux needs `zenity` or `kdialog`). |
 | `local/file_service_exception.dart` | `FileServiceException` (`tooLarge`, `notText`, `io`). |
@@ -221,7 +221,8 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `discover_repository.dart` | The 5 discover modes; Last.fm → Spotify matching; exclusions. |
 | `lyrics_repository.dart` | `lyrics_cache` → LRCLIB (`/api/get`, `/api/search` fallback) → `LrcParser`; misses cached 7 days. |
 | `about_repository.dart` | About sheet data: Last.fm track/artist info + library genres and release date; session cache. |
-| `theme_repository.dart` | Presets + imported palettes; import/export. |
+| `theme_repository.dart` | Imported palettes (`palettes` table); import (validate, refuse built-in names) and export of palette files through `FileService`. |
+| `palette_import_exception.dart` | Refused palette file, with every error for the UI. |
 
 ### `lib/features/` — one folder per screen (View + ViewModel)
 
