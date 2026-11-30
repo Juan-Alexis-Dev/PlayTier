@@ -9,6 +9,8 @@ import '../features/home/home_view_model.dart';
 import '../features/browse/browse_screen.dart';
 import '../features/browse/browse_view_model.dart';
 import '../features/home/home_screen.dart';
+import '../features/lyrics/lyrics_screen.dart';
+import '../features/lyrics/lyrics_view_model.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/onboarding/onboarding_view_model.dart';
 import '../features/player/now_playing_screen.dart';
@@ -65,6 +67,9 @@ class AppRoutes {
 
   /// Full screen, above the tabs (opened from the mini-player).
   static const nowPlaying = '/now-playing';
+
+  /// Lyrics of the current track (FR-13), opened from Now Playing.
+  static const lyrics = '/lyrics';
 }
 
 /// Builds the app's [GoRouter].
@@ -104,6 +109,16 @@ GoRouter createRouter({
       GoRoute(
         path: AppRoutes.nowPlaying,
         builder: (context, state) => const NowPlayingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.lyrics,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => LyricsViewModel(
+            lyrics: context.read(),
+            player: context.read(),
+          )..init(),
+          child: const LyricsScreen(),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
