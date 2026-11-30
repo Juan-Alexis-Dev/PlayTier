@@ -18,6 +18,7 @@ import '../data/repositories/playback_repository.dart';
 import '../data/repositories/playlist_repository.dart';
 import '../data/repositories/search_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/repositories/theme_repository.dart';
 import '../data/services/lastfm/lastfm_service.dart';
 import '../data/services/local/app_database.dart';
 import '../data/services/local/file_picker_dialogs.dart';
@@ -120,7 +121,9 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   );
 
   // App-wide ViewModels
-  final settingsViewModel = SettingsViewModel(settingsRepository);
+  final themeRepository = ThemeRepository(db: database, files: fileService);
+  final settingsViewModel =
+      SettingsViewModel(settingsRepository, themes: themeRepository);
   final playerViewModel = PlayerViewModel(
     playback: playbackRepository,
     levels: levelsRepository,
@@ -137,6 +140,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: fileService),
     Provider.value(value: authRepository),
     Provider.value(value: settingsRepository),
+    Provider.value(value: themeRepository),
     Provider.value(value: playlistRepository),
     Provider.value(value: libraryRepository),
     Provider.value(value: genreRepository),

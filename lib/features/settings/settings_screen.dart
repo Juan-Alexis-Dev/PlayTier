@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'settings_view_model.dart';
+import 'widgets/palette_picker.dart';
 
-/// Settings tab. For now only the lyrics option (FR-13); the rest of the
-/// sections arrive with the complete Settings screen (v0.7).
+/// Settings tab. For now palettes (FR-15) and the lyrics option (FR-13);
+/// the rest of the sections arrive with the complete Settings screen.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -17,6 +18,12 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text('Palette', style: text.titleSmall),
+          ),
+          PalettePicker(vm: vm),
+          const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text('Lyrics', style: text.titleSmall),

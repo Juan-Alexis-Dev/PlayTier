@@ -6,6 +6,7 @@ import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
+import 'package:playtier/data/repositories/theme_repository.dart';
 import 'package:playtier/features/player/player_view_model.dart';
 import 'package:playtier/features/settings/settings_view_model.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +18,8 @@ class MockLevels extends Mock implements LevelsRepository {}
 class MockLibrary extends Mock implements LibraryRepository {}
 
 class MockSettings extends Mock implements SettingsRepository {}
+
+class MockThemes extends Mock implements ThemeRepository {}
 
 void main() {
   // Tests the shell only: no login redirect, and only the PlayerViewModel
@@ -45,7 +48,7 @@ void main() {
       loggedIn: loggedIn,
     )..init();
     addTearDown(player.dispose);
-    final settings = SettingsViewModel(MockSettings());
+    final settings = SettingsViewModel(MockSettings(), themes: MockThemes());
     addTearDown(settings.dispose);
 
     await tester.pumpWidget(
@@ -64,7 +67,7 @@ void main() {
   testWidgets('starts on the initial location', (tester) async {
     await pumpShell(tester);
 
-    expect(find.text('Show lyrics'), findsOneWidget);
+    expect(find.text('Import palette'), findsOneWidget);
   });
 
   testWidgets('uses a bottom bar on narrow screens', (tester) async {
