@@ -14,11 +14,18 @@ typedef LastFmTrack = ({String name, String artist});
 /// A similar artist with its similarity to the source (0.0–1.0).
 typedef LastFmSimilarArtist = ({String name, double match});
 
+/// Description, tags and Last.fm page of a track (`track.getInfo`).
+typedef LastFmTrackInfo = ({String? summary, List<String> tags, String? url});
+
+/// Biography, tags and Last.fm page of an artist (`artist.getInfo`).
+typedef LastFmArtistInfo = ({String? bio, List<String> tags, String? url});
+
 /// Last.fm API calls.
 ///
 /// v0.4: artist tags (genre enrichment, FR-2.5).
 /// v0.6: top tracks, similar artists/tracks/tags and charts (Discover,
 /// FR-10). Every list keeps Last.fm's order (rank or match, best first).
+/// v0.7: track and artist info (About sheet, FR-14).
 class LastFmService {
   LastFmService(
     this._client, {
@@ -161,6 +168,51 @@ class LastFmService {
     return _names(_items(json, 'tags', 'tag'));
   }
 
+  // ---------------------------------------------------------------- info
+
+  /// Wiki summary, top tags and page of a track (`track.getInfo`, FR-14.1).
+  ///
+  /// Returns null when Last.fm does not know the track. [summary] is
+  /// plain text (no HTML, no "Read more" link), or null when empty.
+  Future<LastFmTrackInfo?> getTrackInfo(
+    String artistName,
+    String trackName,
+  ) async {
+    final json = await _call({
+      'method': 'track.getinfo',
+      'artist': artistName,
+      'track': trackName,
+      'autocorrect': '1',
+    });
+    final track = json?['track'];
+    if (track is! Map<String, dynamic>) return null;
+    return (
+      summary: _summaryOf(track['wiki']),
+      tags: _names(_items(track, 'toptags', 'tag')),
+      url: _stringOrNull(track['url']),
+    );
+  }
+
+  /// Biography summary, tags and page of an artist
+  /// (`artist.getInfo`, FR-14.1).
+  ///
+  /// Returns null when Last.fm does not know the artist. [bio] is plain
+  /// text, or null when Last.fm has no biography.
+  Future<LastFmArtistInfo?> getArtistInfo(String artistName) async {
+    final json = await _call({
+      'method': 'artist.getinfo',
+      'artist': artistName,
+      'autocorrect': '1',
+    });
+    final artist = json?['artist'];
+    if (artist is! Map<String, dynamic>) return null;
+    return (
+      bio: _summaryOf(artist['bio']),
+      tags: _names(_items(artist, 'tags', 'tag')),
+      url: _stringOrNull(artist['url']),
+    );
+  }
+
   // ------------------------------------------------------------- helpers
 
   /// Calls a method and returns the JSON body, or null for "not found".
@@ -227,6 +279,39 @@ List<String> _names(List<Map<String, dynamic>> items) => [
       for (final item in items)
         if (item['name'] is String) item['name'] as String,
     ];
+
+/// `summary` of a Last.fm `wiki`/`bio` object as plain text.
+String? _summaryOf(Object? wiki) {
+  if (wiki is! Map<String, dynamic>) return null;
+  final summary = wiki['summary'];
+  return summary is String ? cleanLastFmText(summary) : null;
+}
+
+/// Turns Last.fm's HTML text into plain text: removes the
+/// "Read more on Last.fm" link and any other tag, decodes the common
+/// entities and trims spaces. Returns null when nothing is left.
+String? cleanLastFmText(String html) {
+  final text = html
+      .replaceAll(
+        RegExp(r'<a [^>]*>\s*Read more on Last\.fm\s*</a>\.?',
+            caseSensitive: false),
+        '',
+      )
+      .replaceAll(RegExp(r'<[^>]+>'), '')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&')
+      .replaceAll(RegExp(r'[ \t]+'), ' ')
+      .replaceAll(RegExp(r' *\n *'), '\n')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+  return text.isEmpty ? null : text;
+}
+
+String? _stringOrNull(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;
 
 Object? _tryDecode(String body) {
   try {

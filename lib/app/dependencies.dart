@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../data/repositories/about_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/discover_repository.dart';
 import '../data/repositories/genre_repository.dart';
@@ -102,6 +103,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     db: database,
     lastFm: lastFmService,
   );
+  final aboutRepository = AboutRepository(db: database, lastFm: lastFmService);
   final playbackRepository = PlaybackRepository(
     playbackService,
     playlists: playlistRepository,
@@ -132,6 +134,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: discoverRepository),
     Provider.value(value: levelsRepository),
     Provider.value(value: playbackRepository),
+    Provider.value(value: aboutRepository),
     ChangeNotifierProvider.value(value: settingsViewModel),
     ChangeNotifierProvider.value(value: playerViewModel),
   ];
