@@ -19,6 +19,12 @@ import '../../shared/playback_error_message.dart';
 /// once per second so the position (estimated with
 /// [PlaybackState.positionAt]) moves smoothly between desktop polls.
 ///
+/// Play/pause and seek update the state **before** Spotify answers, so
+/// the slider and the lyrics move at once. For [staleStateWindow] after
+/// such a command, player states of the same track that contradict it
+/// (old position, old play/pause) are ignored: desktop polls and Android
+/// pushes can still carry the old state for a moment.
+///
 /// Commands return an error message for the View, or null on success.
 class PlayerViewModel extends ChangeNotifier {
   PlayerViewModel({
@@ -35,6 +41,12 @@ class PlayerViewModel extends ChangeNotifier {
   final ValueListenable<bool> _loggedIn;
   final DateTime Function() _clock;
 
+  /// How long states that contradict the last command are ignored.
+  static const staleStateWindow = Duration(seconds: 3);
+
+  /// Position difference still taken as "the same" (network delay).
+  static const positionTolerance = Duration(milliseconds: 1500);
+
   StreamSubscription<PlaybackState?>? _subscription;
   StreamSubscription<Map<String, int>>? _levelsSubscription;
   Timer? _ticker;
@@ -42,6 +54,11 @@ class PlayerViewModel extends ChangeNotifier {
   Map<String, int> _levelsById = const {};
   bool _levelsLoaded = false;
   bool _addingToMain = false;
+
+  /// State set by the last play/pause/seek, until a player state confirms
+  /// it or [_expectedUntil] passes.
+  PlaybackState? _expected;
+  DateTime? _expectedUntil;
 
   /// Tracks added from here that the levels do not show yet (the sync can
   /// take a moment), so the button is not offered twice.
@@ -106,21 +123,17 @@ class PlayerViewModel extends ChangeNotifier {
     final before = _state;
     if (before == null) return null;
 
-    final message = await _command(
+    final now = _clock();
+    final after = before.copyWith(
+      isPlaying: !before.isPlaying,
+      position: before.positionAt(now),
+      updatedAt: now,
+    );
+    return _optimistic(
+      before,
+      after,
       before.isPlaying ? _playback.pause : _playback.resume,
     );
-    // Desktop only sees the change at the next poll; show it now.
-    if (message == null && identical(_state, before)) {
-      final now = _clock();
-      _setState(
-        before.copyWith(
-          isPlaying: !before.isPlaying,
-          position: before.positionAt(now),
-          updatedAt: now,
-        ),
-      );
-    }
-    return message;
   }
 
   Future<String?> next() => _command(_playback.next);
@@ -130,11 +143,8 @@ class PlayerViewModel extends ChangeNotifier {
     final before = _state;
     if (before == null) return null;
 
-    final message = await _command(() => _playback.seek(position));
-    if (message == null && identical(_state, before)) {
-      _setState(before.copyWith(position: position, updatedAt: _clock()));
-    }
-    return message;
+    final after = before.copyWith(position: position, updatedAt: _clock());
+    return _optimistic(before, after, () => _playback.seek(position));
   }
 
   /// Off → whole playlist → this track → off.
@@ -203,7 +213,7 @@ class PlayerViewModel extends ChangeNotifier {
 
   void _onLoginChanged() {
     if (_loggedIn.value) {
-      _subscription ??= _playback.state.listen(_setState);
+      _subscription ??= _playback.state.listen(_onPlayerState);
       _levelsSubscription ??= _levels.watchLevels().listen((levels) {
         _levelsById = levels;
         _levelsLoaded = true;
@@ -218,6 +228,52 @@ class PlayerViewModel extends ChangeNotifier {
       _levelsLoaded = false;
       _setState(null);
     }
+  }
+
+  /// Shows [after] at once and sends [action]. On error, goes back to
+  /// [before] (unless a newer state arrived meanwhile).
+  Future<String?> _optimistic(
+    PlaybackState before,
+    PlaybackState after,
+    Future<Result<void>> Function() action,
+  ) async {
+    _expected = after;
+    _expectedUntil = _clock().add(staleStateWindow);
+    _setState(after);
+
+    final message = await _command(action);
+    if (message != null) {
+      _expected = null;
+      if (identical(_state, after)) _setState(before);
+    }
+    return message;
+  }
+
+  void _onPlayerState(PlaybackState? state) {
+    if (_isStale(state)) return;
+    _setState(state);
+  }
+
+  /// True for a state of the expected track that contradicts the last
+  /// command, within [staleStateWindow]. A matching state confirms the
+  /// command and ends the window; another track is always accepted.
+  bool _isStale(PlaybackState? incoming) {
+    final expected = _expected;
+    final until = _expectedUntil;
+    if (expected == null || until == null) return false;
+
+    final now = _clock();
+    if (now.isAfter(until) ||
+        incoming == null ||
+        incoming.trackUri != expected.trackUri) {
+      _expected = null;
+      return false;
+    }
+    final drift = (incoming.positionAt(now) - expected.positionAt(now)).abs();
+    final stale =
+        incoming.isPlaying != expected.isPlaying || drift > positionTolerance;
+    if (!stale) _expected = null;
+    return stale;
   }
 
   void _setState(PlaybackState? state) {

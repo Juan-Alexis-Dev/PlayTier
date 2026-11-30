@@ -1,14 +1,36 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-/// Settings tab. Placeholder until v0.7.
+import 'settings_view_model.dart';
+
+/// Settings tab. For now only the lyrics option (FR-13); the rest of the
+/// sections arrive with the complete Settings screen (v0.7).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<SettingsViewModel>();
+    final text = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: const Center(child: Text('Settings screen')),
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text('Lyrics', style: text.titleSmall),
+          ),
+          SwitchListTile(
+            title: const Text('Show lyrics'),
+            subtitle: const Text(
+              'Lyrics button in Now Playing (synced lyrics from LRCLIB).',
+            ),
+            value: vm.lyricsEnabled,
+            onChanged: vm.setLyricsEnabled,
+          ),
+        ],
+      ),
     );
   }
 }

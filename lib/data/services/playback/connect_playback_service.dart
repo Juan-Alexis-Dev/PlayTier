@@ -22,8 +22,10 @@ import 'playback_service.dart';
 /// - window not focused (another app, or minimized on Wayland, which does
 ///   not report it): every [unfocusedInterval];
 /// - window hidden or app in the background: no polling;
-/// - always right after a command, and right away when the window gets
-///   the focus back ([setWindowState]).
+/// - [commandSettleDelay] after a command (Spotify answers a command
+///   before it applies it, so an immediate poll returns the old state),
+///   and right away when the window gets the focus back
+///   ([setWindowState]).
 class ConnectPlaybackService implements PlaybackService {
   ConnectPlaybackService(
     this._api, {
@@ -54,6 +56,10 @@ class ConnectPlaybackService implements PlaybackService {
   /// Extra wait after the expected end of a track, so Spotify has already
   /// moved to the next one.
   static const endOfTrackMargin = Duration(seconds: 1);
+
+  /// Wait between a command and its confirmation poll. Polling at once
+  /// often returned the old position or "still playing" (seek, pause).
+  static const commandSettleDelay = Duration(seconds: 1);
 
   late final StreamController<PlaybackState?> _controller =
       StreamController.broadcast(onListen: _resume, onCancel: _stop);
@@ -145,10 +151,11 @@ class ConnectPlaybackService implements PlaybackService {
     return device;
   }
 
-  /// Runs a simple command and refreshes the state right away.
+  /// Runs a simple command and refreshes the state once Spotify has
+  /// applied it ([commandSettleDelay]).
   Future<void> _command(Future<void> Function() action) async {
     await _guard(action);
-    unawaited(_refresh());
+    unawaited(_delay(commandSettleDelay).then((_) => _refresh()));
   }
 
   /// Maps Web API errors to [PlaybackException].
