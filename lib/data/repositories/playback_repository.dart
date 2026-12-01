@@ -19,18 +19,36 @@ import 'playlist_repository.dart';
 /// repository follows the player and, a few tracks before the end, appends
 /// a new round (with the current levels) so playback never stops (FR-4.5).
 /// If the app is closed, Spotify simply plays what was already written.
+///
+/// Starting playback (v0.8):
+/// - [playList], [playTracks] and [playShuffled] run one at a time; a new
+///   call replaces the one still preparing (that one stops before playing
+///   and returns `Ok`), so the last tap always wins.
+/// - Right after the playback playlist is rewritten, Spotify sometimes
+///   plays its previous content. [playTracks] and [playShuffled] watch the
+///   player for the expected first track and, if it does not show up
+///   within [startTimeout], start the playlist again (at most
+///   [maxStartRetries] times).
 class PlaybackRepository {
   PlaybackRepository(
     this._service, {
     required this._playlists,
     required this._levels,
     Random? random,
+    this.startTimeout = const Duration(seconds: 4),
   }) : _random = random ?? Random();
 
   final PlaybackService _service;
   final PlaylistRepository _playlists;
   final LevelsRepository _levels;
   final Random _random;
+
+  /// How long to wait for the expected first track before starting the
+  /// playback playlist again.
+  final Duration startTimeout;
+
+  /// Extra starts when Spotify keeps playing the old content.
+  static const maxStartRetries = 2;
 
   /// The next round is appended when this many tracks (or fewer) are left.
   static const appendAhead = 3;
@@ -55,6 +73,15 @@ class PlaybackRepository {
   // What the app last started, to show "Playing from" (FR-12.1).
   String? _contextName;
   String? _contextId;
+
+  // One start at a time; the newest request wins.
+  int _request = 0;
+  Future<void> _lastRequest = Future.value();
+
+  // Check that Spotify plays the list that was just written.
+  int _checkId = 0;
+  StreamSubscription<PlaybackState?>? _checkSub;
+  Timer? _checkTimer;
 
   /// Player state; null when nothing is playing.
   Stream<PlaybackState?> get state => _service.state;
@@ -82,26 +109,32 @@ class PlaybackRepository {
     String contextUri, {
     int startIndex = 0,
     String? name,
-  }) async {
-    await stopShuffle();
-    final result = await _run(
-      () => _service.playContext(contextUri, startIndex: startIndex),
-    );
-    if (result is Ok) _setContext(contextUri, name);
-    return result;
+  }) {
+    return _exclusive((isStale) async {
+      await stopShuffle();
+      final result = await _run(
+        () => _service.playContext(contextUri, startIndex: startIndex),
+      );
+      if (result is Ok) _setContext(contextUri, name);
+      return result;
+    });
   }
 
-  /// Starts a weighted shuffle of [tracks] (FR-4): writes the first round
-  /// to the playback playlist and plays it from the start.
+  /// Writes [tracks] to the playback playlist in this order and plays it
+  /// from [startIndex] (temporary list, FR-5.5). Ends any shuffle session.
   /// [name] is shown as "Playing from" in Now Playing.
-  Future<Result<void>> playShuffled(List<Track> tracks, {String? name}) async {
-    await stopShuffle();
-    if (tracks.isEmpty) return const Result.ok(null);
+  Future<Result<void>> playTracks(
+    List<Track> tracks, {
+    int startIndex = 0,
+    String? name,
+  }) {
+    return _exclusive((isStale) async {
+      await stopShuffle();
+      if (tracks.isEmpty) return const Result.ok(null);
+      final index = startIndex.clamp(0, tracks.length - 1);
 
-    try {
-      final round = await _nextRound(tracks);
       final written = await _playlists
-          .writePlaybackPlaylist([for (final t in round) t.uri]);
+          .writePlaybackPlaylist([for (final t in tracks) t.uri]);
       final String contextUri;
       switch (written) {
         case Ok(:final value):
@@ -109,27 +142,64 @@ class PlaybackRepository {
         case Error(:final error):
           return Result.error(error);
       }
+      if (isStale()) return const Result.ok(null);
 
-      await _service.playContext(contextUri, startIndex: 0);
-      _setContext(contextUri, name);
+      final result = await _run(
+        () => _startChecked(contextUri, index, tracks[index].uri),
+      );
+      if (result is Ok) _setContext(contextUri, name);
+      return result;
+    });
+  }
 
-      _sessionId++;
-      _shuffleTracks = tracks;
-      _shuffleContextId = contextUri.split(':').last;
-      _queue
-        ..clear()
-        ..addAll(round);
-      _cursor = 0;
-      _started = false;
-      _shuffleSub = _service.state.listen(_onState);
-      return const Result.ok(null);
-    } on Exception catch (e) {
-      return Result.error(e);
-    }
+  /// Starts a weighted shuffle of [tracks] (FR-4): writes a new first
+  /// round to the playback playlist and plays it from the start.
+  /// [name] is shown as "Playing from" in Now Playing.
+  Future<Result<void>> playShuffled(List<Track> tracks, {String? name}) {
+    return _exclusive((isStale) async {
+      await stopShuffle();
+      if (tracks.isEmpty) return const Result.ok(null);
+
+      try {
+        final round = await _nextRound(tracks);
+        if (isStale()) return const Result.ok(null);
+
+        final written = await _playlists
+            .writePlaybackPlaylist([for (final t in round) t.uri]);
+        final String contextUri;
+        switch (written) {
+          case Ok(:final value):
+            contextUri = value;
+          case Error(:final error):
+            return Result.error(error);
+        }
+        if (isStale()) return const Result.ok(null);
+
+        // The session listens before playing, so the first player state
+        // (pushed at once on Android) is not missed.
+        _sessionId++;
+        _shuffleTracks = tracks;
+        _shuffleContextId = contextUri.split(':').last;
+        _queue
+          ..clear()
+          ..addAll(round);
+        _cursor = 0;
+        _started = false;
+        _shuffleSub = _service.state.listen(_onState);
+
+        await _startChecked(contextUri, 0, round.first.uri);
+        _setContext(contextUri, name);
+        return const Result.ok(null);
+      } on Exception catch (e) {
+        await stopShuffle();
+        return Result.error(e);
+      }
+    });
   }
 
   /// Ends the shuffle session. What was already written keeps playing.
   Future<void> stopShuffle() async {
+    _cancelCheck();
     _sessionId++;
     _shuffleTracks = null;
     _shuffleContextId = null;
@@ -162,6 +232,80 @@ class PlaybackRepository {
   /// context does not change.
   Future<Result<void>> transferTo(String deviceId) =>
       _run(() => _service.transferTo(deviceId));
+
+  /// Runs [action] after the previous start finished. Calling it again
+  /// makes the running action stale: it checks `isStale()` between steps
+  /// and stops without playing.
+  Future<Result<void>> _exclusive(
+    Future<Result<void>> Function(bool Function() isStale) action,
+  ) {
+    final id = ++_request;
+    _cancelCheck();
+    bool isStale() => id != _request;
+
+    final previous = _lastRequest;
+    final done = Completer<void>();
+    _lastRequest = done.future;
+    return previous.then((_) async {
+      try {
+        if (isStale()) return const Result.ok(null);
+        return await action(isStale);
+      } finally {
+        done.complete();
+      }
+    });
+  }
+
+  /// Plays [contextUri] from [startIndex], then checks in the background
+  /// that Spotify reports [expectedUri]. If it does not within
+  /// [startTimeout] (old playlist content), plays it again, at most
+  /// [maxStartRetries] times. Throws if the first start fails.
+  Future<void> _startChecked(
+    String contextUri,
+    int startIndex,
+    String expectedUri,
+  ) async {
+    _cancelCheck();
+    final id = _checkId;
+    var retries = 0;
+
+    void arm() {
+      if (id != _checkId) return;
+      _checkTimer = Timer(startTimeout, () async {
+        if (id != _checkId) return;
+        if (retries >= maxStartRetries) {
+          _cancelCheck(); // Give up: something is playing anyway.
+          return;
+        }
+        retries++;
+        try {
+          await _service.playContext(contextUri, startIndex: startIndex);
+          arm();
+        } on Exception {
+          if (id == _checkId) _cancelCheck();
+        }
+      });
+    }
+
+    _checkSub = _service.state.listen((state) {
+      if (id == _checkId && state?.trackUri == expectedUri) _cancelCheck();
+    });
+    try {
+      await _service.playContext(contextUri, startIndex: startIndex);
+    } on Exception {
+      if (id == _checkId) _cancelCheck();
+      rethrow;
+    }
+    arm();
+  }
+
+  void _cancelCheck() {
+    _checkId++;
+    _checkTimer?.cancel();
+    _checkTimer = null;
+    unawaited(_checkSub?.cancel());
+    _checkSub = null;
+  }
 
   void _setContext(String contextUri, String? name) {
     _contextId = name == null ? null : contextUri.split(':').last;
