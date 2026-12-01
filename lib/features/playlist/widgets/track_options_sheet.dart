@@ -1,16 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/like_level.dart';
-import '../../../domain/models/track.dart';
-import '../../../shared/widgets/cover_image.dart';
-import '../../../shared/widgets/level_stars.dart';
+import '../../../../domain/models/like_level.dart';
+import '../../../../domain/models/track.dart';
+import '../../../../shared/widgets/cover_image.dart';
+import '../../../../shared/widgets/level_stars.dart';
 
-/// Bottom sheet to set the like level of a track without playing it.
+/// What the user chose in [TrackOptionsSheet].
+sealed class TrackOption {
+  const TrackOption();
+}
+
+/// A star was tapped: save this like level (FR-3.3).
+final class SetLevelOption extends TrackOption {
+  const SetLevelOption(this.level);
+  final int level;
+}
+
+/// "Add to queue" (Spotify's queue).
+final class AddToQueueOption extends TrackOption {
+  const AddToQueueOption();
+}
+
+/// Options of a track in a list, without playing it: like level and
+/// "Add to queue".
 ///
-/// Tapping a star closes the sheet with that level. A null [level] means
-/// the track is not in the main playlist: the stars are disabled.
-class LevelSheet extends StatelessWidget {
-  const LevelSheet({
+/// Tapping a star or an option closes the sheet with the choice. A null
+/// [level] means the track is not in the main playlist: the stars are
+/// disabled.
+class TrackOptionsSheet extends StatelessWidget {
+  const TrackOptionsSheet({
     super.key,
     required this.track,
     required this.artists,
@@ -21,17 +39,18 @@ class LevelSheet extends StatelessWidget {
   final String artists;
   final int? level;
 
-  /// Returns the chosen level, or null if dismissed.
-  static Future<int?> show(
+  /// Returns the choice, or null if dismissed.
+  static Future<TrackOption?> show(
     BuildContext context, {
     required Track track,
     required String artists,
     required int? level,
   }) {
-    return showModalBottomSheet<int>(
+    return showModalBottomSheet<TrackOption>(
       context: context,
       showDragHandle: true,
-      builder: (_) => LevelSheet(track: track, artists: artists, level: level),
+      builder: (_) =>
+          TrackOptionsSheet(track: track, artists: artists, level: level),
     );
   }
 
@@ -76,8 +95,9 @@ class LevelSheet extends StatelessWidget {
             const SizedBox(height: 16),
             LevelStars(
               level: level ?? LikeLevel.min,
-              onChanged:
-                  level == null ? null : (n) => Navigator.of(context).pop(n),
+              onChanged: level == null
+                  ? null
+                  : (n) => Navigator.of(context).pop(SetLevelOption(n)),
             ),
             if (level == null)
               Text(
@@ -85,6 +105,14 @@ class LevelSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.queue_music),
+              title: const Text('Add to queue'),
+              onTap: () =>
+                  Navigator.of(context).pop(const AddToQueueOption()),
+            ),
           ],
         ),
       ),

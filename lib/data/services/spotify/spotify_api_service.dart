@@ -257,6 +257,10 @@ class SpotifyApiService {
         _playerUri('shuffle', {'state': '$state', 'device_id': ?deviceId}),
       );
 
+  /// Adds [uri] to the end of the user's queue (active device).
+  Future<void> addToQueue(String uri) =>
+      _send('POST', _playerUri('queue', {'uri': uri}));
+
   Uri _playerUri(String path, [Map<String, String> query = const {}]) =>
       Uri.parse('$_baseUrl/me/player/$path')
           .replace(queryParameters: query.isEmpty ? null : query);

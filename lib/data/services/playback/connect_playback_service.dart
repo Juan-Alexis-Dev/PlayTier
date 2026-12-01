@@ -100,6 +100,10 @@ class ConnectPlaybackService implements PlaybackService {
   @override
   Future<void> previous() => _command(_api.skipToPrevious);
 
+  /// No confirmation poll: the player state does not change.
+  @override
+  Future<void> addToQueue(String uri) => _guard(() => _api.addToQueue(uri));
+
   @override
   Future<void> seek(Duration position) => _command(() => _api.seek(position));
 
