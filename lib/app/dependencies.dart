@@ -11,6 +11,7 @@ import '../data/repositories/about_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/discover_repository.dart';
 import '../data/repositories/genre_repository.dart';
+import '../data/repositories/levels_backup_repository.dart';
 import '../data/repositories/levels_repository.dart';
 import '../data/repositories/lyrics_repository.dart';
 import '../data/repositories/library_repository.dart';
@@ -94,6 +95,11 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final settingsRepository = SettingsRepository(database);
   final playlistRepository = PlaylistRepository(api: apiService, db: database);
   final levelsRepository = LevelsRepository(database);
+  final levelsBackupRepository = LevelsBackupRepository(
+    levels: levelsRepository,
+    playlists: playlistRepository,
+    files: fileService,
+  );
   final libraryRepository = LibraryRepository(
     api: apiService,
     db: database,
@@ -147,6 +153,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: searchRepository),
     Provider.value(value: discoverRepository),
     Provider.value(value: levelsRepository),
+    Provider.value(value: levelsBackupRepository),
     Provider.value(value: playbackRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
