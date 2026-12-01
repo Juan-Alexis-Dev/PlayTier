@@ -96,6 +96,17 @@ class LibraryRepository {
   Future<({String? name, String? coverUrl})> getMainPlaylistInfo() =>
       _settings.getMainPlaylistInfo();
 
+  /// When the main playlist was last downloaded (or written after an add);
+  /// null if never.
+  Future<DateTime?> getLastSyncedAt() async {
+    final playlistId = await _settings.getMainPlaylistId();
+    if (playlistId == null) return null;
+    final row = await (_db.select(_db.syncState)
+          ..where((s) => s.playlistId.equals(playlistId)))
+        .getSingleOrNull();
+    return row?.lastSyncedAt;
+  }
+
   /// Adds [trackUri] to the end of the main playlist in Spotify and inserts
   /// it into the local copy with level 1 (FR-12.4, FR-2.3, FR-2.6), without
   /// downloading the whole playlist again.

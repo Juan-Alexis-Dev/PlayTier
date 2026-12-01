@@ -146,6 +146,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `router.dart` | `go_router` config: shell route with the 5 tabs (Home, Search & Discover, Genres, Artists, Settings) + routes for playlist, preview, now playing, lyrics, onboarding. Redirects to onboarding if not logged in. |
 | `dependencies.dart` | Creates services and repositories, chooses the `PlaybackService` per platform, returns the provider list. |
 | `config.dart` | `AppConfig`: Spotify Client ID, redirect URI, Last.fm API key, read from `--dart-define-from-file`. |
+| `app_info.dart` | App name, version and links (Settings → About). |
 | `theme/app_theme.dart` | Builds dark `ThemeData` from a `Palette` (`ColorScheme.fromSeed` + overrides). |
 | `theme/preset_palettes.dart` | The 5 built-in palettes (green, purple, blue, amber, coral). |
 | `shell/adaptive_shell.dart` | Bottom navigation bar on narrow screens, `NavigationRail` on wide screens; hosts the mini-player. |
@@ -241,7 +242,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `search_discover/` | `search_discover_screen.dart`, `search_view_model.dart`, `discover_view_model.dart`, `widgets/discover_card.dart`, `widgets/parameter_chips_input.dart` | |
 | `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart` | `PlayerViewModel` is app-wide. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
-| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `levels_backup_view_model.dart`, `widgets/palette_picker.dart`, `widgets/levels_backup_section.dart` | Like levels section has its own ViewModel (export, import summary, apply). |
+| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Palette, Lyrics, About. Library and Like levels have their own ViewModels. |
 
 ### `lib/shared/widgets/`
 Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.

@@ -35,11 +35,27 @@ class SettingsRepository {
   }
 
   /// Defaults to [HomePlaylistsOption.appOnly] when not set.
-  Future<HomePlaylistsOption> getHomePlaylistsOption() async {
-    final value = await _get(_homePlaylistsKey);
-    return HomePlaylistsOption.values.asNameMap()[value] ??
-        HomePlaylistsOption.appOnly;
+  Future<HomePlaylistsOption> getHomePlaylistsOption() async =>
+      _parseOption(await _get(_homePlaylistsKey));
+
+  /// Main playlist id and Home option now and whenever one of them
+  /// changes, so Home reloads after a change in Settings (FR-1.5).
+  Stream<({String? mainPlaylistId, HomePlaylistsOption option})>
+      watchHomeSettings() {
+    final query = _db.select(_db.settings)
+      ..where((s) => s.key.isIn([_mainPlaylistIdKey, _homePlaylistsKey]));
+    return query.watch().map((rows) {
+      final values = {for (final row in rows) row.key: row.value};
+      return (
+        mainPlaylistId: values[_mainPlaylistIdKey],
+        option: _parseOption(values[_homePlaylistsKey]),
+      );
+    }).distinct();
   }
+
+  static HomePlaylistsOption _parseOption(String? value) =>
+      HomePlaylistsOption.values.asNameMap()[value] ??
+      HomePlaylistsOption.appOnly;
 
   Future<void> setHomePlaylistsOption(HomePlaylistsOption option) =>
       _set(_homePlaylistsKey, option.name);
