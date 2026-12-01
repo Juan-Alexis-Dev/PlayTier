@@ -9,6 +9,7 @@ import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/like_level.dart';
+import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/domain/models/sort_option.dart';
 import 'package:playtier/domain/models/track.dart';
@@ -412,6 +413,28 @@ void main() {
 
       verify(() => levels.setLevel('l3', LikeLevel(4))).called(1);
       verifyNever(() => playback.playList(any(), name: any(named: 'name')));
+    });
+
+    test('addToQueue adds the track without playing', () async {
+      when(() => playback.addToQueue(tracks[2]))
+          .thenAnswer((_) async => const Result.ok(null));
+      final vm = await liked();
+
+      expect(await vm.addToQueue(tracks[2]), isNull);
+
+      verify(() => playback.addToQueue(tracks[2])).called(1);
+      verifyNever(() => playback.playList(any(), name: any(named: 'name')));
+    });
+
+    test('a failed addToQueue returns the playback message', () async {
+      when(() => playback.addToQueue(tracks[0])).thenAnswer(
+        (_) async => const Result.error(
+          PlaybackException(PlaybackErrorKind.noDevice),
+        ),
+      );
+      final vm = await liked();
+
+      expect(await vm.addToQueue(tracks[0]), contains('No active Spotify'));
     });
 
     test('setLevel ignores tracks not in the main playlist', () async {

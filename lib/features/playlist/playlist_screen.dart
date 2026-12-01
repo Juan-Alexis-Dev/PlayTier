@@ -10,9 +10,9 @@ import 'playlist_view_model.dart';
 import 'widgets/action_row.dart';
 import 'widgets/active_filters_bar.dart';
 import 'widgets/level_filter_bar.dart';
-import 'widgets/level_sheet.dart';
 import 'widgets/playlist_header.dart';
 import 'widgets/sort_sheet.dart';
+import 'widgets/track_options_sheet.dart';
 import 'widgets/track_tile.dart';
 
 /// Spotify-like playlist view: header, action row and track list.
@@ -150,9 +150,9 @@ class PlaylistScreen extends StatelessWidget {
                     artists: vm.artistsOf(track),
                     level: vm.levelOf(track),
                     onTap: () => vm.playFrom(index),
-                    onLongPress: () => _editLevel(context, vm, track),
+                    onLongPress: () => _showOptions(context, vm, track),
                     onMore:
-                        showMore ? () => _editLevel(context, vm, track) : null,
+                        showMore ? () => _showOptions(context, vm, track) : null,
                   );
                 },
               ),
@@ -162,21 +162,29 @@ class PlaylistScreen extends StatelessWidget {
     );
   }
 
-  /// Opens the level sheet and saves the chosen level (no playback).
-  Future<void> _editLevel(
+  /// Opens the track options (no playback): saves the chosen level or
+  /// adds the track to Spotify's queue.
+  Future<void> _showOptions(
     BuildContext context,
     PlaylistViewModel vm,
     Track track,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final level = await LevelSheet.show(
+    final option = await TrackOptionsSheet.show(
       context,
       track: track,
       artists: vm.artistsOf(track),
       level: vm.levelOf(track),
     );
-    if (level == null) return;
-    final message = await vm.setLevel(track, level);
+    final String? message;
+    switch (option) {
+      case null:
+        return;
+      case SetLevelOption(:final level):
+        message = await vm.setLevel(track, level);
+      case AddToQueueOption():
+        message = await vm.addToQueue(track) ?? 'Added to queue.';
+    }
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }

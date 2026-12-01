@@ -25,6 +25,10 @@ abstract interface class PlaybackService {
   Future<void> seek(Duration position);
   Future<void> setRepeat(RepeatMode mode);
 
+  /// Adds the track [uri] to Spotify's queue: it plays after the current
+  /// track, then the context goes on.
+  Future<void> addToQueue(String uri);
+
   /// Devices where Spotify is open and can be controlled (FR-11.2).
   Future<List<PlaybackDevice>> getDevices();
 

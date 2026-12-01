@@ -74,6 +74,12 @@ class PlaybackRepository {
   String? _contextName;
   String? _contextId;
 
+  // Tracks added to Spotify's queue that have not played yet, and the
+  // one playing now. A shuffle session lets them play without ending.
+  final List<String> _queuedUris = [];
+  String? _playingQueued;
+  static const _maxQueued = 50;
+
   // One start at a time; the newest request wins.
   int _request = 0;
   Future<void> _lastRequest = Future.value();
@@ -200,6 +206,7 @@ class PlaybackRepository {
   /// Ends the shuffle session. What was already written keeps playing.
   Future<void> stopShuffle() async {
     _cancelCheck();
+    _playingQueued = null;
     _sessionId++;
     _shuffleTracks = null;
     _shuffleContextId = null;
@@ -218,6 +225,17 @@ class PlaybackRepository {
 
   Future<Result<void>> setRepeat(RepeatMode mode) =>
       _run(() => _service.setRepeat(mode));
+
+  /// Adds [track] to Spotify's queue: it plays after the current track,
+  /// then the list goes on. A shuffle session keeps going.
+  Future<Result<void>> addToQueue(Track track) async {
+    final result = await _run(() => _service.addToQueue(track.uri));
+    if (result is Ok) {
+      _queuedUris.add(track.uri);
+      if (_queuedUris.length > _maxQueued) _queuedUris.removeAt(0);
+    }
+    return result;
+  }
 
   /// Devices where Spotify is open (FR-11.2).
   Future<Result<List<PlaybackDevice>>> getDevices() async {
@@ -320,6 +338,14 @@ class PlaybackRepository {
       if (state.trackUri != _queue.first.uri) return;
       _started = true;
     }
+
+    // A queued track plays in between: keep the round and the cursor.
+    if (state.trackUri == _playingQueued) return;
+    if (_queuedUris.remove(state.trackUri)) {
+      _playingQueued = state.trackUri;
+      return;
+    }
+    _playingQueued = null;
 
     final context = state.contextUri;
     if (context != null && !context.endsWith(_shuffleContextId!)) {
