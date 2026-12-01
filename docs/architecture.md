@@ -167,6 +167,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `track_about.dart` | What the About sheet shows: Last.fm descriptions, genres, release date, Last.fm link. |
 | `lyrics.dart` | `Lyrics` with a list of `LyricLine` (time, text) or plain text. |
 | `palette.dart` | Name, seed, overrides. |
+| `levels_backup.dart` | Levels file content: levels by track id, permanent playlists, export date. |
 | `discover_mode.dart` | Enum: fromArtists, fromGenres, youCouldLike, toTry, custom. |
 | `result.dart` | `Result<T>` sealed class (`Ok`, `Error`). |
 
@@ -182,6 +183,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lrc_parser.dart` | Parses LRC text into `LyricLine`s. |
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
 | `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
+| `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version, levels 1–5, permanent playlists). |
 
 ### `lib/data/services/` — one per external system
 
