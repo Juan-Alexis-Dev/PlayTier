@@ -241,7 +241,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `search_discover/` | `search_discover_screen.dart`, `search_view_model.dart`, `discover_view_model.dart`, `widgets/discover_card.dart`, `widgets/parameter_chips_input.dart` | |
 | `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart` | `PlayerViewModel` is app-wide. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
-| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `widgets/palette_picker.dart` | |
+| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `levels_backup_view_model.dart`, `widgets/palette_picker.dart`, `widgets/levels_backup_section.dart` | Like levels section has its own ViewModel (export, import summary, apply). |
 
 ### `lib/shared/widgets/`
 Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
