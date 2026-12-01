@@ -300,6 +300,18 @@ class PlaylistViewModel extends ChangeNotifier {
         );
       });
 
+  /// Plays the track shown at [index], with the tracks after it (in the
+  /// order on screen) as what comes next. The earlier tracks are left out.
+  ///
+  /// Always written to the playback playlist: the list on screen skips
+  /// local files, unplayable tracks and repeated tracks, so its index is
+  /// not always the track's position in the Spotify playlist.
+  Future<void> playFrom(int index) {
+    if (index < 0 || index >= _tracks.length) return Future.value();
+    final queue = _tracks.sublist(index);
+    return _start(() => _playback.playTracks(queue, name: name));
+  }
+
   /// Weighted shuffle of what is shown (FR-4.1): every visible track
   /// plays as many times as its like level, in a new order on every tap.
   /// The sort order does not matter.

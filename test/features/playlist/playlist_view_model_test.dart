@@ -181,6 +181,90 @@ void main() {
       expect(vm.starting, isFalse);
     });
 
+    test('tapping a track plays it with the following tracks', () async {
+      when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
+        (_) async => Result.ok((
+          name: 'Road trip',
+          coverUrl: null,
+          tracks: [track('1', 'a'), track('2', 'b'), track('3', 'a')],
+          artistNames: const {'a': 'Muse', 'b': 'Blur'},
+        )),
+      );
+      final vm = permanent();
+      await vm.init();
+
+      await vm.playFrom(1);
+
+      expect(playedIds(name: 'Road trip'), ['2', '3']);
+      verifyNever(
+        () => playback.playList(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      );
+    });
+
+    test('tapping follows the order on screen (current sort)', () async {
+      when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
+        (_) async => Result.ok((
+          name: 'Road trip',
+          coverUrl: null,
+          tracks: [track('1', 'a'), track('2', 'b'), track('3', 'a')],
+          artistNames: const {'a': 'Muse', 'b': 'Blur'},
+        )),
+      );
+      final vm = permanent();
+      await vm.init();
+      vm.setSort(const SortOption(SortField.title, SortDirection.descending));
+
+      await vm.playFrom(1); // Shown: 3, 2, 1.
+
+      expect(playedIds(name: 'Road trip'), ['2', '1']);
+    });
+
+    test('tapping the last track plays only that track', () async {
+      final vm = permanent();
+      await vm.init();
+
+      await vm.playFrom(1);
+
+      expect(playedIds(name: 'Road trip'), ['2']);
+    });
+
+    test('an index outside the list does nothing', () async {
+      final vm = permanent();
+      await vm.init();
+
+      await vm.playFrom(5);
+      await vm.playFrom(-1);
+
+      verifyNever(
+        () => playback.playTracks(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      );
+    });
+
+    test('a tap error shows a message', () async {
+      when(
+        () => playback.playTracks(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('offline')));
+      final vm = permanent();
+      await vm.init();
+
+      await vm.playFrom(0);
+
+      expect(vm.errorMessage, 'Could not start playback.');
+      expect(vm.starting, isFalse);
+    });
+
     test('Shuffle plays the visible list with weights', () async {
       when(() => playback.playShuffled(any(), name: any(named: 'name')))
           .thenAnswer((_) async => const Result.ok(null));

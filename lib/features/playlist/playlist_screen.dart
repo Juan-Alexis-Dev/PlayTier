@@ -149,6 +149,7 @@ class PlaylistScreen extends StatelessWidget {
                     track: track,
                     artists: vm.artistsOf(track),
                     level: vm.levelOf(track),
+                    onTap: () => vm.playFrom(index),
                     onLongPress: () => _editLevel(context, vm, track),
                     onMore:
                         showMore ? () => _editLevel(context, vm, track) : null,
