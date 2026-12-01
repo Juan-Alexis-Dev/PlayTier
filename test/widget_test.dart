@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:playtier/app/router.dart';
+import 'package:playtier/data/repositories/levels_backup_repository.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
@@ -20,6 +21,8 @@ class MockLibrary extends Mock implements LibraryRepository {}
 class MockSettings extends Mock implements SettingsRepository {}
 
 class MockThemes extends Mock implements ThemeRepository {}
+
+class MockLevelsBackup extends Mock implements LevelsBackupRepository {}
 
 void main() {
   // Tests the shell only: no login redirect, and only the PlayerViewModel
@@ -55,6 +58,7 @@ void main() {
       MultiProvider(
         providers: [
           Provider<LibraryRepository>.value(value: library),
+          Provider<LevelsBackupRepository>.value(value: MockLevelsBackup()),
           ChangeNotifierProvider.value(value: player),
           ChangeNotifierProvider.value(value: settings),
         ],
