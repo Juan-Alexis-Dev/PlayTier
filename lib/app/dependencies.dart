@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
-    show AppLifecycleListener, AppLifecycleState;
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -72,7 +73,21 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final apiService = SpotifyApiService(httpClient);
   final PlaybackService playbackService;
   if (Platform.isAndroid) {
-    playbackService = AppRemotePlaybackService(config, apiService);
+    final remote = AppRemotePlaybackService(config, apiService);
+    // Now Playing and the mini-player catch up with Spotify when the app
+    // opens (after login) and when it comes back from the background
+    // (lost pushes, dropped connection). After the first frame, so the
+    // Android activity is ready.
+    void resyncIfLoggedIn() {
+      if (!authRepository.isLoggedIn.value) return;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => unawaited(remote.resync()));
+      WidgetsBinding.instance.scheduleFrame();
+    }
+
+    authRepository.isLoggedIn.addListener(resyncIfLoggedIn);
+    AppLifecycleListener(onResume: resyncIfLoggedIn);
+    playbackService = remote;
   } else {
     final connect = ConnectPlaybackService(apiService);
     // Slower polling without the focus, none when hidden (FR-11.4).
