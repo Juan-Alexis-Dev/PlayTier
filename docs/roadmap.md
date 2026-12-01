@@ -1,7 +1,7 @@
 # Music Program — Roadmap
 
 > Step-by-step plan from zero to v1.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
-> Last updated: 2026-11-29
+> Last updated: 2026-12-01
 
 ## How to use this plan
 
@@ -193,7 +193,26 @@ Fixes found while testing: random seeds per run (FR-10.8); no duplicate "Add to 
 10. Settings screen complete: account, main playlist, Home option, manual sync, like levels, palettes, lyrics, attributions.
 11. Test v0.7 on Android, Linux and Windows (`docs/testing/v0.7.md`).
 
+Fix found while testing: slider and lyrics lagged after pause/seek (stale poll right after a command) → optimistic play/pause/seek + delayed confirmation poll.
+
 **Definition of done:** all requirements in `requirements.md` are implemented (or explicitly dropped); levels exported on one device and imported on another give the same Liked page and stars.
+
+---
+
+## v0.8 — Playback and fixes
+
+**Goal:** fix the playback problems found after v0.7 and add the missing track actions, before the v1.0 polish. Issues created with `tool/create_v0.8_issues.sh` (milestone `v0.8`).
+
+1. Play and Shuffle start the right list: Shuffle writes the new round to the playback playlist and plays it at once; Play follows the order on screen (current sort); a new tap replaces the previous one.
+2. Tap a track in any list → it starts playing; the tracks after it (screen order) are the queue.
+3. Android: Now Playing and the mini-player resync after the app comes back from the background (reconnect App Remote, read the state once).
+4. Track options sheet: **Add to queue** (Spotify queue; `POST /me/player/queue` on desktop, App Remote on Android).
+5. Track options sheet: **Remove from playlist** (permanent playlist, or the main playlist with confirmation — deletes the level, FR-2.4); local copy updated without a full download.
+6. Default cover for the playback playlist (`PUT /playlists/{id}/images`, scope `ugc-image-upload`, uploaded once).
+7. Discover own parameters: artists and genres outside the library (Last.fm `artist.search` and tags), with debounce and cache.
+8. Test v0.8 on Android, Linux and Windows (`docs/testing/v0.8.md`).
+
+**Definition of done:** Play, Shuffle and tapping a track always play the expected list and order; Android stays in sync after background; tracks can be queued and removed from the options sheet; the playback playlist has its cover; Discover accepts any Last.fm artist or genre; no increase in API calls (NFR-3).
 
 ---
 
@@ -219,4 +238,3 @@ Fixes found while testing: random seeds per run (FR-10.8); no duplicate "Add to 
 - Riverpod migration.
 - Word-level lyric highlight.
 - Statistics page (top genres/artists of the main playlist).
-- Own parameters: search any Last.fm artist (`artist.search`), not only the library.
