@@ -216,8 +216,10 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `settings_repository.dart` | Main playlist id, Home option, lyrics on/off, selected palette. |
 | `library_repository.dart` | Sync main playlist (snapshot), cached tracks/artists streams, add to main. |
 | `genre_repository.dart` | Genre enrichment chain (Spotify → Last.fm → MusicBrainz). |
-| `levels_repository.dart` | Get/set levels, stream of levels, delete on removal. |
-| `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist. |
+| `levels_repository.dart` | Get/set levels, stream of levels, delete on removal; levels file support: liked levels, count in main, replace all levels (transaction). |
+| `levels_backup_repository.dart` | Levels file (FR-3.5): export to a file; import in two steps (preview summary → apply). |
+| `levels_file_exception.dart` | Refused levels file, with every error for the UI. |
+| `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist; permanent playlists for the levels file (list, check in Spotify, add). |
 | `playback_repository.dart` | Wraps `PlaybackService`; play list / play shuffled; round regeneration; position stream. |
 | `search_repository.dart` | Spotify search + "already in main" flag. |
 | `discover_repository.dart` | The 5 discover modes; Last.fm → Spotify matching; exclusions. |

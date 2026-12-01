@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/models/home_playlists_option.dart';
+import '../../domain/models/levels_backup.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
@@ -217,6 +218,55 @@ class PlaylistRepository {
     } on Exception catch (e) {
       return Result.error(e);
     }
+  }
+
+  /// Permanent playlists created with the app (levels file export,
+  /// FR-3.5), oldest first.
+  Future<Result<List<BackupPlaylist>>> getPermanentPlaylists() {
+    return _guard(() async {
+      final rows = await (_db.select(_db.appPlaylists)
+            ..where((p) => p.kind.equalsValue(AppPlaylistKind.permanent))
+            ..orderBy([(p) => OrderingTerm.asc(p.createdAt)]))
+          .get();
+      return [for (final row in rows) (id: row.id, name: row.name)];
+    });
+  }
+
+  /// Which of [playlists] (from a levels file) still exist in the user's
+  /// Spotify library, with their current name. One paged Spotify request
+  /// (`/me/playlists`).
+  Future<Result<List<BackupPlaylist>>> findInLibrary(
+    List<BackupPlaylist> playlists,
+  ) {
+    return _guard(() async {
+      if (playlists.isEmpty) return const <BackupPlaylist>[];
+      final library = {
+        for (final p in await _api.getMyPlaylists()) p.id: p.name,
+      };
+      return [
+        for (final p in playlists)
+          if (library[p.id] case final name?) (id: p.id, name: name),
+      ];
+    });
+  }
+
+  /// Adds [playlists] to the app's permanent playlists (Home). Playlists
+  /// the app already knows are left as they are. Returns how many were
+  /// added.
+  Future<Result<int>> addPermanentPlaylists(List<BackupPlaylist> playlists) {
+    return _guard(() async {
+      final known = {
+        for (final row in await _db.select(_db.appPlaylists).get()) row.id,
+      };
+      var added = 0;
+      for (final p in playlists) {
+        if (known.add(p.id)) {
+          await _save(p.id, p.name, AppPlaylistKind.permanent);
+          added++;
+        }
+      }
+      return added;
+    });
   }
 
   Future<String> _playbackId({bool searchSpotify = true}) async {
