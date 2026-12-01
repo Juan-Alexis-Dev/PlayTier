@@ -173,6 +173,15 @@ class PlaylistViewModel extends ChangeNotifier {
     };
   }
 
+  /// Adds [track] to Spotify's queue. Returns an error message, or null.
+  Future<String?> addToQueue(Track track) async {
+    final result = await _playback.addToQueue(track);
+    return switch (result) {
+      Ok() => null,
+      Error(:final error) => playbackErrorMessage(error),
+    };
+  }
+
   /// Artist names of [track], joined with commas.
   String artistsOf(Track track) => track.artistIds
       .map((id) => _artistNames[id])

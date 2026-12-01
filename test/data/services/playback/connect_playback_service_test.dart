@@ -134,6 +134,36 @@ void main() {
     expect(fake.requests[3].url.queryParameters['state'], 'context');
   });
 
+  test('addToQueue posts the track uri, without a confirmation poll',
+      () async {
+    final fake = FakeSpotify([]);
+    final service = fake.service();
+
+    await service.addToQueue('spotify:track:abc');
+
+    expect(fake.requests, hasLength(1));
+    final request = fake.requests.single;
+    expect(request.method, 'POST');
+    expect(request.url.path, endsWith('/me/player/queue'));
+    expect(request.url.queryParameters['uri'], 'spotify:track:abc');
+  });
+
+  test('addToQueue without an active device throws noDevice', () async {
+    final client = MockClient((_) async => http.Response('{"error":{}}', 404));
+    final service = ConnectPlaybackService(
+      SpotifyApiService(client),
+      delay: (_) async {},
+    );
+
+    await expectLater(
+      service.addToQueue('spotify:track:abc'),
+      throwsA(
+        isA<PlaybackException>()
+            .having((e) => e.kind, 'kind', PlaybackErrorKind.noDevice),
+      ),
+    );
+  });
+
   group('toState', () {
     final now = DateTime(2026, 1, 1);
 
