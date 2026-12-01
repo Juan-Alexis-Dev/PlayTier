@@ -2,12 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:playtier/app/router.dart';
+import 'package:playtier/data/repositories/auth_repository.dart';
+import 'package:playtier/data/repositories/genre_repository.dart';
 import 'package:playtier/data/repositories/levels_backup_repository.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
+import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/data/repositories/theme_repository.dart';
+import 'package:playtier/domain/models/home_playlists_option.dart';
 import 'package:playtier/features/player/player_view_model.dart';
 import 'package:playtier/features/settings/settings_view_model.dart';
 import 'package:provider/provider.dart';
@@ -24,10 +28,17 @@ class MockThemes extends Mock implements ThemeRepository {}
 
 class MockLevelsBackup extends Mock implements LevelsBackupRepository {}
 
+class MockAuth extends Mock implements AuthRepository {}
+
+class MockPlaylists extends Mock implements PlaylistRepository {}
+
+class MockGenres extends Mock implements GenreRepository {}
+
 void main() {
   // Tests the shell only: no login redirect, and only the PlayerViewModel
   // the mini-player needs (logged out, so nothing plays and it is hidden)
-  // and the SettingsViewModel of the Settings tab (defaults, not loaded).
+  // and what the Settings tab reads: SettingsViewModel (defaults, not
+  // loaded) and the repositories of its sections (stubbed).
   // Starts on Settings because Home needs more repositories (HomeViewModel).
   Future<void> pumpShell(WidgetTester tester, {Size? size}) async {
     if (size != null) {
@@ -51,6 +62,13 @@ void main() {
       loggedIn: loggedIn,
     )..init();
     addTearDown(player.dispose);
+    final settingsRepository = MockSettings();
+    when(settingsRepository.getMainPlaylistId).thenAnswer((_) async => 'm1');
+    when(settingsRepository.getMainPlaylistInfo)
+        .thenAnswer((_) async => (name: 'Main', coverUrl: null));
+    when(settingsRepository.getHomePlaylistsOption)
+        .thenAnswer((_) async => HomePlaylistsOption.appOnly);
+    when(library.getLastSyncedAt).thenAnswer((_) async => null);
     final settings = SettingsViewModel(MockSettings(), themes: MockThemes());
     addTearDown(settings.dispose);
 
@@ -59,6 +77,10 @@ void main() {
         providers: [
           Provider<LibraryRepository>.value(value: library),
           Provider<LevelsBackupRepository>.value(value: MockLevelsBackup()),
+          Provider<AuthRepository>.value(value: MockAuth()),
+          Provider<SettingsRepository>.value(value: settingsRepository),
+          Provider<PlaylistRepository>.value(value: MockPlaylists()),
+          Provider<GenreRepository>.value(value: MockGenres()),
           ChangeNotifierProvider.value(value: player),
           ChangeNotifierProvider.value(value: settings),
         ],
@@ -71,7 +93,7 @@ void main() {
   testWidgets('starts on the initial location', (tester) async {
     await pumpShell(tester);
 
-    expect(find.text('Import palette'), findsOneWidget);
+    expect(find.text('Sync now'), findsOneWidget);
   });
 
   testWidgets('uses a bottom bar on narrow screens', (tester) async {

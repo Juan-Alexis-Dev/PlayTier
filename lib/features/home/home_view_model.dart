@@ -32,6 +32,7 @@ class HomeViewModel extends ChangeNotifier {
   StreamSubscription<int>? _trackCountSub;
   StreamSubscription<int>? _likedCountSub;
   StreamSubscription<void>? _appPlaylistsSub;
+  StreamSubscription<void>? _homeSettingsSub;
 
   String _mainName = 'Main playlist';
   String? _mainCoverUrl;
@@ -66,6 +67,12 @@ class HomeViewModel extends ChangeNotifier {
     // refresh.
     _appPlaylistsSub =
         _playlists.watchAppPlaylistChanges().listen((_) => loadPlaylists());
+    // Main playlist or Home option changed in Settings (which also syncs
+    // a new main playlist): reload the cards and the grid.
+    _homeSettingsSub = _settings.watchHomeSettings().skip(1).listen((_) {
+      unawaited(_loadMainInfo());
+      unawaited(loadPlaylists());
+    });
     await _loadMainInfo();
     await refresh();
   }
@@ -135,6 +142,7 @@ class HomeViewModel extends ChangeNotifier {
     _trackCountSub?.cancel();
     _likedCountSub?.cancel();
     _appPlaylistsSub?.cancel();
+    _homeSettingsSub?.cancel();
     super.dispose();
   }
 }
