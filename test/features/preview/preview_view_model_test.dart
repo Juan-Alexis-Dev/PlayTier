@@ -46,6 +46,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(<String>[]);
+    registerFallbackValue(<Track>[]);
     registerFallbackValue(fallbackTrack);
   });
 
@@ -90,29 +91,39 @@ void main() {
   });
 
   group('Temporary', () {
-    test('writes the tracks in order, then plays that playlist', () async {
-      when(() => playlists.writePlaybackPlaylist(any()))
-          .thenAnswer((_) async => const Result.ok('spotify:playlist:pb'));
-      when(() => playback.playList(any(), name: any(named: 'name')))
-          .thenAnswer((_) async => const Result.ok(null));
+    setUp(() {
+      when(
+        () => playback.playTracks(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      ).thenAnswer((_) async => const Result.ok(null));
+    });
 
+    test('plays the tracks in order through the playback repository',
+        () async {
       final vm = create()..removeAt(0);
       await vm.playTemporary();
 
-      verify(() => playlists.writePlaybackPlaylist(
-            ['spotify:track:2', 'spotify:track:3'],
-          )).called(1);
-      verify(() => playback.playList('spotify:playlist:pb', name: 'Rock'))
-          .called(1);
+      final played = verify(
+        () => playback.playTracks(captureAny(), startIndex: 0, name: 'Rock'),
+      ).captured.single as List<Track>;
+      expect(played.map((t) => t.id), ['2', '3']);
+      verifyNever(() => playlists.writePlaybackPlaylist(any()));
       expect(vm.outcome, PreviewOutcome.played);
       expect(vm.errorMessage, isNull);
       expect(vm.busy, isFalse);
     });
 
     test('playback errors become a message', () async {
-      when(() => playlists.writePlaybackPlaylist(any()))
-          .thenAnswer((_) async => const Result.ok('spotify:playlist:pb'));
-      when(() => playback.playList(any(), name: any(named: 'name'))).thenAnswer(
+      when(
+        () => playback.playTracks(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      ).thenAnswer(
         (_) async => const Result.error(
           PlaybackException(PlaybackErrorKind.noDevice),
         ),
@@ -125,16 +136,19 @@ void main() {
       expect(vm.errorMessage, contains('No active Spotify device'));
     });
 
-    test('does not play if writing fails', () async {
-      when(() => playlists.writePlaybackPlaylist(any()))
-          .thenAnswer((_) async => Result.error(Exception('offline')));
+    test('a failed write becomes a message', () async {
+      when(
+        () => playback.playTracks(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('offline')));
 
       final vm = create();
       await vm.playTemporary();
 
-      verifyNever(
-        () => playback.playList(any(), name: any(named: 'name')),
-      );
+      expect(vm.outcome, isNull);
       expect(vm.errorMessage, isNotNull);
     });
   });

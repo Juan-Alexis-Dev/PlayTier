@@ -96,19 +96,15 @@ class PreviewViewModel extends ChangeNotifier {
 
   /// Temporary: writes the list to the playback playlist and plays it.
   Future<void> playTemporary() => _finish(() async {
-        final written = await _playlists
-            .writePlaybackPlaylist([for (final t in _tracks) t.uri]);
-        switch (written) {
-          case Error():
-            return 'Could not prepare the list in Spotify.';
-          case Ok(:final value):
-            final played = await _playback.playList(value, name: nameToSave);
-            if (played case Error(:final error)) {
-              return playbackErrorMessage(error);
-            }
-            _outcome = PreviewOutcome.played;
-            return null;
+        final played = await _playback.playTracks(
+          List.of(_tracks),
+          name: nameToSave,
+        );
+        if (played case Error(:final error)) {
+          return playbackErrorMessage(error);
         }
+        _outcome = PreviewOutcome.played;
+        return null;
       });
 
   /// Permanent: creates a real, private playlist in Spotify. The tracks

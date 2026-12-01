@@ -71,8 +71,8 @@ class PlaylistScreen extends StatelessWidget {
             SliverToBoxAdapter(
               child: ActionRow(
                 showAddMusic: vm.canAddMusic,
-                onPlay: tracks.isEmpty || vm.starting ? null : vm.play,
-                onShuffle: tracks.isEmpty || vm.starting ? null : vm.shuffle,
+                onPlay: tracks.isEmpty ? null : vm.play,
+                onShuffle: tracks.isEmpty ? null : vm.shuffle,
                 onSort: vm.totalCount == 0
                     ? null
                     : () => SortSheet.show(
