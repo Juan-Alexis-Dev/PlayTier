@@ -55,6 +55,9 @@ class AppRemotePlaybackService implements PlaybackService {
   Future<void> playContext(String contextUri, {int startIndex = 0}) {
     return _run(() async {
       if (!_keepDevice) await sdk.SpotifySdk.switchToLocalDevice();
+      // With Spotify's shuffle on, skipToIndex() may start a random track,
+      // so turn it off before and after (v0.8).
+      await sdk.SpotifySdk.setShuffle(shuffle: false);
       // play() resumes when the context is already loaded; skipToIndex()
       // always starts it at the given track.
       await sdk.SpotifySdk.skipToIndex(

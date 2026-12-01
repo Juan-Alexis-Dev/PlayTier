@@ -91,7 +91,7 @@ class PlaylistViewModel extends ChangeNotifier {
   String? _coverUrl;
   bool _loaded = false;
   bool _syncing = false;
-  bool _starting = false;
+  int _starting = 0;
   String? _errorMessage;
 
   /// Visible tracks (filtered and sorted).
@@ -151,7 +151,7 @@ class PlaylistViewModel extends ChangeNotifier {
   bool get syncing => _syncing;
 
   /// True while playback is being prepared.
-  bool get starting => _starting;
+  bool get starting => _starting > 0;
   String? get errorMessage => _errorMessage;
 
   Duration get totalDuration =>
@@ -276,67 +276,51 @@ class PlaylistViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Plays what is shown, in order, from [startIndex].
+  /// Plays what is shown, in the order on screen, from [startIndex].
   ///
-  /// Without filters or custom order it plays the main playlist itself;
+  /// Without filters or custom order it plays the playlist itself;
   /// otherwise the visible list is written to the playback playlist and
-  /// played from there (temporary, FR-5.5).
-  Future<void> play({int startIndex = 0}) async {
-    if (_starting || _tracks.isEmpty) return;
-    _starting = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    final contextUri = await _contextToPlay();
-    if (contextUri != null) {
-      final result = await _playback.playList(
-        contextUri,
-        startIndex: startIndex,
-        name: name,
-      );
-      if (result case Error(:final error)) {
-        _errorMessage = playbackErrorMessage(error);
-      }
-    }
-
-    _starting = false;
-    notifyListeners();
-  }
+  /// played from there (temporary, FR-5.5). Virtual playlists have no
+  /// Spotify playlist, so they always write the list. A new tap replaces
+  /// one still starting.
+  Future<void> play({int startIndex = 0}) => _start(() async {
+        if (!isCustomized && !isVirtual) {
+          final id = playlistId ?? await _settings.getMainPlaylistId();
+          if (id == null) return const Result.ok(null);
+          return _playback.playList(
+            'spotify:playlist:$id',
+            startIndex: startIndex,
+            name: name,
+          );
+        }
+        return _playback.playTracks(
+          _tracks,
+          startIndex: startIndex,
+          name: name,
+        );
+      });
 
   /// Weighted shuffle of what is shown (FR-4.1): every visible track
-  /// plays as many times as its like level. The sort order does not matter.
-  Future<void> shuffle() async {
-    if (_starting || _tracks.isEmpty) return;
-    _starting = true;
+  /// plays as many times as its like level, in a new order on every tap.
+  /// The sort order does not matter.
+  Future<void> shuffle() =>
+      _start(() => _playback.playShuffled(_tracks, name: name));
+
+  /// Runs a Play/Shuffle request. Taps are not blocked while one is
+  /// starting: `PlaybackRepository` lets the newest one win.
+  Future<void> _start(Future<Result<void>> Function() request) async {
+    if (_tracks.isEmpty) return;
+    _starting++;
     _errorMessage = null;
     notifyListeners();
 
-    final result = await _playback.playShuffled(_tracks, name: name);
+    final result = await request();
     if (result case Error(:final error)) {
       _errorMessage = playbackErrorMessage(error);
     }
 
-    _starting = false;
+    _starting--;
     notifyListeners();
-  }
-
-  /// Context URI to play, or null (with [_errorMessage] set) on failure.
-  /// Virtual playlists have no Spotify playlist, so they always write the
-  /// list.
-  Future<String?> _contextToPlay() async {
-    if (!isCustomized && !isVirtual) {
-      final id = playlistId ?? await _settings.getMainPlaylistId();
-      return id == null ? null : 'spotify:playlist:$id';
-    }
-    final result = await _playlists
-        .writePlaybackPlaylist([for (final t in _tracks) t.uri]);
-    switch (result) {
-      case Ok(:final value):
-        return value;
-      case Error():
-        _errorMessage = 'Could not prepare the list in Spotify.';
-        return null;
-    }
   }
 
   /// The playlist before any filter. Liked: main tracks with level 2–5.

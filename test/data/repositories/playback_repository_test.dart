@@ -319,6 +319,176 @@ void main() {
     });
   });
 
+  group('playTracks', () {
+    final tracks = [for (final id in ['A', 'B', 'C']) track(id)];
+
+    test('writes the tracks in order and plays them from startIndex',
+        () async {
+      final result =
+          await repository.playTracks(tracks, startIndex: 1, name: 'Rock');
+
+      expect(result, isA<Ok<void>>());
+      verify(() => playlists.writePlaybackPlaylist(
+            ['spotify:track:A', 'spotify:track:B', 'spotify:track:C'],
+          )).called(1);
+      verify(() => service.playContext(playbackContext, startIndex: 1))
+          .called(1);
+      expect(repository.contextNameOf(playing('spotify:track:B')), 'Rock');
+    });
+
+    test('a failed write returns the error and does not play', () async {
+      when(() => playlists.writePlaybackPlaylist(any()))
+          .thenAnswer((_) async => Result.error(Exception('offline')));
+
+      expect(await repository.playTracks(tracks), isA<Error<void>>());
+      verifyNever(
+        () => service.playContext(any(), startIndex: any(named: 'startIndex')),
+      );
+    });
+
+    test('ends a shuffle session', () async {
+      await repository.playShuffled(tracks);
+      await repository.playTracks(tracks);
+      expect(repository.isShuffleActive, isFalse);
+    });
+  });
+
+  group('starting the right list', () {
+    const timeout = Duration(milliseconds: 50);
+    final tracks = [for (final id in ['A', 'B', 'C', 'D', 'E']) track(id)];
+    late PlaybackRepository quick;
+
+    setUp(() {
+      quick = PlaybackRepository(
+        service,
+        playlists: playlists,
+        levels: levels,
+        random: Random(1),
+        startTimeout: timeout,
+      );
+    });
+
+    tearDown(() => quick.stopShuffle());
+
+    Future<void> waitTimeouts(int n) =>
+        Future<void>.delayed(timeout * n + const Duration(milliseconds: 25));
+
+    void verifyStarts(int n) =>
+        verify(() => service.playContext(playbackContext, startIndex: 0))
+            .called(n);
+
+    test('old playlist content: plays the playlist again', () async {
+      await quick.playShuffled(tracks);
+      final round = writtenRound();
+
+      // Spotify keeps playing what the playback playlist had before.
+      player.add(playing('spotify:track:old'));
+      await waitTimeouts(1);
+      verifyStarts(2);
+
+      player.add(playing(round[0]));
+      await waitTimeouts(3);
+      verifyNever(
+        () => service.playContext(any(), startIndex: any(named: 'startIndex')),
+      );
+    });
+
+    test('the expected first track stops the check', () async {
+      await quick.playShuffled(tracks);
+      final round = writtenRound();
+
+      player.add(playing(round[0]));
+      await waitTimeouts(3);
+
+      verifyStarts(1);
+    });
+
+    test('gives up after maxStartRetries', () async {
+      await quick.playTracks(tracks);
+
+      await waitTimeouts(PlaybackRepository.maxStartRetries + 3);
+
+      verifyStarts(1 + PlaybackRepository.maxStartRetries);
+    });
+
+    test('playList of an existing playlist is not checked', () async {
+      await quick.playList('spotify:playlist:p1');
+
+      await waitTimeouts(3);
+
+      verify(() => service.playContext('spotify:playlist:p1', startIndex: 0))
+          .called(1);
+    });
+
+    test('the first player state is not missed (Android push)', () async {
+      var written = <String>[];
+      when(() => playlists.writePlaybackPlaylist(any())).thenAnswer((inv) {
+        written = inv.positionalArguments.first as List<String>;
+        return Future.value(const Result.ok(playbackContext));
+      });
+      // App Remote pushes the new track before playContext returns.
+      when(
+        () => service.playContext(any(), startIndex: any(named: 'startIndex')),
+      ).thenAnswer((_) async => player.add(playing(written.first)));
+
+      await quick.playShuffled(tracks);
+      await settle();
+      // 5 tracks, cursor at 2 → only counts if the round really started.
+      player.add(playing(written[2]));
+      await settle();
+
+      verify(() => playlists.appendToPlaybackPlaylist(any())).called(1);
+    });
+
+    test('a new request replaces the one still preparing', () async {
+      final firstWrite = Completer<Result<String>>();
+      when(() => playlists.writePlaybackPlaylist(any()))
+          .thenAnswer((_) => firstWrite.future);
+
+      final shuffle = quick.playShuffled(tracks, name: 'Old');
+      await settle();
+      final play = quick.playList('spotify:playlist:p1', name: 'New');
+      firstWrite.complete(const Result.ok(playbackContext));
+
+      expect(await shuffle, isA<Ok<void>>());
+      expect(await play, isA<Ok<void>>());
+      verifyNever(
+        () => service.playContext(playbackContext,
+            startIndex: any(named: 'startIndex')),
+      );
+      verify(() => service.playContext('spotify:playlist:p1', startIndex: 0))
+          .called(1);
+      expect(quick.isShuffleActive, isFalse);
+      expect(
+        quick.contextNameOf(
+          playing('spotify:track:A', contextUri: 'spotify:playlist:p1'),
+        ),
+        'New',
+      );
+    });
+
+    test('two quick Shuffle taps play only the second round', () async {
+      final firstWrite = Completer<Result<String>>();
+      var writes = 0;
+      when(() => playlists.writePlaybackPlaylist(any())).thenAnswer((_) {
+        writes++;
+        return writes == 1
+            ? firstWrite.future
+            : Future.value(const Result.ok(playbackContext));
+      });
+
+      final first = quick.playShuffled(tracks);
+      await settle();
+      final second = quick.playShuffled(tracks);
+      firstWrite.complete(const Result.ok(playbackContext));
+      await first;
+      await second;
+
+      verifyStarts(1);
+      expect(quick.isShuffleActive, isTrue);
+    });
+  });
+
   group('devices', () {
     const pc = PlaybackDevice(id: 'pc', name: 'PC', type: 'Computer');
 
