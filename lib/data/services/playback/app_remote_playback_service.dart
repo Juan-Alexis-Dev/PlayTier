@@ -97,6 +97,10 @@ class AppRemotePlaybackService implements PlaybackService {
   Future<void> previous() => _run(sdk.SpotifySdk.skipPrevious);
 
   @override
+  Future<void> addToQueue(String uri) =>
+      _run(() => sdk.SpotifySdk.queue(spotifyUri: uri));
+
+  @override
   Future<void> seek(Duration position) => _run(
         () => sdk.SpotifySdk.seekTo(
           positionedMilliseconds: position.inMilliseconds,

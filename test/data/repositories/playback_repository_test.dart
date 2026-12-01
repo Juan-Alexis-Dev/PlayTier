@@ -319,6 +319,82 @@ void main() {
     });
   });
 
+  group('addToQueue', () {
+    final tracks = [for (final id in ['A', 'B', 'C', 'D', 'E']) track(id)];
+
+    setUp(() {
+      when(() => service.addToQueue(any())).thenAnswer((_) async {});
+    });
+
+    test('adds the track uri to Spotify\'s queue', () async {
+      final result = await repository.addToQueue(track('Q'));
+
+      expect(result, isA<Ok<void>>());
+      verify(() => service.addToQueue('spotify:track:Q')).called(1);
+    });
+
+    test('errors become Result.error', () async {
+      when(() => service.addToQueue(any()))
+          .thenThrow(const PlaybackException(PlaybackErrorKind.noDevice));
+
+      expect(await repository.addToQueue(track('Q')), isA<Error<void>>());
+    });
+
+    test('a queued track does not end the shuffle session', () async {
+      await repository.playShuffled(tracks);
+      final round = writtenRound();
+      player.add(playing(round[0]));
+      await settle();
+
+      await repository.addToQueue(track('Q'));
+      // Several states while it plays (desktop polling), no context
+      // (Android), then the round goes on.
+      player.add(playing('spotify:track:Q'));
+      player.add(playing('spotify:track:Q', contextUri: null));
+      player.add(playing(round[1]));
+      await settle();
+
+      expect(repository.isShuffleActive, isTrue);
+      verifyNever(() => playlists.appendToPlaybackPlaylist(any()));
+
+      // The cursor did not move to the queued track: 3 left → append.
+      player.add(playing(round[2]));
+      await settle();
+      verify(() => playlists.appendToPlaybackPlaylist(any())).called(1);
+    });
+
+    test('a queued track from the round keeps the cursor', () async {
+      await repository.playShuffled(tracks);
+      final round = writtenRound();
+      player.add(playing(round[0]));
+      await settle();
+
+      // Queue the last track of the round: playing it must not look like
+      // a jump to the end (no early append).
+      await repository.addToQueue(
+        tracks.firstWhere((t) => t.uri == round.last),
+      );
+      player.add(playing(round.last));
+      await settle();
+
+      verifyNever(() => playlists.appendToPlaybackPlaylist(any()));
+      expect(repository.isShuffleActive, isTrue);
+    });
+
+    test('a track that was not queued still ends the session', () async {
+      await repository.playShuffled(tracks);
+      final round = writtenRound();
+      player.add(playing(round[0]));
+      await settle();
+
+      await repository.addToQueue(track('Q'));
+      player.add(playing('spotify:track:other', contextUri: null));
+      await settle();
+
+      expect(repository.isShuffleActive, isFalse);
+    });
+  });
+
   group('playTracks', () {
     final tracks = [for (final id in ['A', 'B', 'C']) track(id)];
 
