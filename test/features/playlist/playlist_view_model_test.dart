@@ -10,6 +10,7 @@ import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/like_level.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/sort_option.dart';
 import 'package:playtier/domain/models/track.dart';
 import 'package:playtier/features/playlist/playlist_view_model.dart';
 
@@ -61,7 +62,27 @@ void main() {
         name: any(named: 'name'),
       ),
     ).thenAnswer((_) async => const Result.ok(null));
+    when(
+      () => playback.playTracks(
+        any(),
+        startIndex: any(named: 'startIndex'),
+        name: any(named: 'name'),
+      ),
+    ).thenAnswer((_) async => const Result.ok(null));
   });
+
+  /// Ids of the tracks passed to `playTracks` with [startIndex] and
+  /// [name].
+  List<String> playedIds({required String name, int startIndex = 0}) {
+    final captured = verify(
+      () => playback.playTracks(
+        captureAny(),
+        startIndex: startIndex,
+        name: name,
+      ),
+    ).captured.single as List<Track>;
+    return [for (final t in captured) t.id];
+  }
 
   PlaylistViewModel permanent() => PlaylistViewModel(
         playlistId: 'perm1',
@@ -112,19 +133,52 @@ void main() {
     });
 
     test('Play with filters plays the visible list (temporary)', () async {
-      when(() => playlists.writePlaybackPlaylist(any()))
-          .thenAnswer((_) async => const Result.ok('spotify:playlist:pb'));
-
       final vm = permanent();
       await vm.init();
       vm.setFilters(FilterCriteria(artistIds: {'b'}));
       await vm.play();
 
-      verify(() => playlists.writePlaybackPlaylist(['spotify:track:2']))
-          .called(1);
+      expect(playedIds(name: 'Road trip'), ['2']);
+      verifyNever(
+        () => playback.playList(
+          any(),
+          startIndex: any(named: 'startIndex'),
+          name: any(named: 'name'),
+        ),
+      );
+    });
+
+    test('Play follows the order on screen (current sort)', () async {
+      final vm = permanent();
+      await vm.init();
+      final shown = [for (final t in vm.tracks) t.id];
+      vm.setSort(const SortOption(SortField.title, SortDirection.descending));
+      await vm.play();
+
+      final ids = playedIds(name: 'Road trip');
+      expect(ids, [for (final t in vm.tracks) t.id]);
+      expect(ids, isNot(shown));
+    });
+
+    test('a new tap is not blocked while one is starting', () async {
+      final first = Completer<Result<void>>();
+      when(() => playback.playShuffled(any(), name: any(named: 'name')))
+          .thenAnswer((_) => first.future);
+
+      final vm = permanent();
+      await vm.init();
+      unawaited(vm.shuffle());
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.starting, isTrue);
+
+      await vm.play();
+
       verify(
-        () => playback.playList('spotify:playlist:pb', name: 'Road trip'),
+        () => playback.playList('spotify:playlist:perm1', name: 'Road trip'),
       ).called(1);
+      first.complete(const Result.ok(null));
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.starting, isFalse);
     });
 
     test('Shuffle plays the visible list with weights', () async {
@@ -237,13 +291,7 @@ void main() {
       final vm = await liked();
       await vm.play();
 
-      verify(
-        () => playlists.writePlaybackPlaylist(
-          ['spotify:track:l3', 'spotify:track:l4'],
-        ),
-      ).called(1);
-      verify(() => playback.playList('spotify:playlist:pb', name: 'Liked'))
-          .called(1);
+      expect(playedIds(name: 'Liked'), ['l3', 'l4']);
       verifyNever(settings.getMainPlaylistId);
     });
 
@@ -412,14 +460,7 @@ void main() {
       await pump();
       await vm.play();
 
-      verify(() => playlists.writePlaybackPlaylist(
-            ['spotify:track:t2', 'spotify:track:t3'],
-          )).called(1);
-      verify(() => playback.playList(
-            'spotify:playlist:pb',
-            startIndex: 0,
-            name: 'Blur',
-          )).called(1);
+      expect(playedIds(name: 'Blur'), ['t2', 't3']);
       verifyNever(settings.getMainPlaylistId);
     });
 

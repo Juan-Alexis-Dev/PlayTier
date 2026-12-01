@@ -83,7 +83,9 @@ class ConnectPlaybackService implements PlaybackService {
     // Spotify needs a moment before it accepts the shuffle change (spike).
     await _delay(const Duration(milliseconds: 500));
     await _guard(() => _api.setShuffle(false, deviceId: device.id));
-    unawaited(_refresh());
+    // Like other commands: an immediate poll often returned the previous
+    // track, so the start could not be confirmed (v0.8).
+    unawaited(_delay(commandSettleDelay).then((_) => _refresh()));
   }
 
   @override
