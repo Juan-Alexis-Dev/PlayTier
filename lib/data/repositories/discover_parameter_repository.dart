@@ -2,17 +2,19 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/models/discover_parameter.dart';
 import '../../domain/models/result.dart';
-import '../services/lastfm/lastfm_service.dart';
+import '../services/music_data/music_data_source.dart';
 
-/// Artists and genres from Last.fm for the own Discover parameters, also
-/// when they are not in the library (FR-10.5, v0.8).
+/// Artists and genres (MusicBrainz, through [MusicDataSource]) for the own
+/// Discover parameters, also when they are not in the library (FR-10.5,
+/// v0.8).
 ///
-/// - Artists: `artist.search`, one request per query; the last
-///   [cacheSize] queries are kept for [cacheTtl].
-/// - Genres: Last.fm has no tag search, so the [topTagCount] most used
-///   tags (`chart.getTopTags`) are read once per run and filtered here.
+/// - Artists: one search per query; the last [cacheSize] queries are kept
+///   for [cacheTtl].
+/// - Genres: the genre list ([topTagCount] names, common ones first) is
+///   read once per run and filtered here.
 ///
-/// External artists have no Spotify id: their id is `lastfm:<name>`.
+/// External artists have no Spotify id: their id is `lastfm:<name>`
+/// (kept as is: only the name is used).
 /// Discover only uses the artist name and the genre, so that is enough.
 class DiscoverParameterRepository {
   DiscoverParameterRepository({
@@ -20,12 +22,12 @@ class DiscoverParameterRepository {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
-  final LastFmService? _lastFm;
+  final MusicDataSource? _lastFm;
   final DateTime Function() _clock;
 
   static const cacheSize = 20;
   static const cacheTtl = Duration(minutes: 10);
-  static const topTagCount = 500;
+  static const topTagCount = 3000;
   static const maxArtists = 6;
   static const maxGenres = 4;
 
@@ -37,7 +39,7 @@ class DiscoverParameterRepository {
   bool get isAvailable => _lastFm != null;
 
   /// Artists, then genres, whose name matches [query]. Genres that start
-  /// with the query come first. Empty without a Last.fm key.
+  /// with the query come first. Empty without a music data source.
   ///
   /// Artists and genres are independent: if one request fails, the other
   /// is still returned (logged). Error only when both fail.
@@ -47,12 +49,12 @@ class DiscoverParameterRepository {
     if (lastFm == null || text.isEmpty) return const Result.ok([]);
 
     // Both requests at once.
-    final artistsFuture = _guarded('artist.search', _artists(lastFm, text));
-    final tagsFuture = _guarded('chart.getTopTags', _tags(lastFm));
+    final artistsFuture = _guarded('artist search', _artists(lastFm, text));
+    final tagsFuture = _guarded('genre list', _tags(lastFm));
     final artists = await artistsFuture;
     final tags = await tagsFuture;
     if (artists == null && tags == null) {
-      return Result.error(Exception('Last.fm did not answer'));
+      return Result.error(Exception('MusicBrainz did not answer'));
     }
 
     final starts = <String>[];
@@ -84,12 +86,12 @@ class DiscoverParameterRepository {
     try {
       return await request;
     } on Exception catch (e) {
-      debugPrint('Last.fm $method failed: $e');
+      debugPrint('Music data $method failed: $e');
       return null;
     }
   }
 
-  Future<List<String>> _artists(LastFmService lastFm, String text) async {
+  Future<List<String>> _artists(MusicDataSource lastFm, String text) async {
     final now = _clock();
     final cached = _artistCache.remove(text);
     if (cached != null && now.difference(cached.at) < cacheTtl) {
@@ -104,7 +106,7 @@ class DiscoverParameterRepository {
     return names;
   }
 
-  Future<List<String>> _tags(LastFmService lastFm) async {
+  Future<List<String>> _tags(MusicDataSource lastFm) async {
     final pending = _topTags ??= lastFm.getChartTopTags(limit: topTagCount);
     try {
       return await pending;

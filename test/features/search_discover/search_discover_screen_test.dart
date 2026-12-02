@@ -117,12 +117,12 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('Discover is replaced by a message without Last.fm',
+  testWidgets('Discover is replaced by a message when it is not available',
       (tester) async {
     when(() => discover.isAvailable).thenReturn(false);
     await pumpScreen(tester);
 
-    expect(find.textContaining('Last.fm API key'), findsOneWidget);
+    expect(find.textContaining('ListenBrainz token'), findsOneWidget);
     expect(find.text('Want new music? Try these:'), findsNothing);
   });
 

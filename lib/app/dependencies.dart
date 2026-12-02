@@ -24,12 +24,13 @@ import '../data/repositories/playlist_repository.dart';
 import '../data/repositories/search_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/theme_repository.dart';
-import '../data/services/lastfm/lastfm_service.dart';
+import '../data/services/listenbrainz/listenbrainz_service.dart';
 import '../data/services/local/app_database.dart';
 import '../data/services/local/file_picker_dialogs.dart';
 import '../data/services/local/file_service.dart';
 import '../data/services/local/secure_storage_service.dart';
 import '../data/services/lrclib/lrclib_service.dart';
+import '../data/services/music_data/open_music_service.dart';
 import '../data/services/musicbrainz/musicbrainz_service.dart';
 import '../data/services/playback/app_remote_playback_service.dart';
 import '../data/services/playback/connect_playback_service.dart';
@@ -38,6 +39,7 @@ import '../data/services/spotify/spotify_api_service.dart';
 import '../data/services/spotify/spotify_auth_service.dart';
 import '../data/services/spotify/spotify_http_client.dart';
 import '../data/services/spotify/spotify_request_counter.dart';
+import '../data/services/wikipedia/wikipedia_service.dart';
 import '../features/player/player_view_model.dart';
 import '../features/settings/settings_view_model.dart';
 import 'config.dart';
@@ -55,12 +57,20 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   // Palette and levels files (FR-15, FR-3.5).
   final fileService = FileService(const FilePickerDialogs());
   final authService = SpotifyAuthService(config);
-  // Last.fm, MusicBrainz and LRCLIB need no Spotify token: plain client.
+  // MusicBrainz, ListenBrainz, Wikipedia and LRCLIB need no Spotify
+  // token: plain client.
   final externalClient = http.Client();
-  final lastFmService = config.hasLastFmKey
-      ? LastFmService(externalClient, apiKey: config.lastFmApiKey)
-      : null;
   final musicBrainzService = MusicBrainzService(externalClient);
+  // Free music data for Discover, own parameters and About (v0.8). Last.fm
+  // keys need a Pro account since 2026-12-01, so Last.fm is not used.
+  final musicData = OpenMusicService(
+    musicBrainz: musicBrainzService,
+    listenBrainz: ListenBrainzService(
+      externalClient,
+      token: config.listenBrainzToken,
+    ),
+    wikipedia: WikipediaService(externalClient),
+  );
   final lrcLibService = LrcLibService(externalClient);
 
   // Repositories
@@ -131,17 +141,19 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     db: database,
     spotify: apiService,
     musicBrainz: musicBrainzService,
-    lastFm: lastFmService,
+    // No tag step: MusicBrainz is already the fallback after Spotify.
   );
   final searchRepository = SearchRepository(api: apiService, db: database);
   final discoverRepository = DiscoverRepository(
     api: apiService,
     db: database,
-    lastFm: lastFmService,
+    // Discover needs ListenBrainz, which needs a token; without it the
+    // Discover section shows how to add one.
+    lastFm: config.hasListenBrainzToken ? musicData : null,
   );
   final discoverParameterRepository =
-      DiscoverParameterRepository(lastFm: lastFmService);
-  final aboutRepository = AboutRepository(db: database, lastFm: lastFmService);
+      DiscoverParameterRepository(lastFm: musicData);
+  final aboutRepository = AboutRepository(db: database, lastFm: musicData);
   final lyricsRepository =
       LyricsRepository(db: database, lrcLib: lrcLibService);
   final playbackCoverRepository = PlaybackCoverRepository(

@@ -6,8 +6,8 @@ import '../../../domain/models/discover_parameter.dart';
 import '../discover_view_model.dart';
 
 /// "Own parameters" (FR-10.5): a text field with autocomplete over the
-/// library's artists and genres and, from Last.fm, any other artist or
-/// genre (v0.8); the chosen values as chips and a button that runs
+/// library's artists and genres and, from MusicBrainz, any other artist
+/// or genre (v0.8); the chosen values as chips and a button that runs
 /// Discover with them.
 ///
 /// Needs a [DiscoverViewModel] above it.

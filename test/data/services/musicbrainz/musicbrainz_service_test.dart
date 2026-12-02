@@ -212,4 +212,112 @@ void main() {
       expect(await api.getArtistGenres('b'), isEmpty);
     });
   });
+
+  group('free music data (v0.8)', () {
+    test('searchArtists searches the typed words as a prefix', () async {
+      final fake = fakeApi({
+        'artists': [
+          {'id': _mbid, 'name': 'Bad Bunny', 'score': 100},
+          {'id': 'x2', 'name': 'Bad Bunny & Friends', 'score': 61},
+          {'name': 'no id'},
+        ],
+      });
+
+      final result = await fake.api.searchArtists('bad bun', limit: 5);
+
+      expect([for (final a in result) (a.name, a.score)], [
+        ('Bad Bunny', 100),
+        ('Bad Bunny & Friends', 61),
+      ]);
+      final query = fake.requests.single.url.queryParameters;
+      expect(fake.requests.single.url.path, '/ws/2/artist');
+      expect(query['query'], 'bad bun*');
+      expect(query['limit'], '5');
+      expect(query['fmt'], 'json');
+    });
+
+    test('searchArtists escapes Lucene characters', () async {
+      final fake = fakeApi({'artists': <Object>[]});
+      await fake.api.searchArtists('AC/DC (live)');
+      expect(
+        fake.requests.single.url.queryParameters['query'],
+        r'AC\/DC \(live\)*',
+      );
+    });
+
+    test('searchRecording returns the id and tags by votes', () async {
+      final fake = fakeApi({
+        'recordings': [
+          {
+            'id': 'r1',
+            'score': 95,
+            'tags': [
+              {'name': 'rock', 'count': 1},
+              {'name': 'alternative rock', 'count': 5},
+            ],
+          },
+        ],
+      });
+
+      final match = await fake.api.searchRecording('Muse', 'Uprising');
+
+      expect(match?.id, 'r1');
+      expect(match?.tags, ['alternative rock', 'rock']);
+      expect(
+        fake.requests.single.url.queryParameters['query'],
+        'recording:"Uprising" AND artist:"Muse"',
+      );
+    });
+
+    test('searchRecording ignores weak matches', () async {
+      final fake = fakeApi({
+        'recordings': [
+          {'id': 'r1', 'score': 40},
+        ],
+      });
+      expect(await fake.api.searchRecording('Muse', 'Uprising'), isNull);
+    });
+
+    test('getArtistAbout reads genres and the Wikidata link at once',
+        () async {
+      final fake = fakeApi({
+        'genres': [
+          {'name': 'alternative rock', 'count': 12},
+        ],
+        'relations': [
+          {
+            'type': 'official homepage',
+            'url': {'resource': 'https://muse.mu'},
+          },
+          {
+            'type': 'wikidata',
+            'url': {'resource': 'https://www.wikidata.org/wiki/Q22151'},
+          },
+        ],
+      });
+
+      final about = await fake.api.getArtistAbout(_mbid);
+
+      expect(about.genres.single.name, 'alternative rock');
+      expect(about.wikidataUrl, 'https://www.wikidata.org/wiki/Q22151');
+      expect(
+        fake.requests.single.url.queryParameters['inc'],
+        'genres url-rels',
+      );
+    });
+
+    test('getAllGenreNames reads the text list', () async {
+      final fake = fakeApi('acid jazz\nbachata\n\ncumbia\n');
+
+      expect(await fake.api.getAllGenreNames(), [
+        'acid jazz',
+        'bachata',
+        'cumbia',
+      ]);
+      final request = fake.requests.single;
+      expect(request.url.path, '/ws/2/genre/all');
+      expect(request.url.queryParameters['fmt'], 'txt');
+      expect(request.headers['Accept'], 'text/plain');
+    });
+  });
 }

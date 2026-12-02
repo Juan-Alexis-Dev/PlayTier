@@ -15,14 +15,19 @@ class AboutSection extends StatelessWidget {
       url: 'https://www.spotify.com',
     ),
     (
-      name: 'Last.fm',
-      use: 'Genres, Discover and track/artist info',
-      url: 'https://www.last.fm',
+      name: 'MusicBrainz',
+      use: 'Genres, artist search and links',
+      url: 'https://musicbrainz.org',
     ),
     (
-      name: 'MusicBrainz',
-      use: 'Genres when other sources have none',
-      url: 'https://musicbrainz.org',
+      name: 'ListenBrainz',
+      use: 'Discover: popular and similar music',
+      url: 'https://listenbrainz.org',
+    ),
+    (
+      name: 'Wikipedia',
+      use: 'Artist biographies (CC BY-SA)',
+      url: 'https://www.wikipedia.org',
     ),
     (
       name: 'LRCLIB',
