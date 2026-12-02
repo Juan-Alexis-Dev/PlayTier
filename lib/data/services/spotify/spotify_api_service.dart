@@ -188,6 +188,20 @@ class SpotifyApiService {
     }
   }
 
+  /// Replaces a playlist's cover with [jpegBase64] (a base64 JPEG of at
+  /// most 256 KB). Needs the `ugc-image-upload` scope.
+  Future<void> uploadPlaylistCover(String playlistId, String jpegBase64) async {
+    final response = await _client.put(
+      Uri.parse('$_baseUrl/playlists/$playlistId/images'),
+      headers: const {'Content-Type': 'image/jpeg'},
+      // As bytes: a String body would add "; charset=utf-8" to the type.
+      body: ascii.encode(jpegBase64),
+    );
+    if (response.statusCode < 200 || response.statusCode > 299) {
+      throw SpotifyApiException(response.statusCode, response.body);
+    }
+  }
+
   Uri _itemsUri(String playlistId) =>
       Uri.parse('$_baseUrl/playlists/$playlistId/items');
 

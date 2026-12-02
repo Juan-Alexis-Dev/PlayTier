@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
+import 'package:playtier/data/repositories/playback_cover_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
 import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/services/playback/playback_service.dart';
@@ -12,6 +13,8 @@ import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/playback_state.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/domain/models/track.dart';
+
+class MockCover extends Mock implements PlaybackCoverRepository {}
 
 class MockPlaybackService extends Mock implements PlaybackService {}
 
@@ -316,6 +319,42 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('playback cover', () {
+    late MockCover cover;
+    late PlaybackRepository withCover;
+
+    setUp(() {
+      cover = MockCover();
+      when(() => cover.ensureUploaded(any())).thenAnswer((_) async {});
+      withCover = PlaybackRepository(
+        service,
+        playlists: playlists,
+        levels: levels,
+        random: Random(1),
+        cover: cover,
+      );
+    });
+
+    tearDown(() => withCover.stopShuffle());
+
+    test('is checked after writing the playback playlist', () async {
+      await withCover.playTracks([track('A')]);
+      await withCover.playShuffled([track('A'), track('B')]);
+
+      verify(() => cover.ensureUploaded('pb')).called(2);
+    });
+
+    test('is not touched when the write fails or for other playlists',
+        () async {
+      await withCover.playList('spotify:playlist:p1');
+      when(() => playlists.writePlaybackPlaylist(any()))
+          .thenAnswer((_) async => Result.error(Exception('offline')));
+      await withCover.playTracks([track('A')]);
+
+      verifyNever(() => cover.ensureUploaded(any()));
     });
   });
 
