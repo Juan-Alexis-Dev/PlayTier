@@ -4,10 +4,11 @@ import '../../domain/engines/genre_cleaner.dart';
 import '../../domain/models/playback_state.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/track_about.dart';
-import '../services/lastfm/lastfm_service.dart';
+import '../services/music_data/music_data_source.dart';
 import '../services/local/app_database.dart';
 
-/// Data for the About sheet (FR-14): Last.fm track and artist info plus
+/// Data for the About sheet (FR-14): track and artist info from the music
+/// data source (MusicBrainz/Wikipedia since v0.8) plus
 /// what the library knows (genres, release date).
 ///
 /// Uses no Spotify call. Results are cached in memory for the session,
@@ -20,7 +21,7 @@ class AboutRepository {
   final AppDatabase _db;
 
   /// Null when there is no Last.fm API key: only local data is returned.
-  final LastFmService? _lastFm;
+  final MusicDataSource? _lastFm;
 
   /// Track id → info, for this session.
   final Map<String, TrackAbout> _cache = {};
@@ -72,7 +73,11 @@ class AboutRepository {
                 artistName: artist,
               ),
         releaseDate: local.releaseDate,
-        lastFmUrl: trackInfo?.url ?? artistInfo?.url,
+        // The page of the text shown: the track's if it has a description,
+        // else the artist's (e.g. Wikipedia), else any.
+        lastFmUrl: trackInfo?.summary != null
+            ? trackInfo?.url
+            : artistInfo?.url ?? trackInfo?.url,
       );
       if (!failed) _cache[state.trackId] = about;
       return Result.ok(about);

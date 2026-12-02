@@ -9,9 +9,10 @@ import '../../shared/widgets/level_stars.dart';
 import 'about_view_model.dart';
 import 'player_view_model.dart';
 
-/// Bottom sheet with the track and artist description from Last.fm,
-/// genres, like level and basic metadata (FR-14). The metadata is always
-/// shown, so the sheet is useful even when Last.fm has nothing (FR-14.2).
+/// Bottom sheet with the artist biography (Wikipedia), genres
+/// (MusicBrainz), like level and basic metadata (FR-14). The metadata is
+/// always shown, so the sheet is useful even when there is no biography
+/// (FR-14.2).
 class AboutSheet extends StatelessWidget {
   const AboutSheet({super.key, required this.level});
 
@@ -130,7 +131,7 @@ class _Level extends StatelessWidget {
   }
 }
 
-/// Genres and Last.fm descriptions.
+/// Genres, descriptions and a link with more.
 class _Info extends StatelessWidget {
   const _Info({required this.about});
 
@@ -167,11 +168,11 @@ class _Info extends StatelessWidget {
         if (!about.hasDescription) ...[
           const SizedBox(height: 16),
           Text(
-            'Last.fm has no description for this track.',
+            'No description found for this track or artist.',
             style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
-        if (url != null && about.hasDescription)
+        if (url != null)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -180,12 +181,21 @@ class _Info extends StatelessWidget {
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('Read more on Last.fm'),
+              label: Text(_linkLabel(url)),
             ),
           ),
       ],
     );
   }
+}
+
+/// "Read more on Wikipedia", "More on MusicBrainz"… from the link.
+String _linkLabel(String url) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  if (host.endsWith('wikipedia.org')) return 'Read more on Wikipedia';
+  if (host.endsWith('musicbrainz.org')) return 'More on MusicBrainz';
+  if (host.endsWith('last.fm')) return 'Read more on Last.fm';
+  return 'Read more';
 }
 
 class _Section extends StatelessWidget {

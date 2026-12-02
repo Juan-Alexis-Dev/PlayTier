@@ -11,8 +11,10 @@ import '../../domain/models/result.dart';
 import '../../domain/models/search_result.dart';
 import '../../domain/models/track.dart';
 import '../services/lastfm/lastfm_api_exception.dart';
-import '../services/lastfm/lastfm_service.dart';
+import '../services/listenbrainz/listenbrainz_api_exception.dart';
+import '../services/music_data/music_data_source.dart';
 import '../services/local/app_database.dart';
+import '../services/musicbrainz/musicbrainz_api_exception.dart';
 import '../services/spotify/dto/spotify_playlist_item_dto.dart';
 import '../services/spotify/spotify_api_exception.dart';
 import '../services/spotify/spotify_api_service.dart';
@@ -49,7 +51,7 @@ class DiscoverRepository {
   final AppDatabase _db;
 
   /// Null when no Last.fm API key is configured.
-  final LastFmService? _lastFm;
+  final MusicDataSource? _lastFm;
 
   /// Shuffles a list in place (random by default; tests pass their own).
   final Shuffler _shuffle;
@@ -186,7 +188,8 @@ class DiscoverRepository {
   /// Mode 4: chart genres (not in the library) whose top tracks are used.
   static const chartGenresPerRun = 3;
 
-  /// Discover needs Last.fm; the UI hides it when this is false.
+  /// Discover needs a music data source (free since v0.8, so normally
+  /// always); the UI hides it when this is false.
   bool get isAvailable => _lastFm != null;
 
   /// Mode 1, "New music from your artists" (FR-10.1).
@@ -492,7 +495,7 @@ class DiscoverRepository {
       ]);
 
       final owned = (await _ownedSongs()).keys;
-      List<LastFmTrack> mixed(List<List<LastFmTrack>> lists) =>
+      List<MusicTrack> mixed(List<List<MusicTrack>> lists) =>
           interleave([
             for (final list in lists) _shuffled(_fresh(list, owned)),
           ]);
@@ -566,7 +569,7 @@ class DiscoverRepository {
 
       // Not owned and not by an artist of the library.
       final owned = (await _ownedSongs()).keys;
-      List<LastFmTrack> outside(List<LastFmTrack> tracks) => _shuffled([
+      List<MusicTrack> outside(List<MusicTrack> tracks) => _shuffled([
             for (final t in _fresh(tracks, owned))
               if (!knownArtists.contains(normalize(t.artist))) t,
           ]);
@@ -595,7 +598,7 @@ class DiscoverRepository {
   /// starts limiting requests, returns what was found so far, or a
   /// [RateLimitedException] if nothing was. Other errors return [Error].
   Future<Result<List<SearchResult>>> matchTracks(
-    List<LastFmTrack> candidates, {
+    List<MusicTrack> candidates, {
     int maxTracks = defaultMaxTracks,
   }) =>
       _withSearchBudget(
@@ -603,7 +606,7 @@ class DiscoverRepository {
       );
 
   Future<Result<List<SearchResult>>> _matchTracks(
-    List<LastFmTrack> candidates, {
+    List<MusicTrack> candidates, {
     int maxTracks = defaultMaxTracks,
   }) async {
     try {
@@ -634,7 +637,7 @@ class DiscoverRepository {
   /// The search loop of [matchTracks]. Throws [RateLimitedException] when
   /// Spotify limits requests before anything was found.
   Future<List<SearchResult>> _match(
-    List<LastFmTrack> pending,
+    List<MusicTrack> pending,
     ({Set<String> ids, Set<String> keys}) owned,
     int maxTracks,
   ) async {
@@ -645,7 +648,7 @@ class DiscoverRepository {
     while (next < pending.length && matches.length < maxTracks) {
       // Next batch: up to [parallelSearches] candidates, without going
       // over the run's search budget (cached ones are free).
-      final batch = <LastFmTrack>[];
+      final batch = <MusicTrack>[];
       while (next < pending.length && batch.length < parallelSearches) {
         final c = pending[next];
         final cached = _matchCache.containsKey(songKey(c.name, c.artist));
@@ -832,7 +835,7 @@ class DiscoverRepository {
 
   /// Favourite tracks of the main playlist with their main artist: highest
   /// level first, then most recently added.
-  Future<List<LastFmTrack>> _seedTracks(int limit) async {
+  Future<List<MusicTrack>> _seedTracks(int limit) async {
     final rows = await _db.customSelect(
       'SELECT t.name AS name, a.name AS artist '
       'FROM tracks t '
@@ -864,7 +867,7 @@ class DiscoverRepository {
   /// Similar artists from several seeds, best total match first, without
   /// the [known] (normalized) names. Ties keep the order of appearance.
   static List<String> rankNewArtists(
-    List<List<LastFmSimilarArtist>> similar, {
+    List<List<SimilarArtist>> similar, {
     required Set<String> known,
   }) {
     final scores = <String, double>{};
@@ -913,8 +916,8 @@ class DiscoverRepository {
   }
 
   /// [tracks] without the songs whose key is in [owned].
-  static List<LastFmTrack> _fresh(
-    List<LastFmTrack> tracks,
+  static List<MusicTrack> _fresh(
+    List<MusicTrack> tracks,
     Set<String> owned,
   ) =>
       [
@@ -936,7 +939,7 @@ class DiscoverRepository {
     return result;
   }
 
-  static final _noLastFm = Exception('Last.fm API key is not configured.');
+  static final _noLastFm = Exception('No music data source is configured.');
 
   /// Rate-limit errors of Spotify (HTTP 429) and Last.fm (error 29) become
   /// a [RateLimitedException], so the UI can say "try again later".
@@ -946,11 +949,15 @@ class DiscoverRepository {
         LastFmApiException(errorCode: 29) ||
         LastFmApiException(statusCode: 429) =>
           const RateLimitedException('Last.fm'),
+        ListenBrainzApiException(statusCode: 429) =>
+          const RateLimitedException('ListenBrainz'),
+        MusicBrainzApiException(statusCode: 503) =>
+          const RateLimitedException('MusicBrainz'),
         _ => e,
       };
 
   /// First Spotify track with the candidate's name and artist, or null.
-  Future<SpotifyPlaylistItemDto?> _findOnSpotify(LastFmTrack candidate) async {
+  Future<SpotifyPlaylistItemDto?> _findOnSpotify(MusicTrack candidate) async {
     final key = songKey(candidate.name, candidate.artist);
     if (_matchCache.containsKey(key)) return _matchCache[key];
     final match = await _searchSpotify(candidate);
@@ -958,7 +965,7 @@ class DiscoverRepository {
     return _matchCache[key] = match;
   }
 
-  Future<SpotifyPlaylistItemDto?> _searchSpotify(LastFmTrack candidate) async {
+  Future<SpotifyPlaylistItemDto?> _searchSpotify(MusicTrack candidate) async {
     final name = _clean(candidate.name);
     final artist = _clean(candidate.artist);
     final items = await _api.searchTracks(

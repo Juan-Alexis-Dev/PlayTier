@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/engines/genre_cleaner.dart';
 import '../../domain/models/result.dart';
-import '../services/lastfm/lastfm_service.dart';
+import '../services/music_data/music_data_source.dart';
 import '../services/local/app_database.dart';
 import '../services/local/tables.dart';
 import '../services/musicbrainz/musicbrainz_api_exception.dart';
@@ -31,7 +31,7 @@ class GenreRepository {
   final MusicBrainzService _musicBrainz;
 
   /// Null when there is no Last.fm API key: that step is skipped.
-  final LastFmService? _lastFm;
+  final MusicDataSource? _lastFm;
 
   /// Last.fm tags below this weight (0–100) are noise.
   static const lastFmMinCount = 10;
