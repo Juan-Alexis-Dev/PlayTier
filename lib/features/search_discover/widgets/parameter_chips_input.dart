@@ -6,8 +6,9 @@ import '../../../domain/models/discover_parameter.dart';
 import '../discover_view_model.dart';
 
 /// "Own parameters" (FR-10.5): a text field with autocomplete over the
-/// library's artists and genres, the chosen values as chips and a button
-/// that runs Discover with them.
+/// library's artists and genres and, from Last.fm, any other artist or
+/// genre (v0.8); the chosen values as chips and a button that runs
+/// Discover with them.
 ///
 /// Needs a [DiscoverViewModel] above it.
 class ParameterChipsInput extends StatelessWidget {
@@ -114,7 +115,7 @@ class _ParameterFieldState extends State<_ParameterField> {
         textEditingController: _controller,
         focusNode: _focusNode,
         displayStringForOption: (p) => p.label,
-        optionsBuilder: (value) => vm.suggestions(value.text),
+        optionsBuilder: (value) => vm.searchSuggestions(value.text),
         onSelected: (p) {
           vm.addParameter(p);
           // The field shows the chosen label; clear it for the next one.
@@ -128,7 +129,7 @@ class _ParameterFieldState extends State<_ParameterField> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.add),
               hintText: enabled
-                  ? 'Add an artist or genre from your library'
+                  ? 'Add any artist or genre'
                   : 'Up to ${DiscoverViewModel.maxParameters} artists or '
                       'genres',
               border: const OutlineInputBorder(),
