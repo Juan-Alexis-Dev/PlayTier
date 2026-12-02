@@ -7,7 +7,15 @@ import 'musicbrainz_api_exception.dart';
 /// A MusicBrainz genre with its number of votes.
 typedef MusicBrainzGenre = ({String name, int count});
 
-/// MusicBrainz API calls (genre fallback, FR-2.5).
+/// An artist found by a search, with its match score (0–100).
+typedef MusicBrainzArtistMatch = ({String id, String name, int score});
+
+/// A recording found by a search: its id and its tags (most votes first).
+typedef MusicBrainzRecordingMatch = ({String id, List<String> tags});
+
+/// MusicBrainz API calls: genre fallback (FR-2.5) and, since v0.8,
+/// artist ids, artist search, genre names and links for the free music
+/// data that replaces Last.fm.
 ///
 /// No auth, but MusicBrainz requires a descriptive User-Agent and at most
 /// one request per second. Requests are queued and spaced by [minInterval].
@@ -33,7 +41,7 @@ class MusicBrainzService {
 
   static const _baseUrl = 'https://musicbrainz.org/ws/2';
   static const userAgent =
-      'PlayTier/0.4 ( https://github.com/Juan-Alexis-Dev/PlayTier )';
+      'PlayTier/0.8 ( https://github.com/Juan-Alexis-Dev/PlayTier )';
 
   Future<void> _queue = Future.value();
   DateTime? _lastRequestAt;
@@ -76,13 +84,100 @@ class MusicBrainzService {
   /// Returns an empty list when the id does not exist.
   Future<List<MusicBrainzGenre>> getArtistGenres(String musicBrainzId) async {
     final json = await _getJson('/artist/$musicBrainzId', {'inc': 'genres'});
+    return _genres(json);
+  }
+
+  static List<MusicBrainzGenre> _genres(Map<String, dynamic>? json) => [
+        for (final genre in _asList(json?['genres']))
+          if (genre is Map<String, dynamic> && genre['name'] is String)
+            (
+              name: genre['name'] as String,
+              count: (genre['count'] as num?)?.toInt() ?? 0,
+            ),
+      ];
+
+  /// Artists whose name matches [query], best match first.
+  Future<List<MusicBrainzArtistMatch>> searchArtists(
+    String query, {
+    int limit = 8,
+  }) async {
+    final json = await _getJson('/artist', {
+      'query': _prefixQuery(query),
+      'limit': '$limit',
+    });
     return [
-      for (final genre in _asList(json?['genres']))
-        if (genre is Map<String, dynamic> && genre['name'] is String)
+      for (final artist in _asList(json?['artists']))
+        if (artist is Map<String, dynamic> &&
+            artist['id'] is String &&
+            artist['name'] is String)
           (
-            name: genre['name'] as String,
-            count: (genre['count'] as num?)?.toInt() ?? 0,
+            id: artist['id'] as String,
+            name: artist['name'] as String,
+            score: (artist['score'] as num?)?.toInt() ?? 0,
           ),
+    ];
+  }
+
+  /// Best recording match for [title] by [artistName] (score ≥ [minScore]),
+  /// with its tags, or null.
+  Future<MusicBrainzRecordingMatch?> searchRecording(
+    String artistName,
+    String title, {
+    int minScore = 80,
+  }) async {
+    final json = await _getJson('/recording', {
+      'query': 'recording:"${_escape(title)}" AND '
+          'artist:"${_escape(artistName)}"',
+      'limit': '1',
+    });
+    final recordings = _asList(json?['recordings']);
+    if (recordings.isEmpty) return null;
+    final best = recordings.first;
+    if (best is! Map<String, dynamic> || best['id'] is! String) return null;
+    if (((best['score'] as num?)?.toInt() ?? 0) < minScore) return null;
+    final tags = [
+      for (final tag in _asList(best['tags']))
+        if (tag is Map<String, dynamic> && tag['name'] is String)
+          (name: tag['name'] as String, count: (tag['count'] as num?) ?? 0),
+    ]..sort((a, b) => b.count.compareTo(a.count));
+    return (id: best['id'] as String, tags: [for (final t in tags) t.name]);
+  }
+
+  /// Genres and the Wikidata URL (for the biography) of an artist, in one
+  /// request. Empty when the id does not exist.
+  Future<({List<MusicBrainzGenre> genres, String? wikidataUrl})>
+      getArtistAbout(String musicBrainzId) async {
+    final json = await _getJson(
+      '/artist/$musicBrainzId',
+      {'inc': 'genres url-rels'},
+    );
+    String? wikidata;
+    for (final relation in _asList(json?['relations'])) {
+      if (relation is! Map<String, dynamic> || relation['type'] != 'wikidata') {
+        continue;
+      }
+      final url = relation['url'];
+      if (url is Map<String, dynamic> && url['resource'] is String) {
+        wikidata = url['resource'] as String;
+        break;
+      }
+    }
+    return (genres: _genres(json), wikidataUrl: wikidata);
+  }
+
+  /// Every genre name MusicBrainz knows (about 2,000), alphabetical.
+  /// One request (`/genre/all?fmt=txt`).
+  Future<List<String>> getAllGenreNames() async {
+    final response = await _throttledGet(
+      Uri.parse('$_baseUrl/genre/all').replace(queryParameters: {'fmt': 'txt'}),
+      accept: 'text/plain',
+    );
+    if (response.statusCode != 200) {
+      throw MusicBrainzApiException(response.statusCode, response.body);
+    }
+    return [
+      for (final line in const LineSplitter().convert(utf8.decode(response.bodyBytes)))
+        if (line.trim().isNotEmpty) line.trim(),
     ];
   }
 
@@ -103,13 +198,16 @@ class MusicBrainzService {
 
   /// Runs requests one after another, at least [minInterval] apart.
   /// Retries stay inside the queue, so they also block the next request.
-  Future<http.Response> _throttledGet(Uri uri) {
+  Future<http.Response> _throttledGet(
+    Uri uri, {
+    String accept = 'application/json',
+  }) {
     final request = _queue.then((_) async {
       for (var retries = 0;; retries++) {
         await _waitForSlot();
         final response = await _client.get(uri, headers: {
           'User-Agent': userAgent,
-          'Accept': 'application/json',
+          'Accept': accept,
         });
         if (response.statusCode != 503 || retries >= maxRetries) {
           return response;
@@ -144,3 +242,17 @@ List<Object?> _asList(Object? value) => value is List ? value : const [];
 /// Escapes characters that break a quoted Lucene phrase.
 String _escape(String text) =>
     text.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+
+/// Lucene characters with a special meaning in a MusicBrainz search.
+final _luceneSpecial = RegExp(r'([+\-&|!(){}\[\]^"~*?:\\/])');
+
+/// Search text for "starts like": every word as typed, the last one also
+/// as a prefix (`mon lafer` → `mon lafer*`), so results show while typing.
+String _prefixQuery(String text) {
+  final words = [
+    for (final word in text.trim().split(RegExp(r'\s+')))
+      if (word.isNotEmpty) word.replaceAllMapped(_luceneSpecial, (m) => '\\${m[1]}'),
+  ];
+  if (words.isEmpty) return '""';
+  return '${words.join(' ')}*';
+}

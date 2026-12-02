@@ -20,7 +20,7 @@ import '../../domain/models/result.dart';
 ///
 /// Call [init] once to load the artists and genres used as suggestions.
 /// With [parameters], [searchSuggestions] also offers artists and genres
-/// from Last.fm that are not in the library (v0.8).
+/// from MusicBrainz that are not in the library (v0.8).
 class DiscoverViewModel extends ChangeNotifier {
   DiscoverViewModel({
     required this._discover,
@@ -37,7 +37,7 @@ class DiscoverViewModel extends ChangeNotifier {
   final DateTime Function() _clock;
   final Future<void> Function(Duration) _delay;
 
-  /// Wait after the last key before asking Last.fm.
+  /// Wait after the last key before asking MusicBrainz.
   static const searchDebounce = Duration(milliseconds: 600);
 
   /// Shorter queries only search the library.
@@ -65,7 +65,7 @@ class DiscoverViewModel extends ChangeNotifier {
     DiscoverMode.toTry,
   ];
 
-  /// Most chips at once (each one means several Last.fm calls).
+  /// Most chips at once (each one means several requests).
   static const maxParameters = 5;
 
   /// Most suggestions shown under the input.
@@ -75,7 +75,7 @@ class DiscoverViewModel extends ChangeNotifier {
       'Could not get suggestions. Check your connection and try again.';
   static const emptyText = 'No new tracks found. Try another option.';
 
-  /// Spotify or Last.fm is limiting requests (too many in a short time).
+  /// A service is limiting requests (too many in a short time).
   static String rateLimitedText(String service) =>
       '$service is limiting requests right now. Wait a few minutes and '
       'try again.';
@@ -96,7 +96,7 @@ class DiscoverViewModel extends ChangeNotifier {
   /// Ticks every second while a cooldown is active, so the cards update.
   Timer? _ticker;
 
-  /// False without a Last.fm API key.
+  /// False without a music data source.
   bool get isAvailable => _discover.isAvailable;
 
   /// The mode being loaded, or null.
@@ -168,10 +168,10 @@ class DiscoverViewModel extends ChangeNotifier {
     return [...starts, ...contains].take(maxSuggestions).toList();
   }
 
-  /// [suggestions] from the library first, then Last.fm artists and
+  /// [suggestions] from the library first, then MusicBrainz artists and
   /// genres that are not in the library, and last the typed text as a
-  /// genre (any Last.fm tag works). Last.fm is asked [searchDebounce]
-  /// after the last key and only for the latest query.
+  /// genre (any tag works). MusicBrainz is asked [searchDebounce] after
+  /// the last key and only for the latest query.
   Future<List<DiscoverParameter>> searchSuggestions(String query) async {
     final local = suggestions(query);
     final text = query.trim();

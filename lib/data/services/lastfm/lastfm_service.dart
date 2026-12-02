@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../music_data/music_data_source.dart';
 import 'lastfm_api_exception.dart';
 
 /// A Last.fm tag with its relative weight (0–100, highest first).
@@ -20,13 +21,14 @@ typedef LastFmTrackInfo = ({String? summary, List<String> tags, String? url});
 /// Biography, tags and Last.fm page of an artist (`artist.getInfo`).
 typedef LastFmArtistInfo = ({String? bio, List<String> tags, String? url});
 
-/// Last.fm API calls.
+/// Last.fm API calls. Since 2026-12-01 the key must belong to a Last.fm
+/// Pro account (error 33 otherwise); the app uses `OpenMusicService`.
 ///
 /// v0.4: artist tags (genre enrichment, FR-2.5).
 /// v0.6: top tracks, similar artists/tracks/tags and charts (Discover,
 /// FR-10). Every list keeps Last.fm's order (rank or match, best first).
 /// v0.7: track and artist info (About sheet, FR-14).
-class LastFmService {
+class LastFmService implements MusicDataSource {
   LastFmService(
     this._client, {
     required this._apiKey,
@@ -56,6 +58,7 @@ class LastFmService {
   /// Returns an empty list when Last.fm does not know the artist.
   /// Tags are returned as Last.fm sends them; filtering and lower-casing
   /// are done by `GenreRepository`.
+  @override
   Future<List<LastFmTag>> getArtistTopTags(String artistName) async {
     final json = await _call({
       'method': 'artist.gettoptags',
@@ -72,6 +75,7 @@ class LastFmService {
   /// Tags similar to [tag] (`tag.getSimilar`).
   ///
   /// Last.fm returns an empty list for many tags; callers must handle it.
+  @override
   Future<List<String>> getSimilarTags(String tag) async {
     final json = await _call({'method': 'tag.getsimilar', 'tag': tag});
     return _names(_items(json, 'similartags', 'tag'));
@@ -80,6 +84,7 @@ class LastFmService {
   // ---------------------------------------------------------- top tracks
 
   /// Most popular tracks of an artist (`artist.getTopTracks`, FR-10.1).
+  @override
   Future<List<LastFmTrack>> getArtistTopTracks(
     String artistName, {
     int limit = defaultLimit,
@@ -94,6 +99,7 @@ class LastFmService {
   }
 
   /// Most popular tracks of a tag/genre (`tag.getTopTracks`, FR-10.2).
+  @override
   Future<List<LastFmTrack>> getTagTopTracks(
     String tag, {
     int limit = defaultLimit,
@@ -110,6 +116,7 @@ class LastFmService {
 
   /// Artists similar to [artistName], most similar first
   /// (`artist.getSimilar`, FR-10.3).
+  @override
   Future<List<LastFmSimilarArtist>> getSimilarArtists(
     String artistName, {
     int limit = defaultLimit,
@@ -129,6 +136,7 @@ class LastFmService {
 
   /// Tracks similar to a track, most similar first
   /// (`track.getSimilar`, FR-10.3).
+  @override
   Future<List<LastFmTrack>> getSimilarTracks(
     String artistName,
     String trackName, {
@@ -147,6 +155,7 @@ class LastFmService {
   // -------------------------------------------------------------- charts
 
   /// Global top tracks (`chart.getTopTracks`, FR-10.4).
+  @override
   Future<List<LastFmTrack>> getChartTopTracks({
     int limit = defaultLimit,
   }) async {
@@ -156,6 +165,7 @@ class LastFmService {
   }
 
   /// Global top artist names (`chart.getTopArtists`, FR-10.4).
+  @override
   Future<List<String>> getChartTopArtists({int limit = defaultLimit}) async {
     final json =
         await _call({'method': 'chart.gettopartists', 'limit': '$limit'});
@@ -163,6 +173,7 @@ class LastFmService {
   }
 
   /// Global top tag names (`chart.getTopTags`, FR-10.4).
+  @override
   Future<List<String>> getChartTopTags({int limit = defaultLimit}) async {
     final json = await _call({'method': 'chart.gettoptags', 'limit': '$limit'});
     return _names(_items(json, 'tags', 'tag'));
@@ -170,6 +181,7 @@ class LastFmService {
 
   /// Artist names that match [query] (`artist.search`), best match first
   /// (own Discover parameters outside the library, v0.8).
+  @override
   Future<List<String>> searchArtists(String query, {int limit = 8}) async {
     final json = await _call({
       'method': 'artist.search',
@@ -187,6 +199,7 @@ class LastFmService {
   ///
   /// Returns null when Last.fm does not know the track. [summary] is
   /// plain text (no HTML, no "Read more" link), or null when empty.
+  @override
   Future<LastFmTrackInfo?> getTrackInfo(
     String artistName,
     String trackName,
@@ -211,6 +224,7 @@ class LastFmService {
   ///
   /// Returns null when Last.fm does not know the artist. [bio] is plain
   /// text, or null when Last.fm has no biography.
+  @override
   Future<LastFmArtistInfo?> getArtistInfo(String artistName) async {
     final json = await _call({
       'method': 'artist.getinfo',
