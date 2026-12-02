@@ -17,7 +17,11 @@ void main() {
   TrackOption? chosen;
 
   /// Shows a button that opens the sheet; [chosen] gets what it returns.
-  Future<void> openSheet(WidgetTester tester, {int? level = 2}) async {
+  Future<void> openSheet(
+    WidgetTester tester, {
+    int? level = 2,
+    bool canRemove = false,
+  }) async {
     chosen = null;
     await tester.pumpWidget(
       MaterialApp(
@@ -30,6 +34,7 @@ void main() {
                   track: song,
                   artists: 'The Marías',
                   level: level,
+                  canRemove: canRemove,
                 );
               },
               child: const Text('open'),
@@ -70,6 +75,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(chosen, isA<AddToQueueOption>());
+  });
+
+  testWidgets('no "Remove from playlist" by default', (tester) async {
+    await openSheet(tester);
+    expect(find.text('Remove from playlist'), findsNothing);
+  });
+
+  testWidgets('"Remove from playlist" closes with RemoveOption',
+      (tester) async {
+    await openSheet(tester, canRemove: true);
+    await tester.tap(find.text('Remove from playlist'));
+    await tester.pumpAndSettle();
+
+    expect(chosen, isA<RemoveOption>());
   });
 
   testWidgets('dismissing returns null', (tester) async {

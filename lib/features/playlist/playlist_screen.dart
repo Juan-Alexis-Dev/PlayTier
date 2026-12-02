@@ -162,8 +162,8 @@ class PlaylistScreen extends StatelessWidget {
     );
   }
 
-  /// Opens the track options (no playback): saves the chosen level or
-  /// adds the track to Spotify's queue.
+  /// Opens the track options (no playback): saves the chosen level, adds
+  /// the track to Spotify's queue or removes it from this playlist.
   Future<void> _showOptions(
     BuildContext context,
     PlaylistViewModel vm,
@@ -175,7 +175,9 @@ class PlaylistScreen extends StatelessWidget {
       track: track,
       artists: vm.artistsOf(track),
       level: vm.levelOf(track),
+      canRemove: vm.canRemove,
     );
+    if (!context.mounted) return;
     final String? message;
     switch (option) {
       case null:
@@ -184,10 +186,45 @@ class PlaylistScreen extends StatelessWidget {
         message = await vm.setLevel(track, level);
       case AddToQueueOption():
         message = await vm.addToQueue(track) ?? 'Added to queue.';
+      case RemoveOption():
+        if (vm.isMain && !await _confirmRemoveFromMain(context, track)) {
+          return;
+        }
+        message = await vm.removeTrack(track) ?? 'Removed from ${vm.name}.';
     }
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }
+  }
+
+  /// Removing from the main playlist also deletes the like level and
+  /// takes the track out of Genres and Artists (FR-2.4): ask first.
+  Future<bool> _confirmRemoveFromMain(
+    BuildContext context,
+    Track track,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove from main playlist?'),
+        content: Text(
+          '"${track.name}" will be removed from your main playlist in '
+          'Spotify, from its genre and artist playlists, and its like '
+          'level will be lost.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   static String _emptyMessage(PlaylistViewModel vm) {
