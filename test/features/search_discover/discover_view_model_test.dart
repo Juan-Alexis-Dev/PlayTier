@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:playtier/data/repositories/discover_parameter_repository.dart';
 import 'package:playtier/data/repositories/discover_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/domain/engines/virtual_playlists.dart';
@@ -16,6 +17,8 @@ import 'package:playtier/features/search_discover/discover_view_model.dart';
 class MockDiscover extends Mock implements DiscoverRepository {}
 
 class MockLibrary extends Mock implements LibraryRepository {}
+
+class MockParameters extends Mock implements DiscoverParameterRepository {}
 
 VirtualPlaylist vp(String id, String name) =>
     (id: id, name: name, trackCount: 1, coverUrls: const []);
@@ -311,6 +314,141 @@ void main() {
             genres: ['rock'],
             maxTracks: any(named: 'maxTracks'),
           )).called(1);
+    });
+  });
+
+  group('suggestions outside the library (v0.8)', () {
+    late MockParameters parameters;
+    late List<Completer<void>> waits;
+    late DiscoverViewModel online;
+
+    const monLaferte = DiscoverParameter.artist(
+      id: 'lastfm:mon laferte',
+      label: 'Mon Laferte',
+    );
+
+    setUp(() async {
+      parameters = MockParameters();
+      when(() => parameters.isAvailable).thenReturn(true);
+      when(() => parameters.search(any())).thenAnswer(
+        (_) async => const Result.ok([
+          monLaferte,
+          // Already in the library: shown once.
+          DiscoverParameter.artist(id: 'lastfm:muse', label: 'Muse'),
+          DiscoverParameter.genre('cumbia'),
+        ]),
+      );
+      // The debounce waits until the test lets it go.
+      waits = [];
+      online = DiscoverViewModel(
+        discover: discover,
+        library: library,
+        parameters: parameters,
+        clock: () => now,
+        delay: (_) {
+          final wait = Completer<void>();
+          waits.add(wait);
+          return wait.future;
+        },
+      )..init();
+      await Future<void>.delayed(Duration.zero);
+    });
+    tearDown(() => online.dispose());
+
+    Future<List<DiscoverParameter>> search(String query) {
+      final result = online.searchSuggestions(query);
+      for (final wait in waits) {
+        if (!wait.isCompleted) wait.complete();
+      }
+      return result;
+    }
+
+    test('library first, then Last.fm, then the text as a genre', () async {
+      final result = await search('mu');
+
+      expect([for (final p in result) p.label], [
+        'Muse',
+        'Mumford & Sons',
+        'Mon Laferte',
+        'cumbia',
+        'mu',
+      ]);
+      expect(result[2].isArtist, isTrue);
+      expect(result.last.isArtist, isFalse);
+      verify(() => parameters.search('mu')).called(1);
+    });
+
+    test('one character only searches the library', () async {
+      final result = await search('m');
+
+      expect([for (final p in result) p.label], ['Muse', 'Mumford & Sons']);
+      expect(waits, isEmpty);
+      verifyNever(() => parameters.search(any()));
+    });
+
+    test('only the latest query asks Last.fm (debounce)', () async {
+      final first = online.searchSuggestions('mo');
+      final second = online.searchSuggestions('mon');
+      for (final wait in waits) {
+        wait.complete();
+      }
+
+      expect([for (final p in await first) p.label], isEmpty);
+      expect(await second, contains(monLaferte));
+      verify(() => parameters.search('mon')).called(1);
+      verifyNever(() => parameters.search('mo'));
+    });
+
+    test('chosen values are not suggested again', () async {
+      online.addParameter(monLaferte);
+      online.addParameter(const DiscoverParameter.genre('mon'));
+
+      final result = await search('mon');
+
+      expect(result, isNot(contains(monLaferte)));
+      expect([for (final p in result) p.label], isNot(contains('mon')));
+    });
+
+    test('a Last.fm error still shows the library and the text', () async {
+      when(() => parameters.search(any()))
+          .thenAnswer((_) async => Result.error(Exception('offline')));
+
+      final result = await search('rock');
+
+      expect([for (final p in result) p.id], ['rock', 'alternative rock']);
+    });
+
+    test('an artist name is not offered again as a genre', () async {
+      when(() => parameters.search(any())).thenAnswer(
+        (_) async => const Result.ok([
+          DiscoverParameter.artist(id: 'lastfm:bad bunny', label: 'Bad Bunny'),
+        ]),
+      );
+
+      final result = await search('bad bunny');
+
+      expect([for (final p in result) (p.label, p.isArtist)], [
+        ('Bad Bunny', true),
+      ]);
+    });
+
+    test('at most maxSuggestions', () async {
+      when(() => parameters.search(any())).thenAnswer(
+        (_) async => Result.ok([
+          for (var i = 0; i < 20; i++) DiscoverParameter.genre('mu$i'),
+        ]),
+      );
+
+      final result = await search('mu');
+
+      expect(result, hasLength(DiscoverViewModel.maxSuggestions));
+    });
+
+    test('without the repository only the library and the text', () async {
+      final result = await vm.searchSuggestions('cumb');
+
+      expect([for (final p in result) p.label], ['cumb']);
+      verifyNever(() => parameters.search(any()));
     });
   });
 }

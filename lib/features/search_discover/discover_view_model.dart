@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/repositories/discover_parameter_repository.dart';
 import '../../data/repositories/discover_repository.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../domain/engines/playlist_name_generator.dart';
@@ -18,16 +19,29 @@ import '../../domain/models/result.dart';
 /// [PlaylistDraft] for the preview.
 ///
 /// Call [init] once to load the artists and genres used as suggestions.
+/// With [parameters], [searchSuggestions] also offers artists and genres
+/// from Last.fm that are not in the library (v0.8).
 class DiscoverViewModel extends ChangeNotifier {
   DiscoverViewModel({
     required this._discover,
     required this._library,
+    this._parameters,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Future<void> Function(Duration)? delay,
+  })  : _clock = clock ?? DateTime.now,
+        _delay = delay ?? Future<void>.delayed;
 
   final DiscoverRepository _discover;
   final LibraryRepository _library;
+  final DiscoverParameterRepository? _parameters;
   final DateTime Function() _clock;
+  final Future<void> Function(Duration) _delay;
+
+  /// Wait after the last key before asking Last.fm.
+  static const searchDebounce = Duration(milliseconds: 600);
+
+  /// Shorter queries only search the library.
+  static const minSearchLength = 2;
 
   /// Wait before the same mode can run again (FR-10.10). Own parameters
   /// count as one mode, whatever the chips.
@@ -67,6 +81,7 @@ class DiscoverViewModel extends ChangeNotifier {
       'try again.';
 
   DiscoverMode? _running;
+  int _searchId = 0;
   String? _errorMessage;
 
   StreamSubscription<List<VirtualPlaylist>>? _artistsSub;
@@ -151,6 +166,49 @@ class DiscoverViewModel extends ChangeNotifier {
       }
     }
     return [...starts, ...contains].take(maxSuggestions).toList();
+  }
+
+  /// [suggestions] from the library first, then Last.fm artists and
+  /// genres that are not in the library, and last the typed text as a
+  /// genre (any Last.fm tag works). Last.fm is asked [searchDebounce]
+  /// after the last key and only for the latest query.
+  Future<List<DiscoverParameter>> searchSuggestions(String query) async {
+    final local = suggestions(query);
+    final text = query.trim();
+    final id = ++_searchId;
+    final parameters = _parameters;
+    if (text.length < minSearchLength) return local;
+
+    var external = const <DiscoverParameter>[];
+    if (parameters != null && parameters.isAvailable) {
+      await _delay(searchDebounce);
+      if (id != _searchId) return local; // A newer query is coming.
+      switch (await parameters.search(text)) {
+        case Ok(:final value):
+          external = value;
+        case Error(:final error):
+          debugPrint('Discover suggestions failed: $error');
+      }
+      if (id != _searchId) return local;
+    }
+
+    // Same name and kind = same parameter (library ids are Spotify ids).
+    String key(DiscoverParameter p) => '${p.kind.name}:${p.label.toLowerCase()}';
+    final seen = {for (final p in [...local, ..._selected]) key(p)};
+    // The text as a genre, unless it is the name of a suggested artist
+    // (e.g. "bad bunny" is an artist, not a genre).
+    final lower = text.toLowerCase();
+    final isArtistName = [...local, ...external]
+        .any((p) => p.isArtist && p.label.toLowerCase() == lower);
+    final merged = [...local];
+    for (final p in [
+      ...external,
+      if (!isArtistName) DiscoverParameter.genre(lower),
+    ]) {
+      if (merged.length >= maxSuggestions) break;
+      if (seen.add(key(p))) merged.add(p);
+    }
+    return merged;
   }
 
   void addParameter(DiscoverParameter parameter) {
