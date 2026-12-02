@@ -246,25 +246,62 @@ class LibraryRepository {
         // The local copy now matches Spotify's new snapshot. (A change made
         // in Spotify since the last sync is picked up by the next change or
         // a manual sync.)
-        if (snapshotId != null) {
-          final old = previous?.snapshotId;
-          if (old != null && old != snapshotId) {
-            _replacedSnapshots[old] = _clock().add(staleSnapshotWindow);
-          }
-          b.insertAllOnConflictUpdate(_db.syncState, [
-            SyncStateCompanion.insert(
-              playlistId: playlistId,
-              snapshotId: snapshotId,
-              lastSyncedAt: DateTime.now(),
-            ),
-          ]);
-        }
+        _storeSnapshot(b, playlistId, previous?.snapshotId, snapshotId);
       });
       return true;
     } on Exception catch (e) {
       debugPrint('Add to main: local insert failed for $trackUri ($e)');
       return false;
     }
+  }
+
+  /// Removes [track] from the main playlist in Spotify and from the local
+  /// copy (FR-2.4): its level, its artist links and so its place in the
+  /// Genres/Artists playlists go with it (database cascade). Stores the
+  /// `snapshot_id` Spotify returns, so nothing is downloaded again.
+  Future<Result<void>> removeFromMain(Track track) async {
+    try {
+      final playlistId = await _settings.getMainPlaylistId();
+      if (playlistId == null) {
+        return Result.error(Exception('No main playlist selected'));
+      }
+      final snapshotId =
+          await _api.removePlaylistItems(playlistId, [track.uri]);
+      _pendingAdds.remove(track.uri);
+
+      final previous = await (_db.select(_db.syncState)
+            ..where((s) => s.playlistId.equals(playlistId)))
+          .getSingleOrNull();
+      await _db.batch((b) {
+        b.deleteWhere(_db.tracks, (t) => t.uri.equals(track.uri));
+        _storeSnapshot(b, playlistId, previous?.snapshotId, snapshotId);
+      });
+      return const Result.ok(null);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  /// Saves [snapshotId] (from a change the app just made) as the synced
+  /// snapshot, so the next check does not download the playlist again.
+  /// [old] is remembered for a while in case Spotify still returns it.
+  void _storeSnapshot(
+    Batch b,
+    String playlistId,
+    String? old,
+    String? snapshotId,
+  ) {
+    if (snapshotId == null) return;
+    if (old != null && old != snapshotId) {
+      _replacedSnapshots[old] = _clock().add(staleSnapshotWindow);
+    }
+    b.insertAllOnConflictUpdate(_db.syncState, [
+      SyncStateCompanion.insert(
+        playlistId: playlistId,
+        snapshotId: snapshotId,
+        lastSyncedAt: DateTime.now(),
+      ),
+    ]);
   }
 
   /// First characters of a snapshot id, enough to compare them in logs.
