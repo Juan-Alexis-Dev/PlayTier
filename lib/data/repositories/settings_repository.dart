@@ -14,6 +14,8 @@ class SettingsRepository {
   static const _paletteKey = 'palette';
   static const _onboardingDoneKey = 'onboarding_done';
   static const _lyricsEnabledKey = 'lyrics_enabled';
+  static const _playbackCoverKey = 'playback_cover';
+  static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
 
@@ -77,6 +79,25 @@ class SettingsRepository {
 
   Future<void> setLyricsEnabled(bool enabled) =>
       _set(_lyricsEnabledKey, '$enabled');
+
+  /// Imported cover of the playback playlist (base64 JPEG), or null for
+  /// the default one.
+  Future<String?> getPlaybackCover() async {
+    final value = await _get(_playbackCoverKey);
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  /// Saves an imported cover; null goes back to the default one.
+  Future<void> setPlaybackCover(String? jpegBase64) =>
+      _set(_playbackCoverKey, jpegBase64 ?? '');
+
+  /// Which cover was last uploaded, and to which playlist
+  /// (`<playlistId>:<hash>`), so it is uploaded only once.
+  Future<String?> getPlaybackCoverUploaded() =>
+      _get(_playbackCoverUploadedKey);
+
+  Future<void> setPlaybackCoverUploaded(String key) =>
+      _set(_playbackCoverUploadedKey, key);
 
   Future<String?> _get(String key) async {
     final row = await (_db.select(_db.settings)

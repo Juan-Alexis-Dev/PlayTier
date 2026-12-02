@@ -8,6 +8,7 @@ import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
 import '../services/playback/playback_service.dart';
 import 'levels_repository.dart';
+import 'playback_cover_repository.dart';
 import 'playlist_repository.dart';
 
 /// Playback of Spotify playlists through the platform [PlaybackService].
@@ -36,12 +37,17 @@ class PlaybackRepository {
     required this._levels,
     Random? random,
     this.startTimeout = const Duration(seconds: 4),
+    this._cover,
   }) : _random = random ?? Random();
 
   final PlaybackService _service;
   final PlaylistRepository _playlists;
   final LevelsRepository _levels;
   final Random _random;
+
+  /// Uploads the cover of the playback playlist after it is written
+  /// (once; in the background).
+  final PlaybackCoverRepository? _cover;
 
   /// How long to wait for the expected first track before starting the
   /// playback playlist again.
@@ -145,6 +151,7 @@ class PlaybackRepository {
       switch (written) {
         case Ok(:final value):
           contextUri = value;
+          _uploadCover(value);
         case Error(:final error):
           return Result.error(error);
       }
@@ -176,6 +183,7 @@ class PlaybackRepository {
         switch (written) {
           case Ok(:final value):
             contextUri = value;
+            _uploadCover(value);
           case Error(:final error):
             return Result.error(error);
         }
@@ -315,6 +323,13 @@ class PlaybackRepository {
       rethrow;
     }
     arm();
+  }
+
+  void _uploadCover(String contextUri) {
+    final cover = _cover;
+    if (cover != null) {
+      unawaited(cover.ensureUploaded(contextUri.split(':').last));
+    }
   }
 
   void _cancelCheck() {

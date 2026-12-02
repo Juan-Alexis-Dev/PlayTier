@@ -127,6 +127,27 @@ void main() {
     );
   });
 
+  test('uploadPlaylistCover sends the base64 JPEG as image/jpeg', () async {
+    final fake = fakeApi(status: 202, body: '');
+    await fake.api.uploadPlaylistCover('p1', 'AAAA');
+
+    final request = fake.requests.single;
+    expect(request.method, 'PUT');
+    expect(request.url.path, endsWith('/playlists/p1/images'));
+    expect(request.headers['Content-Type'], 'image/jpeg');
+    expect(request.body, 'AAAA');
+  });
+
+  test('uploadPlaylistCover errors throw SpotifyApiException', () async {
+    final fake = fakeApi(status: 403, body: '{"error":{}}');
+    expect(
+      () => fake.api.uploadPlaylistCover('p1', 'AAAA'),
+      throwsA(
+        isA<SpotifyApiException>().having((e) => e.statusCode, 'status', 403),
+      ),
+    );
+  });
+
   test('getTrack reads one track with the market of the user', () async {
     final fake = fakeApi(
       status: 200,
