@@ -158,6 +158,25 @@ class SpotifyApiService {
     return snapshotId;
   }
 
+  /// Removes every occurrence of [uris] from a playlist, in chunks of 100.
+  ///
+  /// Returns the playlist's new `snapshot_id` (from the last chunk), or
+  /// null if Spotify did not send one.
+  Future<String?> removePlaylistItems(
+    String playlistId,
+    List<String> uris,
+  ) async {
+    final uri = _itemsUri(playlistId);
+    String? snapshotId;
+    for (final chunk in _chunks(uris)) {
+      final response = await _send('DELETE', uri, body: {
+        'items': [for (final u in chunk) {'uri': u}],
+      });
+      snapshotId = _snapshotOf(response) ?? snapshotId;
+    }
+    return snapshotId;
+  }
+
   static String? _snapshotOf(http.Response response) {
     try {
       final json = jsonDecode(response.body);
@@ -269,6 +288,8 @@ class SpotifyApiService {
   Future<http.Response> _send(String method, Uri uri, {Object? body}) async {
     final response = switch (method) {
       'POST' => await _client.post(uri, headers: _jsonHeaders(body),
+          body: body == null ? null : jsonEncode(body)),
+      'DELETE' => await _client.delete(uri, headers: _jsonHeaders(body),
           body: body == null ? null : jsonEncode(body)),
       _ => await _client.put(uri, headers: _jsonHeaders(body),
           body: body == null ? null : jsonEncode(body)),

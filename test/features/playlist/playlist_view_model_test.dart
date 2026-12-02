@@ -45,6 +45,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(<String>[]);
     registerFallbackValue(<Track>[]);
+    registerFallbackValue(track('fallback', 'a'));
     registerFallbackValue(LikeLevel.defaultLevel);
   });
 
@@ -305,6 +306,65 @@ void main() {
     });
   });
 
+  group('remove from playlist', () {
+    setUp(() {
+      when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
+        (_) async => Result.ok((
+          name: 'Road trip',
+          coverUrl: null,
+          tracks: [track('1', 'a'), track('2', 'b'), track('3', 'a')],
+          artistNames: const {'a': 'Muse', 'b': 'Blur'},
+        )),
+      );
+    });
+
+    test('permanent: removes it in Spotify and from the list', () async {
+      when(() => playlists.removeTrack(any(), any()))
+          .thenAnswer((_) async => const Result.ok(null));
+      final vm = permanent();
+      await vm.init();
+      final second = vm.tracks[1];
+
+      expect(vm.canRemove, isTrue);
+      expect(await vm.removeTrack(second), isNull);
+
+      verify(() => playlists.removeTrack('perm1', second.uri)).called(1);
+      verifyNever(() => library.removeFromMain(any()));
+      expect([for (final t in vm.tracks) t.id], ['1', '3']);
+      verify(() => playlists.getPlaylistContent('perm1')).called(1);
+    });
+
+    test('permanent: an error keeps the list and returns a message',
+        () async {
+      when(() => playlists.removeTrack(any(), any()))
+          .thenAnswer((_) async => Result.error(Exception('offline')));
+      final vm = permanent();
+      await vm.init();
+
+      expect(await vm.removeTrack(vm.tracks[0]), 'Could not remove the track.');
+      expect(vm.tracks, hasLength(3));
+    });
+
+    test('main: removes it from the main playlist (FR-2.4)', () async {
+      when(() => library.removeFromMain(any()))
+          .thenAnswer((_) async => const Result.ok(null));
+      final vm = PlaylistViewModel(
+        library: library,
+        levels: levels,
+        playback: playback,
+        playlists: playlists,
+        settings: settings,
+      );
+      final song = track('1', 'a');
+
+      expect(vm.canRemove, isTrue);
+      expect(await vm.removeTrack(song), isNull);
+
+      verify(() => library.removeFromMain(song)).called(1);
+      verifyNever(() => playlists.removeTrack(any(), any()));
+    });
+  });
+
   group('Liked page', () {
     final tracks = [
       track('l1', 'a'),
@@ -435,6 +495,14 @@ void main() {
       final vm = await liked();
 
       expect(await vm.addToQueue(tracks[0]), contains('No active Spotify'));
+    });
+
+    test('tracks cannot be removed from Liked', () async {
+      final vm = await liked();
+
+      expect(vm.canRemove, isFalse);
+      expect(await vm.removeTrack(tracks[2]), isNull);
+      verifyNever(() => library.removeFromMain(any()));
     });
 
     test('setLevel ignores tracks not in the main playlist', () async {

@@ -97,6 +97,36 @@ void main() {
     expect(await fake.api.addPlaylistItems('p1', []), isNull);
   });
 
+  test('removePlaylistItems sends DELETE with the items, in chunks',
+      () async {
+    final fake = fakeApi(status: 200);
+    await fake.api.removePlaylistItems('p1', uris(150));
+
+    expect([for (final r in fake.requests) r.method], ['DELETE', 'DELETE']);
+    expect(fake.requests.first.url.path, endsWith('/playlists/p1/items'));
+    final items = (jsonDecode(fake.requests.first.body)['items'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(items, hasLength(100));
+    expect(items.first, {'uri': 'spotify:track:t0'});
+    expect(
+      (jsonDecode(fake.requests.last.body)['items'] as List),
+      hasLength(50),
+    );
+  });
+
+  test('removePlaylistItems returns the new snapshot_id', () async {
+    final fake = fakeApi(status: 200, body: '{"snapshot_id":"s9"}');
+    expect(await fake.api.removePlaylistItems('p1', uris(1)), 's9');
+  });
+
+  test('removePlaylistItems errors throw SpotifyApiException', () async {
+    final fake = fakeApi(status: 403, body: '{"error":{}}');
+    expect(
+      () => fake.api.removePlaylistItems('p1', uris(1)),
+      throwsA(isA<SpotifyApiException>()),
+    );
+  });
+
   test('getTrack reads one track with the market of the user', () async {
     final fake = fakeApi(
       status: 200,

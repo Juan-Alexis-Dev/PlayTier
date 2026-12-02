@@ -173,6 +173,34 @@ class PlaylistViewModel extends ChangeNotifier {
     };
   }
 
+  /// Tracks can be removed from the main playlist and from playlists read
+  /// from Spotify (permanent or the user's own); not from Liked, Genres or
+  /// Artists, which only show the main playlist.
+  bool get canRemove => isMain || playlistId != null;
+
+  /// Removes [track] from this playlist in Spotify. Returns an error
+  /// message, or null.
+  ///
+  /// Main: its level and its place in Genres/Artists go too (FR-2.4); the
+  /// list updates through the database. Other playlists: the track leaves
+  /// the list shown, without reading the playlist again.
+  Future<String?> removeTrack(Track track) async {
+    if (!canRemove) return null;
+    final id = playlistId;
+    final result = id == null
+        ? await _library.removeFromMain(track)
+        : await _playlists.removeTrack(id, track.uri);
+    if (result is Error) return 'Could not remove the track.';
+    if (id != null) {
+      _allTracks = [
+        for (final t in _allTracks)
+          if (t.uri != track.uri) t,
+      ];
+      _refresh();
+    }
+    return null;
+  }
+
   /// Adds [track] to Spotify's queue. Returns an error message, or null.
   Future<String?> addToQueue(Track track) async {
     final result = await _playback.addToQueue(track);

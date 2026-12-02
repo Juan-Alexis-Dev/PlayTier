@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/models/like_level.dart';
-import '../../../../domain/models/track.dart';
-import '../../../../shared/widgets/cover_image.dart';
-import '../../../../shared/widgets/level_stars.dart';
+import '../../../domain/models/like_level.dart';
+import '../../../domain/models/track.dart';
+import '../../../shared/widgets/cover_image.dart';
+import '../../../shared/widgets/level_stars.dart';
 
 /// What the user chose in [TrackOptionsSheet].
 sealed class TrackOption {
@@ -21,8 +21,13 @@ final class AddToQueueOption extends TrackOption {
   const AddToQueueOption();
 }
 
-/// Options of a track in a list, without playing it: like level and
-/// "Add to queue".
+/// "Remove from playlist".
+final class RemoveOption extends TrackOption {
+  const RemoveOption();
+}
+
+/// Options of a track in a list, without playing it: like level, "Add to
+/// queue" and, when [canRemove], "Remove from playlist".
 ///
 /// Tapping a star or an option closes the sheet with the choice. A null
 /// [level] means the track is not in the main playlist: the stars are
@@ -33,11 +38,13 @@ class TrackOptionsSheet extends StatelessWidget {
     required this.track,
     required this.artists,
     required this.level,
+    this.canRemove = false,
   });
 
   final Track track;
   final String artists;
   final int? level;
+  final bool canRemove;
 
   /// Returns the choice, or null if dismissed.
   static Future<TrackOption?> show(
@@ -45,12 +52,17 @@ class TrackOptionsSheet extends StatelessWidget {
     required Track track,
     required String artists,
     required int? level,
+    bool canRemove = false,
   }) {
     return showModalBottomSheet<TrackOption>(
       context: context,
       showDragHandle: true,
-      builder: (_) =>
-          TrackOptionsSheet(track: track, artists: artists, level: level),
+      builder: (_) => TrackOptionsSheet(
+        track: track,
+        artists: artists,
+        level: level,
+        canRemove: canRemove,
+      ),
     );
   }
 
@@ -113,6 +125,13 @@ class TrackOptionsSheet extends StatelessWidget {
               onTap: () =>
                   Navigator.of(context).pop(const AddToQueueOption()),
             ),
+            if (canRemove)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.remove_circle_outline),
+                title: const Text('Remove from playlist'),
+                onTap: () => Navigator.of(context).pop(const RemoveOption()),
+              ),
           ],
         ),
       ),

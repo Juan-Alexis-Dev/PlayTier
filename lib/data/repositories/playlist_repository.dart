@@ -93,6 +93,11 @@ class PlaylistRepository {
   Future<Result<void>> addTracks(String playlistId, List<String> uris) =>
       _guard(() => _api.addPlaylistItems(playlistId, uris));
 
+  /// Removes [uri] from a playlist in Spotify (every occurrence). Does not
+  /// touch the main playlist; the caller updates what it shows.
+  Future<Result<void>> removeTrack(String playlistId, String uri) =>
+      _guard(() => _api.removePlaylistItems(playlistId, [uri]));
+
   /// Used for permanent playlists, which are not cached like the main one.
   Future<Result<PlaylistContent>> getPlaylistContent(String playlistId) {
     return _guard(() async {
