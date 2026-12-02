@@ -7,6 +7,7 @@ import 'package:playtier/data/repositories/genre_repository.dart';
 import 'package:playtier/data/repositories/levels_backup_repository.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/library_repository.dart';
+import 'package:playtier/data/repositories/playback_cover_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
 import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
@@ -33,6 +34,8 @@ class MockAuth extends Mock implements AuthRepository {}
 class MockPlaylists extends Mock implements PlaylistRepository {}
 
 class MockGenres extends Mock implements GenreRepository {}
+
+class MockCover extends Mock implements PlaybackCoverRepository {}
 
 void main() {
   // Tests the shell only: no login redirect, and only the PlayerViewModel
@@ -69,6 +72,10 @@ void main() {
     when(settingsRepository.getHomePlaylistsOption)
         .thenAnswer((_) async => HomePlaylistsOption.appOnly);
     when(library.getLastSyncedAt).thenAnswer((_) async => null);
+    // Settings → Playback cover: no preview (the asset is not loaded here).
+    final cover = MockCover();
+    when(cover.hasCustomCover).thenAnswer((_) async => false);
+    when(cover.currentCoverBytes).thenThrow(Exception('no asset in tests'));
     final settings = SettingsViewModel(MockSettings(), themes: MockThemes());
     addTearDown(settings.dispose);
 
@@ -81,6 +88,7 @@ void main() {
           Provider<SettingsRepository>.value(value: settingsRepository),
           Provider<PlaylistRepository>.value(value: MockPlaylists()),
           Provider<GenreRepository>.value(value: MockGenres()),
+          Provider<PlaybackCoverRepository>.value(value: cover),
           ChangeNotifierProvider.value(value: player),
           ChangeNotifierProvider.value(value: settings),
         ],

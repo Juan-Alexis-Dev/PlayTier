@@ -29,6 +29,21 @@ class FilePickerDialogs implements FileDialogs {
   }
 
   @override
+  Future<ChosenFile?> pickImage({required String title}) async {
+    final file = await FilePicker.pickFile(
+      dialogTitle: title,
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png'],
+    );
+    if (file == null) return null;
+    return (
+      name: file.name,
+      length: file.lengthSync(),
+      readBytes: file.readAsBytes,
+    );
+  }
+
+  @override
   Future<String?> saveJson({
     required String title,
     required String fileName,

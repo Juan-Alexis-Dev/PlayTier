@@ -22,6 +22,9 @@ class FakeDialogs implements FileDialogs {
   Future<ChosenFile?> pickJson({required String title}) async => picked;
 
   @override
+  Future<ChosenFile?> pickImage({required String title}) async => picked;
+
+  @override
   Future<String?> saveJson({
     required String title,
     required String fileName,
@@ -106,6 +109,41 @@ void main() {
         readBytes: () async => throw const FileSystemException('gone'),
       );
       await expectLater(service.pickJson(), fileError(FileErrorKind.io));
+    });
+  });
+
+  group('pickImage', () {
+    test('cancelled dialog returns null', () async {
+      expect(await service.pickImage(), isNull);
+    });
+
+    test('returns the name and the bytes as they are', () async {
+      dialogs.picked = chosen([0xFF, 0xD8, 0xFF], name: 'cover.jpg');
+      final file = await service.pickImage();
+      expect(file?.name, 'cover.jpg');
+      expect(file?.bytes, [0xFF, 0xD8, 0xFF]);
+    });
+
+    test('a known size above maxImageBytes is refused without reading',
+        () async {
+      dialogs.picked = (
+        name: 'big.png',
+        length: FileService.maxImageBytes + 1,
+        readBytes: () async => fail('should not read'),
+      );
+      await expectLater(
+        service.pickImage(),
+        fileError(FileErrorKind.tooLarge),
+      );
+    });
+
+    test('a read error becomes an io error', () async {
+      dialogs.picked = (
+        name: 'cover.png',
+        length: null,
+        readBytes: () async => throw const FileSystemException('denied'),
+      );
+      await expectLater(service.pickImage(), fileError(FileErrorKind.io));
     });
   });
 

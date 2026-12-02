@@ -6,10 +6,11 @@ import 'widgets/about_section.dart';
 import 'widgets/levels_backup_section.dart';
 import 'widgets/library_section.dart';
 import 'widgets/palette_picker.dart';
+import 'widgets/playback_cover_section.dart';
 
 /// Settings tab (screen 5): library and account (FR-1.5), like levels
-/// file (FR-3.5), palettes (FR-15), lyrics (FR-13), about and
-/// attributions.
+/// file (FR-3.5), playback playlist cover, palettes (FR-15), lyrics
+/// (FR-13), about and attributions.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -28,6 +29,9 @@ class SettingsScreen extends StatelessWidget {
               const Divider(),
               _header('Like levels'),
               const LevelsBackupSection(),
+              const Divider(),
+              _header('Playback cover'),
+              const PlaybackCoverSection(),
               const Divider(),
               _header('Palette'),
               PalettePicker(vm: vm),

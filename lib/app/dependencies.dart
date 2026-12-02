@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart'
     show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import '../data/repositories/levels_backup_repository.dart';
 import '../data/repositories/levels_repository.dart';
 import '../data/repositories/lyrics_repository.dart';
 import '../data/repositories/library_repository.dart';
+import '../data/repositories/playback_cover_repository.dart';
 import '../data/repositories/playback_repository.dart';
 import '../data/repositories/playlist_repository.dart';
 import '../data/repositories/search_repository.dart';
@@ -38,6 +40,10 @@ import '../data/services/spotify/spotify_request_counter.dart';
 import '../features/player/player_view_model.dart';
 import '../features/settings/settings_view_model.dart';
 import 'config.dart';
+
+/// Default cover of the playback playlist (JPEG or PNG; replace the file
+/// to change it).
+const defaultPlaybackCoverAsset = 'assets/images/playback_cover.png';
 
 /// Creates services and repositories, loads saved state and returns the
 /// providers for the root `MultiProvider`.
@@ -135,10 +141,19 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final aboutRepository = AboutRepository(db: database, lastFm: lastFmService);
   final lyricsRepository =
       LyricsRepository(db: database, lrcLib: lrcLibService);
+  final playbackCoverRepository = PlaybackCoverRepository(
+    api: apiService,
+    settings: settingsRepository,
+    files: fileService,
+    playlists: playlistRepository,
+    loadDefault: () async =>
+        (await rootBundle.load(defaultPlaybackCoverAsset)).buffer.asUint8List(),
+  );
   final playbackRepository = PlaybackRepository(
     playbackService,
     playlists: playlistRepository,
     levels: levelsRepository,
+    cover: playbackCoverRepository,
   );
 
   // App-wide ViewModels
@@ -170,6 +185,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: levelsRepository),
     Provider.value(value: levelsBackupRepository),
     Provider.value(value: playbackRepository),
+    Provider.value(value: playbackCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
     ChangeNotifierProvider.value(value: settingsViewModel),
