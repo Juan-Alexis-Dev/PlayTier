@@ -11,6 +11,7 @@ import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/about_repository.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/discover_parameter_repository.dart';
 import '../data/repositories/discover_repository.dart';
 import '../data/repositories/genre_repository.dart';
 import '../data/repositories/levels_backup_repository.dart';
@@ -138,6 +139,8 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     db: database,
     lastFm: lastFmService,
   );
+  final discoverParameterRepository =
+      DiscoverParameterRepository(lastFm: lastFmService);
   final aboutRepository = AboutRepository(db: database, lastFm: lastFmService);
   final lyricsRepository =
       LyricsRepository(db: database, lrcLib: lrcLibService);
@@ -182,6 +185,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: genreRepository),
     Provider.value(value: searchRepository),
     Provider.value(value: discoverRepository),
+    Provider.value(value: discoverParameterRepository),
     Provider.value(value: levelsRepository),
     Provider.value(value: levelsBackupRepository),
     Provider.value(value: playbackRepository),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/discover_parameter_repository.dart';
 import '../data/repositories/library_repository.dart';
 import '../domain/models/playlist_draft.dart';
 import '../features/home/home_view_model.dart';
@@ -219,6 +220,7 @@ GoRouter createRouter({
                     create: (context) => DiscoverViewModel(
                       discover: context.read(),
                       library: context.read(),
+                      parameters: context.read<DiscoverParameterRepository>(),
                     )..init(),
                   ),
                 ],
