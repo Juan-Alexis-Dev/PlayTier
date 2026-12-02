@@ -16,6 +16,9 @@ abstract interface class FileDialogs {
   /// Asks for one JSON file. Null when the user cancels.
   Future<ChosenFile?> pickJson({required String title});
 
+  /// Asks for one JPEG or PNG image. Null when the user cancels.
+  Future<ChosenFile?> pickImage({required String title});
+
   /// Asks where to save [bytes] as [fileName] and writes them. Returns
   /// where it was saved (a path, or a URI on Android), or null when the
   /// user cancels.

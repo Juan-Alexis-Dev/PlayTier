@@ -38,6 +38,9 @@ class SpotifyAuthService {
     'user-read-playback-state',
     'user-modify-playback-state',
     'user-read-currently-playing',
+    // Cover of the playback playlist (v0.8). Sessions from before need a
+    // new login to grant it.
+    'ugc-image-upload',
   ];
 
   /// Opens the browser, waits for the redirect and exchanges the code.
