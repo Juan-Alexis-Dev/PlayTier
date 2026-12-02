@@ -41,7 +41,9 @@ class DiscoverSection extends StatelessWidget {
     if (!vm.isAvailable) {
       return const EmptyState(
         icon: Icons.explore_off,
-        message: 'Discover needs a Last.fm API key in config.json.',
+        message: 'Discover needs a free ListenBrainz token: create an '
+            'account at listenbrainz.org, copy the token from Settings and '
+            'add it to config.json as LISTENBRAINZ_TOKEN.',
       );
     }
 

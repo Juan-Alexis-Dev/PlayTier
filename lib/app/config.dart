@@ -16,6 +16,7 @@ class AppConfig {
     required this.spotifyRedirectUriAndroid,
     required this.spotifyRedirectUriAppRemote,
     required this.lastFmApiKey,
+    this.listenBrainzToken = '',
   });
 
   /// Reads every value from the `--dart-define` environment.
@@ -29,7 +30,9 @@ class AppConfig {
             const String.fromEnvironment('SPOTIFY_REDIRECT_URI_ANDROID'),
         spotifyRedirectUriAppRemote =
             const String.fromEnvironment('SPOTIFY_REDIRECT_URI_APP_REMOTE'),
-        lastFmApiKey = const String.fromEnvironment('LASTFM_API_KEY');
+        lastFmApiKey = const String.fromEnvironment('LASTFM_API_KEY'),
+        listenBrainzToken =
+            const String.fromEnvironment('LISTENBRAINZ_TOKEN');
 
   /// Client ID of the Spotify developer app.
   final String spotifyClientId;
@@ -45,6 +48,14 @@ class AppConfig {
 
   /// Last.fm API key (needed from v0.4 for genres and Discover).
   final String lastFmApiKey;
+
+  /// ListenBrainz user token (free account, listenbrainz.org/settings).
+  /// Needed for Discover since v0.8: ListenBrainz asks for a token on the
+  /// endpoints Discover uses.
+  final String listenBrainzToken;
+
+  /// True when the ListenBrainz token is set.
+  bool get hasListenBrainzToken => listenBrainzToken.isNotEmpty;
 
   /// Login redirect URI for the current platform.
   String get spotifyRedirectUri =>
