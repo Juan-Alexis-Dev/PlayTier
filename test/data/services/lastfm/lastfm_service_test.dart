@@ -301,6 +301,36 @@ void main() {
       expect(await fake.api.getChartTopTags(limit: 2), ['pop', 'rock']);
     });
 
+    test('searchArtists sends artist.search and returns names', () async {
+      final fake = fakeApi({
+        'results': {
+          'artistmatches': {
+            'artist': [
+              {'name': 'Mon Laferte', 'listeners': '900000'},
+              {'name': 'Mon Laferte & Friends', 'listeners': '10'},
+            ],
+          },
+        },
+      });
+
+      final names = await fake.api.searchArtists('mon lafer', limit: 5);
+
+      expect(names, ['Mon Laferte', 'Mon Laferte & Friends']);
+      final query = fake.requests.single.url.queryParameters;
+      expect(query['method'], 'artist.search');
+      expect(query['artist'], 'mon lafer');
+      expect(query['limit'], '5');
+    });
+
+    test('searchArtists without matches returns an empty list', () async {
+      final fake = fakeApi({
+        'results': {
+          'artistmatches': {'artist': <Object>[]},
+        },
+      });
+      expect(await fake.api.searchArtists('zzzz'), isEmpty);
+    });
+
     test('chart errors throw LastFmApiException', () async {
       final fake = fakeApi({'error': 29, 'message': 'Rate limit'}, status: 429);
       expect(

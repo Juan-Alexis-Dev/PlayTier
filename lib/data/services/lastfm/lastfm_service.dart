@@ -168,6 +168,19 @@ class LastFmService {
     return _names(_items(json, 'tags', 'tag'));
   }
 
+  /// Artist names that match [query] (`artist.search`), best match first
+  /// (own Discover parameters outside the library, v0.8).
+  Future<List<String>> searchArtists(String query, {int limit = 8}) async {
+    final json = await _call({
+      'method': 'artist.search',
+      'artist': query,
+      'limit': '$limit',
+    });
+    final results = json?['results'];
+    if (results is! Map<String, dynamic>) return const [];
+    return _names(_items(results, 'artistmatches', 'artist'));
+  }
+
   // ---------------------------------------------------------------- info
 
   /// Wiki summary, top tags and page of a track (`track.getInfo`, FR-14.1).
