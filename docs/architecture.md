@@ -1,6 +1,6 @@
 # Music Program — Architecture
 
-> Companion to [`requirements.md`](requirements.md). Last updated: 2026-11-13
+> Companion to [`requirements.md`](requirements.md). Last updated: 2026-12-02
 
 ## 1. Decision
 
@@ -35,7 +35,7 @@
 │                  combine sources, cache, map errors to Result        │
 │        │                                                             │
 │  Services      — thin wrappers: one per external system              │
-│                  (Spotify, Last.fm, MusicBrainz, LRCLIB, DB, storage)│
+│     (Spotify, MusicBrainz, ListenBrainz, Wikipedia, LRCLIB, DB, …)   │
 └──────────────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────── DOMAIN (domain/) — pure Dart ────────────────┐
@@ -50,7 +50,7 @@
 |---|---|---|
 | **View** | Builds widgets from ViewModel state; forwards user actions. | Business logic, HTTP, database access. |
 | **ViewModel** | Holds screen state (loading, data, error); calls repositories and engines; exposes simple methods (`applyFilters()`, `shuffle()`). | Import services, parse JSON, build widgets. |
-| **Repository** | Decides where data comes from (cache vs API), keeps cache in sync, merges sources (Spotify + Last.fm), retries, returns `Result<T>`. | Hold UI state, import Flutter widgets. |
+| **Repository** | Decides where data comes from (cache vs API), keeps cache in sync, merges sources (Spotify + music data), retries, returns `Result<T>`. | Hold UI state, import Flutter widgets. |
 | **Service** | Talks to one external system; converts JSON ↔ DTOs. | Business rules, combining sources. |
 | **Domain** | Models and pure algorithms. | Any I/O, any Flutter import. |
 
@@ -68,7 +68,7 @@
 3. `HomeViewModel` calls `LibraryRepository.syncIfChanged()`.
 4. `LibraryRepository` → `SpotifyApiService.getPlaylist(mainId)` → compares `snapshot_id` with `sync_state`.
 5. If changed → fetches items page by page → writes `tracks`, `artists`, `track_artists`; deletes removed tracks and their levels (FR-2.4); new tracks get level 1.
-6. `GenreRepository.enrichMissing()` → Spotify artist genres → else Last.fm tags → else MusicBrainz → writes `artist_genres`.
+6. `GenreRepository.enrichMissing()` → Spotify artist genres → else MusicBrainz genres → writes `artist_genres`.
 7. DB streams emit → Home, Browse and Playlist ViewModels refresh.
 
 ### 4.2 Filter, sort and weighted shuffle
@@ -85,9 +85,22 @@
 
 ### 4.4 Discover
 1. `DiscoverViewModel.run(mode, params)` → `DiscoverRepository`.
-2. Repository calls Last.fm (top tracks / similar / tags), matches each result with `SpotifyApiService.search()`, removes tracks already in the main playlist.
+2. Repository calls `MusicDataSource` (`OpenMusicService`: MusicBrainz ids → ListenBrainz top tracks / tag tracks / similar artists / charts), matches each result with `SpotifyApiService.search()` (≤ 40 searches, disk cache), removes tracks already in the main playlist.
 3. Returns a `PlaylistDraft` → router opens `PreviewScreen`.
-4. `PreviewViewModel`: rename, remove tracks → **Temporary** (`PlaybackRepository.playList`) or **Permanent** (`PlaylistRepository.createPermanent`).
+4. `PreviewViewModel`: rename, remove tracks → **Temporary** (`PlaybackRepository.playTracks`) or **Permanent** (`PlaylistRepository.createPermanent`).
+5. Own parameters: `DiscoverViewModel.searchSuggestions()` → library first, then `DiscoverParameterRepository.search()` (MusicBrainz artist search + genre list) after a 600 ms debounce.
+
+### 4.4b Music data (v0.8)
+```
+DiscoverRepository / DiscoverParameterRepository / AboutRepository
+        └──► MusicDataSource (interface)
+                 ├── OpenMusicService   (default: MusicBrainz + ListenBrainz + Wikipedia, free)
+                 └── LastFmService      (kept; needs a Last.fm Pro key since 2026-12-01)
+```
+`OpenMusicService` caches artist ids (name → MusicBrainz id) for the session; MusicBrainz is queued at 1 request/s. ListenBrainz needs `LISTENBRAINZ_TOKEN`; without it `app/dependencies.dart` passes no source to `DiscoverRepository` and Discover shows how to add the token.
+
+### 4.4c Starting playback (v0.8)
+`PlaybackRepository.playList / playTracks / playShuffled` run one at a time (the newest request wins). After writing the playback playlist, `_startChecked` watches the player state for the expected first track and starts the playlist again (≤ 2 times) if Spotify still plays the old content. After each write, `PlaybackCoverRepository.ensureUploaded()` uploads the cover once.
 
 ### 4.5 Lyrics
 1. `LyricsViewModel` gets current track from `PlayerViewModel`.
@@ -102,6 +115,13 @@ PlaybackRepository ──► PlaybackService (abstract)
                                                            seconds + local timer interpolation)
 ```
 `app/dependencies.dart` picks the implementation with `Platform.isAndroid`.
+
+### 4.7 Authentication and tokens
+1. `AuthRepository.login()` → `SpotifyAuthService.login()`: PKCE (`crypto`), opens the browser (`url_launcher`), receives the redirect on a loopback `HttpServer` (desktop) or through `app_links` (Android), exchanges the code.
+2. Tokens (`SpotifyTokens` DTO) are stored as JSON in `SecureStorageService`.
+3. `SpotifyHttpClient` (an `http.BaseClient`) gets tokens through callbacks to `AuthRepository.getAccessToken()` / `refreshAccessToken()`: adds the bearer header, refreshes once on `401`, waits `Retry-After` / exponential backoff on `429`.
+4. Parallel refreshes share one future; an `invalid_grant` refresh error logs the user out.
+5. Scopes include `ugc-image-upload` since v0.8 (playback cover); older sessions need one new login.
 
 ## 5. Provider setup
 
@@ -145,7 +165,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `app.dart` | Root widget: `MaterialApp.router` with the active theme from `SettingsViewModel`. |
 | `router.dart` | `go_router` config: shell route with the 5 tabs (Home, Search & Discover, Genres, Artists, Settings) + routes for playlist, preview, now playing, lyrics, onboarding. Redirects to onboarding if not logged in. |
 | `dependencies.dart` | Creates services and repositories, chooses the `PlaybackService` per platform, returns the provider list. |
-| `config.dart` | `AppConfig`: Spotify Client ID, redirect URI, Last.fm API key, read from `--dart-define-from-file`. |
+| `config.dart` | `AppConfig`: Spotify Client ID, redirect URIs, ListenBrainz token (`LISTENBRAINZ_TOKEN`), read from `--dart-define-from-file`. |
 | `app_info.dart` | App name, version and links (Settings → About). |
 | `theme/app_theme.dart` | Builds dark `ThemeData` from a `Palette` (`ColorScheme.fromSeed` + overrides). |
 | `theme/preset_palettes.dart` | The 5 built-in palettes (green, purple, blue, amber, coral). |
@@ -165,7 +185,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |
 | `playback_state.dart` | Current track, position, playing/paused, device, context. |
-| `track_about.dart` | What the About sheet shows: Last.fm descriptions, genres, release date, Last.fm link. |
+| `track_about.dart` | What the About sheet shows: descriptions (Wikipedia biography), genres, release date, link (field still named `lastFmUrl`). |
 | `lyrics.dart` | `Lyrics` with a list of `LyricLine` (time, text) or plain text. |
 | `palette.dart` | Name, seed, overrides. |
 | `levels_backup.dart` | Levels file content: levels by track id, permanent playlists, export date. |
@@ -180,6 +200,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `sort_engine.dart` | Sorts by `SortOption`. |
 | `facet_counter.dart` | Counts genres/artists/albums in a list, ordered by frequency (filter lists, Genres/Artists pages). |
 | `weighted_shuffle.dart` | Builds a round: N copies per level, ≥1 track between copies, maximized spacing, drops impossible copies. Accepts a seeded `Random` for tests. |
+| `cover_encoder.dart` | JPEG/PNG → square JPEG (≤ 640 px) in base64, ≤ 256 KB for Spotify's playlist cover. |
 | `playlist_name_generator.dart` | Provisional names from filters ("Rock + Pop · Artist X"). |
 | `lrc_parser.dart` | Parses LRC text into `LyricLine`s. |
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
@@ -197,14 +218,18 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `playback/playback_service.dart` | Abstract interface: play context/URIs, pause, next, previous, seek, repeat, state stream. |
 | `playback/app_remote_playback_service.dart` | Android implementation (`spotify_sdk`). |
 | `playback/connect_playback_service.dart` | Desktop implementation (Web API + polling + interpolation). |
-| `lastfm/lastfm_service.dart` | Tags, top tracks, similar artists/tracks/tags, charts, track/artist info. |
-| `musicbrainz/musicbrainz_service.dart` | Artist genre lookup (fallback). |
+| `music_data/music_data_source.dart` | `MusicDataSource` interface (12 methods: tags, top/tag/similar tracks, similar artists, charts, artist search, track/artist info). |
+| `music_data/open_music_service.dart` | Free implementation: MusicBrainz + ListenBrainz + Wikipedia; artist id cache; common genres list. |
+| `lastfm/lastfm_service.dart` | Last.fm implementation of `MusicDataSource` (not used: Pro key needed since 2026-12-01). |
+| `musicbrainz/musicbrainz_service.dart` | Artist lookup and search, genres, Wikidata link, recording search, genre list; 1 request/s queue. |
+| `listenbrainz/listenbrainz_service.dart` | Top recordings of an artist, tag recordings, LB Radio (similar artists), recording names, sitewide charts; `Authorization: Token`. |
+| `wikipedia/wikipedia_service.dart` | Artist summary through Wikidata or by title (English, then Spanish). |
 | `lrclib/lrclib_service.dart` | Lyrics lookup by track, artist, album, duration. |
 | `lrclib/lrclib_api_exception.dart` | LRCLIB error response (any status except 404). |
 | `local/app_database.dart` | drift database definition and migrations. |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
-| `local/file_service.dart` | Pick/save JSON files (palettes, levels file): 1 MB limit, UTF-8 without BOM. |
+| `local/file_service.dart` | Pick/save JSON files (palettes, levels file): 1 MB limit, UTF-8 without BOM; pick JPEG/PNG images (playback cover, 20 MB limit). |
 | `local/file_dialogs.dart` | Interface of the open/save dialogs (faked in tests). |
 | `local/file_picker_dialogs.dart` | `FileDialogs` with `file_picker` (Linux needs `zenity` or `kdialog`). |
 | `local/file_service_exception.dart` | `FileServiceException` (`tooLarge`, `notText`, `io`). |
@@ -215,17 +240,19 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 |---|---|
 | `auth_repository.dart` | Session state, login/logout. |
 | `settings_repository.dart` | Main playlist id, Home option, lyrics on/off, selected palette. |
-| `library_repository.dart` | Sync main playlist (snapshot), cached tracks/artists streams, add to main. |
-| `genre_repository.dart` | Genre enrichment chain (Spotify → Last.fm → MusicBrainz). |
+| `library_repository.dart` | Sync main playlist (snapshot), cached tracks/artists streams, add to main, remove from main (keeps the new snapshot). |
+| `genre_repository.dart` | Genre enrichment chain (Spotify → MusicBrainz). |
 | `levels_repository.dart` | Get/set levels, stream of levels, delete on removal; levels file support: liked levels, count in main, replace all levels (transaction). |
 | `levels_backup_repository.dart` | Levels file (FR-3.5): export to a file; import in two steps (preview summary → apply). |
 | `levels_file_exception.dart` | Refused levels file, with every error for the UI. |
-| `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist; permanent playlists for the levels file (list, check in Spotify, add). |
-| `playback_repository.dart` | Wraps `PlaybackService`; play list / play shuffled; round regeneration; position stream. |
+| `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist, remove a track from a playlist; permanent playlists for the levels file (list, check in Spotify, add). |
+| `playback_repository.dart` | Wraps `PlaybackService`; play list / play tracks / play shuffled, one at a time with start check; round regeneration; add to queue (shuffle keeps going); position stream. |
+| `playback_cover_repository.dart` | Cover of the playback playlist: default asset or imported image (`CoverEncoder`), uploaded once per playlist/cover. |
+| `discover_parameter_repository.dart` | Own-parameter suggestions outside the library: artist search (cache 20 queries × 10 min) + genre list. |
 | `search_repository.dart` | Spotify search + "already in main" flag. |
-| `discover_repository.dart` | The 5 discover modes; Last.fm → Spotify matching; exclusions. |
+| `discover_repository.dart` | The 5 discover modes; music data → Spotify matching; exclusions; rate limits of Spotify, ListenBrainz and MusicBrainz. |
 | `lyrics_repository.dart` | `lyrics_cache` → LRCLIB (`/api/get`, `/api/search` fallback) → `LrcParser`; misses cached 7 days. |
-| `about_repository.dart` | About sheet data: Last.fm track/artist info + library genres and release date; session cache. |
+| `about_repository.dart` | About sheet data: track/artist info from `MusicDataSource` + library genres and release date; session cache. |
 | `theme_repository.dart` | Imported palettes (`palettes` table); import (validate, refuse built-in names) and export of palette files through `FileService`. |
 | `palette_import_exception.dart` | Refused palette file, with every error for the UI. |
 
@@ -242,7 +269,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `search_discover/` | `search_discover_screen.dart`, `search_view_model.dart`, `discover_view_model.dart`, `widgets/discover_card.dart`, `widgets/parameter_chips_input.dart` | |
 | `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart` | `PlayerViewModel` is app-wide. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
-| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Palette, Lyrics, About. Library and Like levels have their own ViewModels. |
+| `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `playback_cover_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/playback_cover_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Playback cover, Palette, Lyrics, About. Library, Like levels and Playback cover have their own ViewModels. |
 
 ### `lib/shared/widgets/`
 Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
@@ -265,11 +292,14 @@ Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify
 | State / DI | `provider` |
 | Navigation | `go_router` |
 | Local DB | `drift` (+ SQLite libraries for each platform) |
-| HTTP | `dio` |
-| OAuth | `flutter_web_auth_2` (+ PKCE helper) |
+| HTTP | `http` (wrapped by `SpotifyHttpClient`) |
+| OAuth | `url_launcher` + `app_links` + loopback `HttpServer` + `crypto` (PKCE) |
 | Token storage | `flutter_secure_storage` |
 | Android playback | `spotify_sdk` |
 | Files | `file_picker` |
+| Images (playback cover) | `image` (crop, resize, JPEG) |
+
+**Decision (2026-11-20):** `http` + `app_links` replaced the earlier proposal of `dio` + `flutter_web_auth_2`, because the v0.0a spike proved them on Android, Linux and Windows.
 | Tests | `flutter_test`, `mocktail` |
 | Lints | `flutter_lints` |
 

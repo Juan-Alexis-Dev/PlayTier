@@ -1,7 +1,7 @@
-# Music Program — Requirements (v0.6 draft)
+# Music Program — Requirements
 
 > Working name. Final name and logo pending (author's own design).
-> Last updated: 2026-11-28
+> Last updated: 2026-12-02
 
 ## 1. Overview
 
@@ -24,6 +24,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 | C-9 | Spotify limits are **not published** and come in two kinds: a rate limit over a rolling 30-second window, and a longer **Development Mode quota** (`429` with `reason: QUOTA_EXCEEDED`, where `Retry-After` can be hours). The quota is **shared by every app and every authorized user of the developer account**. The app must stay well below it: follow the API budget (NFR-3), cache aggressively and avoid high-frequency polling. | Spotify Web API (Jul 2026 quota update) |
 | C-10 | App name, logo and default theme must not imply an official Spotify product (e.g. do not copy Spotify's exact green + black look). | Spotify Branding Guidelines |
 | C-11 | Lyrics are copyrighted. Free synced lyrics come from a community source (LRCLIB), not a licensed provider → lyrics feature is for personal, non-commercial use, with attribution, and can be disabled. | Lyrics licensing |
+| C-12 | Music data (genres, Discover, biographies) must come from **free** sources. Last.fm requires a **Pro** account for API keys since 2026-12-01; the app uses MusicBrainz (no key, max 1 request/s), ListenBrainz (free user token) and Wikipedia instead. | Last.fm API terms (Dec 2026), ListenBrainz API |
 
 ## 3. Glossary
 
@@ -53,8 +54,8 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-2.1 Sync the main playlist into a local cache: track, artists, album, duration, release date, `added_at`, cover URL.
 - FR-2.2 Detect changes using the playlist `snapshot_id`; only re-sync when it changes.
 - FR-2.3 A new track in the main playlist (added from this app or from Spotify) gets like level 1 and is automatically placed in the matching virtual playlists.
-- FR-2.4 A track removed from the main playlist disappears from all virtual playlists and its like level is deleted. Permanent playlists already created in Spotify are not modified.
-- FR-2.5 Genre enrichment: use Spotify artist genres first; if empty, use Last.fm artist top tags; MusicBrainz as fallback.
+- FR-2.4 A track removed from the main playlist disappears from all virtual playlists and its like level is deleted. Permanent playlists already created in Spotify are not modified. A track can be removed from the main playlist (with confirmation) or from a permanent playlist with the track options sheet (FR-11.8); the local copy is updated with the `snapshot_id` returned by Spotify, without a full download.
+- FR-2.5 Genre enrichment: use Spotify artist genres first; if empty, MusicBrainz artist genres. (Until v0.8 Last.fm tags were a middle step, C-12.)
 - FR-2.6 When the app adds a track to the main playlist (Search, "Add music", Now Playing), it inserts the track into the local cache with the data it already has and stores the `snapshot_id` returned by Spotify. It does **not** download the whole playlist again.
 - FR-2.7 A track added from the app and not shown locally yet is never added twice: repeated taps and parallel calls do nothing, and the button shows "Added".
 
@@ -123,17 +124,17 @@ Levels file format (draft):
 - FR-9.6 Search starts with **2 or more characters**, after a **600 ms** pause in typing (or on submit). The last 20 queries are cached for 10 minutes; a repeated query makes no request.
 
 ### FR-10 Discover
-- FR-10.1 **New music from your artists:** tracks from the user's artists that are not in the main playlist, ranked with Last.fm `artist.getTopTracks`.
-- FR-10.2 **New music from your genres:** first, tracks of the user's top genres from artists already in the main playlist that the user doesn't have; then the most popular tracks of those genres (Last.fm `tag.getTopTracks`) from any artist.
-- FR-10.3 **Music you could like** (inside your taste): tracks from artists and genres similar to the ones the user listens to (Last.fm `artist.getSimilar`, `track.getSimilar`, `tag.getSimilar`).
-- FR-10.4 **Music to try** (outside your taste): popular genres, artists and tracks that are **different** from the user's library — e.g. Last.fm top tags/charts excluding the user's genres and artists.
-- FR-10.5 **Own parameters:** input with autocomplete where the user picks artists and/or genres as chips, then runs FR-10.1 / FR-10.2 with them.
-- FR-10.6 Last.fm results are matched to Spotify tracks via Spotify search. Tracks already in the main playlist are excluded.
+- FR-10.1 **New music from your artists:** tracks from the user's artists that are not in the main playlist, ranked by ListenBrainz popularity (`popularity/top-recordings-for-artist`).
+- FR-10.2 **New music from your genres:** first, tracks of the user's top genres from artists already in the main playlist that the user doesn't have; then popular tracks of those genres (ListenBrainz `lb-radio/tags`) from any artist.
+- FR-10.3 **Music you could like** (inside your taste): tracks from artists similar to the ones the user listens to (ListenBrainz `lb-radio/artist`); "similar tracks" are popular tracks of the most similar artists. Similar genres have no free source and are not used (C-12).
+- FR-10.4 **Music to try** (outside your taste): popular genres, artists and tracks that are **different** from the user's library — common genres (built-in list + MusicBrainz genres) and ListenBrainz sitewide charts, excluding the user's genres and artists.
+- FR-10.5 **Own parameters:** input with autocomplete where the user picks artists and/or genres as chips, then runs FR-10.1 / FR-10.2 with them. Suggestions: the library first, then any artist (MusicBrainz search, 600 ms debounce, last 20 queries cached 10 min) and any genre (MusicBrainz genre list, read once), and the typed text as a genre unless it is the name of a suggested artist.
+- FR-10.6 Results from the music data sources are matched to Spotify tracks via Spotify search. Tracks already in the main playlist are excluded.
 - FR-10.7 Results always go through the preview (FR-8). **Permanent → only a new playlist is created in Spotify; the tracks are NOT added to the main playlist.** The user can add individual tracks to the main playlist afterwards (e.g. from Now Playing, FR-12.4).
 - FR-10.8 Each run picks its seeds at random from a pool of the best artists/genres/favourites, so running a mode again gives a different list.
-- FR-10.9 **Search budget:** a run makes at most **40 new Spotify searches**, at most **3 at a time**. Last.fm → Spotify matches (found or not) are cached **on disk for 30 days** and cost nothing on later runs. A Discover playlist has **up to 40 tracks** (≈ 1 search per track), so every cached match saves a search.
+- FR-10.9 **Search budget:** a run makes at most **40 new Spotify searches**, at most **3 at a time**. Music data → Spotify matches (found or not) are cached **on disk for 30 days** and cost nothing on later runs. A Discover playlist has **up to 40 tracks** (≈ 1 search per track), so every cached match saves a search.
 - FR-10.10 **Cooldown:** the same mode (or "Own parameters") can run again only after **60 seconds**; the card shows the time left.
-- FR-10.11 If Spotify or Last.fm starts limiting requests during a run, the tracks found so far are kept. If none were found, the message says which service is limiting and asks to try again in a few minutes. A run never waits on a long `Retry-After`.
+- FR-10.11 If Spotify, ListenBrainz or MusicBrainz starts limiting requests during a run, the tracks found so far are kept. If none were found, the message says which service is limiting and asks to try again in a few minutes. A run never waits on a long `Retry-After`.
 
 ### FR-11 Playback control
 - FR-11.1 Play/pause, next, previous, seek, repeat, current track display.
@@ -141,6 +142,11 @@ Levels file format (draft):
 - FR-11.3 Android: Spotify App Remote SDK (push updates of player state). Linux/Windows: Web API player endpoints (Spotify Connect).
 - FR-11.4 On desktop, playback position is obtained by polling the player and interpolated locally with a timer. Polling is adaptive: with the window focused, every **10 s** while playing and every **30 s** while paused or with no active device; with the window **not focused**, every **60 s** (on Linux/Wayland a minimized window is only reported as "not focused"); **stopped** while the window is hidden or the app is in the background (where the system reports it). An extra poll is made right after a command (play, skip, seek), when the local timer reaches the end of the track (focused window only) and when the window gets the focus back.
 - FR-11.5 Clear message when no active Spotify device is found.
+- FR-11.6 **Play and Shuffle** always start the list on screen: Play follows the order on screen (current sort), Shuffle writes a new round. One start runs at a time and a new tap replaces one still starting. Right after the playback playlist is rewritten, the app checks that Spotify plays the expected first track and starts the playlist again if it does not (at most 2 times).
+- FR-11.7 **Tap a track** in any playlist view → it starts playing and the tracks after it (order on screen) come next; earlier tracks are left out.
+- FR-11.8 **Track options sheet** (long press / "More options"): like level (FR-3.3), **Add to queue** (Spotify queue; a weighted shuffle keeps going after queued tracks) and **Remove from playlist** (main playlist with confirmation, permanent and own Spotify playlists; not in Liked, Genres or Artists).
+- FR-11.9 **Android resync:** when the app opens (logged in) and when it comes back from the background, the App Remote connection is checked or made again (never with the consent screen) and the player state is read once. If Spotify is closed, Now Playing and the mini-player stop showing the old track.
+- FR-11.10 **Playback playlist cover:** the playback playlist gets a cover — a default image bundled with the app, or a JPEG/PNG imported in Settings (cropped to a square, ≤ 256 KB JPEG). It is uploaded only when it changes (`ugc-image-upload` scope).
 
 ### FR-12 Now Playing (song view)
 - FR-12.1 Top: context playlist name, track name and artist.
@@ -158,7 +164,7 @@ Levels file format (draft):
 - FR-13.5 Source: LRCLIB (free, no API key), queried by track name, artist, album and duration. Lyrics cached locally. LRCLIB is credited in the view.
 
 ### FR-14 About view
-- FR-14.1 Modal/sheet with the track and artist description from Last.fm (`track.getInfo` wiki, `artist.getInfo` bio), plus genres and like level.
+- FR-14.1 Modal/sheet with the artist biography from Wikipedia (English, else Spanish; the article MusicBrainz links through Wikidata, else an article titled like the artist that is about music), MusicBrainz genres and tags, and the like level. Track descriptions have no free source (C-12): the track shows its tags and a MusicBrainz link.
 - FR-14.2 If nothing is available, show basic metadata (album, release date, duration).
 
 ### FR-15 Themes and color palettes
@@ -236,12 +242,12 @@ Layout must be symmetric and responsive.
   | Android playback (App Remote SDK) | 0 |
 
 - NFR-4 Core logic (filters, sort, weighted shuffle, name generator, LRC parser, palette validation, levels file codec) is pure Dart and covered by unit tests.
-- NFR-5 No secrets in the repository; Client ID and Last.fm API key loaded from local config.
-- NFR-6 README documents setup: Spotify Developer app, redirect URIs, Premium requirement, 5-user limit, Last.fm key, data source attributions, palette and levels file formats.
+- NFR-5 No secrets in the repository; Client ID and ListenBrainz token loaded from local config (`config.json`).
+- NFR-6 README documents setup: Spotify Developer app, redirect URIs, Premium requirement, 5-user limit, free ListenBrainz token, data source attributions, palette and levels file formats.
 - NFR-7 Responsive layout: phone (bottom navigation) and desktop (navigation rail).
 - NFR-8 All colors come from the active theme; no hard-coded colors in widgets.
 - NFR-9 **Request counter** (debug builds): the Spotify HTTP client counts requests per endpoint and logs a summary every 5 minutes, so NFR-3 can be checked with real numbers.
-- NFR-10 **Network robustness:** every Spotify and Last.fm request times out after 20 s. On `429`, the client waits and retries only when `Retry-After` is ≤ 10 s; longer waits fail at once with a clear message instead of a spinner that never ends.
+- NFR-10 **Network robustness:** every Spotify, ListenBrainz and Wikipedia request times out after 15–20 s (MusicBrainz requests are queued at 1 per second). On `429`, the client waits and retries only when `Retry-After` is ≤ 10 s; longer waits fail at once with a clear message instead of a spinner that never ends.
 
 ## 7. External data sources
 
@@ -249,8 +255,10 @@ Layout must be symmetric and responsive.
 |---|---|---|
 | Spotify Web API | Library, search, playlists, playback (desktop) | OAuth PKCE |
 | Spotify App Remote SDK | Playback (Android) | Spotify app login |
-| Last.fm API | Genres (tags), popularity, similar artists/tracks/tags, charts, descriptions | API key |
-| MusicBrainz API | Genre fallback | None (User-Agent required) |
+| MusicBrainz API | Genre fallback, artist ids and search, genre list, Wikidata links, recording tags | None (User-Agent required, 1 request/s) |
+| ListenBrainz API | Popular tracks per artist and tag, similar artists (LB Radio), recording names, sitewide charts | Free user token (`LISTENBRAINZ_TOKEN`) |
+| Wikipedia / Wikidata | Artist biographies (CC BY-SA) | None (User-Agent required) |
+| ~~Last.fm API~~ | Used until v0.8; API keys need a Pro account since 2026-12-01 (C-12) | — |
 | LRCLIB | Synced and plain lyrics (conditional, FR-13.0) | None |
 
 ## 8. Out of scope
@@ -281,6 +289,8 @@ Layout must be symmetric and responsive.
 | v0.6 | Discover |
 | v0.6.1 | API budget: request counter, adaptive desktop polling, add-to-main without full re-sync, Discover disk cache + cooldown, search cache (NFR-3, NFR-9, FR-2.6, FR-9.6, FR-10.9–10.10, FR-11.4) |
 | v0.7 | About view + lyrics (if v0.0b passed) + palette import/export + levels export/import |
+| v0.8 | Playback and fixes: Play/Shuffle start the right list, tap a track to play, Android resync, add to queue, remove from playlist, playback playlist cover, Discover with any artist/genre, Last.fm replaced by free sources |
+| v1.0 | Polish and release |
 
 ## 10. Open questions
 
@@ -309,6 +319,8 @@ Layout must be symmetric and responsive.
 | 2026-11-13 | Discover → Permanent creates a playlist only; tracks are not added to the main playlist. |
 | 2026-11-26 | Levels can also be set from track lists without playing (long press / "More options" → level sheet), and lists show a "★N" badge for levels 2–5 (FR-3.3, FR-3.4). Added to v0.3 as issue 9; device selector moves to issue 10. |
 | 2026-11-26 | Levels and the app's permanent playlists can be copied between devices with a JSON levels file (export/import in Settings, FR-3.5). Import replaces the levels so both devices match. Chosen over storing levels in Spotify playlists or a backend. Planned for v0.7, next to palette import/export (shared `FileService`). |
-| 2026-11-28 | "Own parameters" suggestions come from the user's library (artists and genres); searching any Last.fm artist is left for later. |
+| 2026-11-28 | "Own parameters" suggestions come from the user's library (artists and genres); searching any artist is left for later (done in v0.8, FR-10.5). |
 | 2026-11-28 | Wayland does not tell apps that their window is minimized, only that it lost the focus. Desktop polling therefore slows to every 60 s without the focus, and stops only where the system reports a hidden window (FR-11.4). |
 | 2026-11-28 | Discover hit Spotify's `429 QUOTA_EXCEEDED` (over 100 searches per run, plus desktop polling every 5 s and every 1 s with Lyrics open). Instead of limiting how many playlists or searches users make, the app follows a per-action API budget (NFR-3): adaptive polling, add-to-main without a full re-sync, a Discover search cap with a disk cache and a 60 s cooldown, a search cache, timeouts, and no long `Retry-After` waits. New milestone v0.6.1. |
+| 2026-12-01 | v0.8 milestone of fixes before v1.0: Play/Shuffle could play the previous content of the playback playlist; tap-to-play, add to queue, remove from playlist, Android resync and a playback playlist cover added (FR-11.6–11.10). |
+| 2026-12-02 | Last.fm requires a Pro account for API keys since 2026-12-01 (error 33). Replaced by free sources behind a `MusicDataSource` interface: MusicBrainz (artists, genres, links), ListenBrainz (popularity, similar artists, charts; needs a free user token since it answers 401 without one) and Wikipedia (biographies). Similar genres and track descriptions are dropped (C-12). Own parameters now accept any artist or genre (FR-10.5). |

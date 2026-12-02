@@ -1,7 +1,7 @@
 # Music Program — Roadmap
 
 > Step-by-step plan from zero to v1.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
-> Last updated: 2026-12-01
+> Last updated: 2026-12-02
 
 ## How to use this plan
 
@@ -20,7 +20,7 @@
    - Create an app in the Spotify Developer Dashboard (your account must have Premium).
    - Add redirect URIs: a loopback URI for desktop (e.g. `http://127.0.0.1:43821/callback`) and a custom scheme for Android (e.g. `musicprogram://callback`).
    - Add your own account as an authorized user.
-2. **Last.fm API key** — create an API account and save the key.
+2. **ListenBrainz token** — create a free ListenBrainz account and copy the user token (since v0.8; until then a Last.fm API key, which needs a Pro account since 2026-12-01).
 3. **Development environment**
    - Flutter SDK (stable) on your machine; run `flutter doctor`.
    - Linux desktop build dependencies; Android SDK + a physical device with the Spotify app.
@@ -209,24 +209,32 @@ Fix found while testing: slider and lyrics lagged after pause/seek (stale poll r
 4. Track options sheet: **Add to queue** (Spotify queue; `POST /me/player/queue` on desktop, App Remote on Android).
 5. Track options sheet: **Remove from playlist** (permanent playlist, or the main playlist with confirmation — deletes the level, FR-2.4); local copy updated without a full download.
 6. Default cover for the playback playlist (`PUT /playlists/{id}/images`, scope `ugc-image-upload`, uploaded once).
-7. Discover own parameters: artists and genres outside the library (Last.fm `artist.search` and tags), with debounce and cache.
+7. Discover own parameters: artists and genres outside the library (MusicBrainz artist search and genre list), with debounce and cache.
 8. Test v0.8 on Android, Linux and Windows (`docs/testing/v0.8.md`).
+9. Docs updated after v0.8 (requirements, architecture, roadmap, project status).
 
-**Definition of done:** Play, Shuffle and tapping a track always play the expected list and order; Android stays in sync after background; tracks can be queued and removed from the options sheet; the playback playlist has its cover; Discover accepts any Last.fm artist or genre; no increase in API calls (NFR-3).
+Fixes found while testing: Android also resyncs when the app opens and detects when Spotify is closed; **Last.fm needs a Pro account for its API since 2026-12-01** → replaced by MusicBrainz, ListenBrainz (free user token, `LISTENBRAINZ_TOKEN`) and Wikipedia behind a `MusicDataSource` interface (C-12); biographies also from Spanish Wikipedia and by title when MusicBrainz has no Wikidata link.
+
+**Status:** ✅ done on 2026-12-02, tag `v0.8.0`.
+
+**Definition of done:** Play, Shuffle and tapping a track always play the expected list and order; Android stays in sync after background; tracks can be queued and removed from the options sheet; the playback playlist has its cover; Discover accepts any artist or genre; no increase in API calls (NFR-3).
 
 ---
 
 ## v1.0 — Polish and release
 
+Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
+
 1. Bug-fix pass on Android, Linux and Windows.
-2. Error and empty states everywhere (no device, no network, 429, empty playlist).
+2. Error and empty states everywhere (no device, no network, 429, empty playlist, invalid ListenBrainz token, expired session).
 3. Performance check: filters/shuffle < 200 ms with 2,000 tracks; API budget (NFR-3) checked with the request counter.
 4. Accessibility pass: text sizes, contrast, tooltips on icon buttons.
 5. App name, logo and icons (Q-3).
-6. README final: description, screenshots/GIFs, features, architecture summary, setup guide (Spotify app, redirect URIs, Premium, 5-user limit, shared API quota, Last.fm key, `config.json`), palette and levels file formats, attributions, license.
+6. README final: description, screenshots/GIFs, features, architecture summary, setup guide (Spotify app, redirect URIs, Premium, 5-user limit, shared API quota, free ListenBrainz token, `config.json` + `config.example.json`), palette and levels file formats, attributions (Spotify, MusicBrainz, ListenBrainz, Wikipedia, LRCLIB), license.
 7. Build artifacts: Android APK, Linux bundle (tar.gz or AppImage), Windows zip.
-8. GitHub Release `v1.0.0` with artifacts and changelog.
-9. Pin the repository on your GitHub profile and add it to LinkedIn/CV.
+8. Test v1.0 on Android, Linux and Windows with the release builds (`docs/testing/v1.0.md`).
+9. GitHub Release `v1.0.0` with artifacts and changelog.
+10. Pin the repository on your GitHub profile and add it to LinkedIn/CV.
 
 **Definition of done:** a public release that another Premium user can install and configure by following the README.
 
