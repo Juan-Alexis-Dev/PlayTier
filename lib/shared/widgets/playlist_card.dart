@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Square artwork with a title and subtitle below. Used for the large
 /// Main/Liked cards and the "Your playlists" grid.
+///
+/// In a cell with a fixed height (grids) the artwork shrinks when the text
+/// needs more room (large system font sizes), so the text never overflows.
 class PlaylistCard extends StatelessWidget {
   const PlaylistCard({
     super.key,
@@ -33,31 +36,39 @@ class PlaylistCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final square = AspectRatio(
                 aspectRatio: 1,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: artwork,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: large ? textTheme.titleLarge : textTheme.titleSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (text != null)
-                Text(
-                  text,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (constraints.hasBoundedHeight)
+                    Flexible(child: Center(child: square))
+                  else
+                    square,
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    style: large ? textTheme.titleLarge : textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (text != null)
+                    Text(
+                      text,
+                      style: textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),

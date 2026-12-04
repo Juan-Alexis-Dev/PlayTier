@@ -23,20 +23,25 @@ class LevelStars extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final enabled = onChanged != null;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var n = LikeLevel.min; n <= LikeLevel.max; n++)
-          IconButton(
-            tooltip: 'Level $n',
-            iconSize: size,
-            onPressed: enabled ? () => onChanged!(n) : null,
-            icon: Icon(
-              n <= level ? Icons.star : Icons.star_border,
-              color: enabled && n <= level ? colors.primary : null,
+    // Screen readers say the current level once, then each star button.
+    return Semantics(
+      container: true,
+      label: 'Like level $level of ${LikeLevel.max}',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var n = LikeLevel.min; n <= LikeLevel.max; n++)
+            IconButton(
+              tooltip: 'Level $n',
+              iconSize: size,
+              onPressed: enabled ? () => onChanged!(n) : null,
+              icon: Icon(
+                n <= level ? Icons.star : Icons.star_border,
+                color: enabled && n <= level ? colors.primary : null,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
