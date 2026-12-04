@@ -6,6 +6,9 @@ import '../../app/router.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../shared/widgets/card_grid.dart';
 import '../../shared/widgets/cover_image.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_view.dart';
+import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/playlist_card.dart';
 import 'home_view_model.dart';
 
@@ -140,28 +143,17 @@ class _PlaylistsGrid extends StatelessWidget {
     if (playlists.isEmpty) {
       final Widget child;
       if (vm.loadingPlaylists) {
-        child = const CircularProgressIndicator();
+        child = const LoadingView();
       } else if (error != null) {
-        child = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(error),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: vm.loadPlaylists,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
-        );
+        child = ErrorView(message: error, onRetry: vm.loadPlaylists);
       } else {
-        child = const Text(
-          'Playlists you create with PlayTier will appear here.',
-          textAlign: TextAlign.center,
+        child = const EmptyState(
+          icon: Icons.library_music,
+          message: 'Playlists you create with PlayTier will appear here.',
         );
       }
       return SliverPadding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(8),
         sliver: SliverToBoxAdapter(child: Center(child: child)),
       );
     }
