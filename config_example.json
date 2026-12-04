@@ -1,0 +1,7 @@
+{
+  "SPOTIFY_CLIENT_ID": "your-spotify-client-id",
+  "SPOTIFY_REDIRECT_URI_DESKTOP": "http://127.0.0.1:43821/callback",
+  "SPOTIFY_REDIRECT_URI_ANDROID": "playtier://callback",
+  "SPOTIFY_REDIRECT_URI_APP_REMOTE": "playtier://app-remote",
+  "LISTENBRAINZ_TOKEN": "your-listenbrainz-user-token"
+}

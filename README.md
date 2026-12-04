@@ -1,57 +1,321 @@
-# PlayTier
+<p align="center">
+  <img src="assets/icon/logo.svg" alt="PlayTier logo" width="120">
+</p>
 
-> 🚧 **Work in progress** — currently in the planning / setup phase.
+<h1 align="center">PlayTier</h1>
 
-PlayTier is a cross-platform companion app for Spotify (Android, Linux, Windows) built with Flutter.
-It is made for people who keep **all their music in a single playlist** and want to filter, group and shuffle it quickly — without manually maintaining dozens of playlists.
+<p align="center">
+  <b>Your favorite songs play more.</b><br>
+  A Spotify companion for people who keep all their music in one playlist.
+</p>
 
-## Planned features
+<p align="center">
+  <a href="https://github.com/Juan-Alexis-Dev/PlayTier/actions/workflows/ci.yaml"><img src="https://github.com/Juan-Alexis-Dev/PlayTier/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Linux%20%7C%20Windows-informational" alt="Android, Linux, Windows">
+  <img src="https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter" alt="Flutter 3.50.1">
+</p>
 
-- **Virtual playlists** by genre and artist, generated automatically from your main playlist.
-- **Multi-filter** (genre, artist, album, year, like level…) with a preview before creating a playlist.
-- **Like levels (1–5)** — songs you like more appear more often in shuffle.
-- **Weighted shuffle** that never repeats a song back-to-back.
-- **Discover** new music from your artists, your genres or outside your usual taste.
-- **Custom dark themes** with importable color palettes.
+PlayTier works on top of the official Spotify app (Android, Linux, Windows). Keep every song in a single **main playlist**, give each song a **like level from 1 to 5**, and PlayTier builds genre and artist playlists, filters and sorts in milliseconds, and plays a **weighted shuffle** where a level-5 song comes up five times as often as a level-1 song, never twice in a row.
 
-## Tech stack
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Home" width="19%">
+  <img src="docs/screenshots/playlist.png" alt="Main playlist with filters" width="19%">
+  <img src="docs/screenshots/now_playing.png" alt="Now Playing with like levels" width="19%">
+  <img src="docs/screenshots/discover.png" alt="Search and Discover" width="19%">
+  <img src="docs/screenshots/settings.png" alt="Settings" width="19%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/desktop.png" alt="PlayTier on Linux" width="80%">
+</p>
 
-| Area | Choice |
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Setup guide](#setup-guide)
+- [Using PlayTier](#using-playtier)
+- [File formats](#file-formats)
+- [Architecture](#architecture)
+- [Development](#development)
+- [Limits and known issues](#limits-and-known-issues)
+- [Attributions](#attributions)
+- [License](#license)
+
+## Features
+
+- **Like levels (1–5).** Rate songs from Now Playing or from any list. Every song starts at level 1; the **Liked** page shows levels 2–5 with a level filter.
+- **Weighted shuffle.** In one round each song plays as many times as its level, with at least one other song between copies and copies spread as far apart as possible. When a round ends, a new one starts.
+- **Virtual playlists.** Genre and artist playlists built automatically from the main playlist, always in sync with it.
+- **Filters and sorting.** Genre, artist, album, like level, release year and date added, combined (same type → OR, different types → AND). Sort by date added, title, artist, album, duration or level. Under 200 ms with 2,000 songs.
+- **New playlists in seconds.** Turn any filtered list into a temporary playlist (just play it) or a permanent one saved in Spotify, with a preview to rename it and remove songs first.
+- **Search and add music.** Spotify search with an "already in your main playlist" mark; "Add music" adds to a playlist and to the main playlist at once.
+- **Discover.** New music from your artists, from your genres, music you could like and music outside your usual taste, or from any artist or genre you type. Songs you already have are left out.
+- **Player.** Mini-player, Now Playing with stars, device picker, queue, song info (biography from Wikipedia) and **synced lyrics** (LRCLIB).
+- **Your look.** Five dark palettes, plus palettes you can import and export as JSON.
+- **Levels file.** Export your levels and permanent playlists and import them on another device.
+- **Accessible.** Large system font sizes, labeled buttons and contrast-checked palettes.
+
+## How it works
+
+```
+ Spotify account                         PlayTier (this app)
+┌─────────────────────────┐      ┌────────────────────────────────────┐
+│ Main playlist (yours)   │◄────►│ Local copy (SQLite): songs, genres │
+│ Permanent playlists     │◄─────│ Like levels (only on this device)  │
+│ Playback playlist       │◄─────│ Filters, sorting, weighted shuffle │
+│  (private, written by   │      └──────────────────┬─────────────────┘
+│   PlayTier)             │                         │ play / pause / skip
+└────────────┬────────────┘                         ▼
+             └──────────────────────► Official Spotify app plays the audio
+```
+
+- PlayTier **does not play audio itself**: it controls the Spotify app (Web API on desktop, App Remote SDK on Android).
+- A shuffle round or a filtered list is written to a private **playback playlist** in your account and played in order, so Spotify keeps playing it even if PlayTier is closed.
+- The main playlist is downloaded again only when it changes in Spotify (`snapshot_id`).
+- **Like levels live on each device** (not in Spotify). To copy them, use Settings → Like levels → Export / Import.
+- Genres come from Spotify and, when missing, from MusicBrainz.
+
+## Requirements
+
+| What | Why |
 |---|---|
-| Framework | Flutter (Android, Linux, Windows) |
-| Architecture | MVVM + Repositories + pure-Dart domain |
-| State management | Provider |
-| Local storage | drift (SQLite) |
-| Data sources | Spotify Web API, Spotify App Remote SDK, Last.fm, MusicBrainz, LRCLIB |
+| **Spotify Premium** for every user | Spotify only allows playback control for Premium accounts. |
+| The **official Spotify app** on the device that plays (or Spotify on another device to control it remotely) | PlayTier sends the commands; Spotify plays the music. |
+| A **Spotify Developer app** (free) | Gives you the Client ID used to log in. See below. |
+| A **ListenBrainz account** (free) | Its user token is needed for Discover. Everything else works without it. |
+| **Flutter 3.50.1** (stable) | To build the app. |
 
-## Documentation
+## Setup guide
 
-- [Requirements](docs/requirements.md)
-- [Architecture](docs/architecture.md)
-- [Roadmap](docs/roadmap.md)
+PlayTier talks to Spotify through **your own** Spotify Developer app. Spotify keeps new apps in **Development Mode**, which allows **up to 5 users** (each one added by hand), and every app and user of one developer account share the **same API quota**. That is why each person builds PlayTier with their own Client ID (see [Prebuilt releases](#prebuilt-releases)).
 
-## Requirements to run
+### 1. Create the Spotify Developer app
 
-- A **Spotify Premium** account.
-- The official Spotify app installed and running on the device that plays music.
-- Your own Spotify Developer app (Client ID) and a Last.fm API key.
+1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), log in and click **Create app**.
+2. Fill in a name and description (e.g. "PlayTier"). Under **Which API/SDKs are you planning to use?** check **Web API** and **Android**.
+3. Add these **Redirect URIs** exactly as written:
 
-## Setup
+   | Redirect URI | Used for |
+   |---|---|
+   | `http://127.0.0.1:43821/callback` | Login on Linux and Windows |
+   | `playtier://callback` | Login on Android |
+   | `playtier://app-remote` | Spotify App Remote on Android |
 
-1. Clone the repository.
-2. Copy `config.example.json` to `config.json` and fill in your keys.
-3. Run:
+4. **Android only:** in the app settings, add the Android package `com.juanalexisdev.playtier` and the **SHA-1** of the certificate that signs your APK. For debug builds:
+
    ```bash
-   flutter pub get
-   flutter run --dart-define-from-file=config.json
+   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
    ```
 
-Detailed setup instructions will be added as development progresses.
+   For an APK you built or downloaded: `keytool -printcert -jarfile app-release.apk | grep SHA1`.
+5. Open **User Management** and add the name and e-mail of every Spotify account that will use the app (yours included).
+6. Copy the **Client ID** from the app's Basic Information page. No Client Secret is needed: PlayTier uses PKCE.
+
+### 2. Get a ListenBrainz token
+
+1. Create a free account at [listenbrainz.org](https://listenbrainz.org) (it uses a MusicBrainz account).
+2. Open **Settings** and copy your **User token**.
+
+Without a token, Discover shows how to add it; search, genres, song info and every other feature still work.
+
+### 3. Create `config.json`
+
+```bash
+git clone https://github.com/Juan-Alexis-Dev/PlayTier.git
+cd PlayTier
+cp config.example.json config.json
+```
+
+Fill in your values. `config.json` is git-ignored: never commit it.
+
+```json
+{
+  "SPOTIFY_CLIENT_ID": "your-spotify-client-id",
+  "SPOTIFY_REDIRECT_URI_DESKTOP": "http://127.0.0.1:43821/callback",
+  "SPOTIFY_REDIRECT_URI_ANDROID": "playtier://callback",
+  "SPOTIFY_REDIRECT_URI_APP_REMOTE": "playtier://app-remote",
+  "LISTENBRAINZ_TOKEN": "your-listenbrainz-user-token"
+}
+```
+
+The values are compiled into the app, so build again after changing them.
+
+### 4. Platform setup
+
+<details>
+<summary><b>Linux</b></summary>
+
+```bash
+# Flutter desktop build tools (Debian/Ubuntu names)
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
+# Session storage (flutter_secure_storage) and file dialogs (palettes, levels file)
+sudo apt install libsecret-1-dev zenity      # or kdialog on KDE
+```
+
+A keyring service must be running (GNOME Keyring or KWallet) to keep you logged in.
+</details>
+
+<details>
+<summary><b>Android</b></summary>
+
+- Android SDK and a device with the **Spotify app installed and logged in**.
+- The SHA-1 of your signing certificate in the Spotify Dashboard (step 1.4).
+- Some phones (e.g. Honor/Huawei) stop Spotify in the background: set Spotify and PlayTier battery launch to **manage manually**.
+</details>
+
+<details>
+<summary><b>Windows</b></summary>
+
+- Visual Studio 2022 with the **Desktop development with C++** workload.
+- Copy your `config.json` to the Windows machine too (it is not in git).
+</details>
+
+### 5. Run it
+
+```bash
+flutter pub get
+flutter run --dart-define-from-file=config.json
+```
+
+Release builds:
+
+```bash
+flutter build apk --release --dart-define-from-file=config.json      # Android
+flutter build linux --release --dart-define-from-file=config.json    # Linux
+flutter build windows --release --dart-define-from-file=config.json  # Windows
+```
+
+On Linux, `linux/packaging/install.sh` installs the release build for your user, with its name and icon in the app launcher (`--remove` uninstalls it).
+
+### 6. First launch
+
+1. **Log in with Spotify** (your browser opens; come back to the app when it says so).
+2. **Choose your main playlist.** It must be a playlist you own: Spotify only lets apps in Development Mode read the items of your own playlists.
+3. Choose what Home shows: only PlayTier playlists, or your other Spotify playlists too.
+4. Pick a palette. Done: PlayTier downloads the main playlist and builds genre and artist playlists.
+
+### Prebuilt releases
+
+The Spotify Client ID is compiled into each build. A downloaded APK, Linux bundle or Windows zip from [Releases](https://github.com/Juan-Alexis-Dev/PlayTier/releases) only works for accounts added to **that build's** Spotify app (at most 5 people). To use PlayTier with your own account, build it with your own `config.json` as shown above.
+
+## Using PlayTier
+
+| Tab | What you do there |
+|---|---|
+| **Home** | Main playlist, Liked (levels 2–5) and your playlists. |
+| **Search & Discover** | Search Spotify and add songs; run the Discover modes or your own artists and genres. |
+| **Genres** / **Artists** | Every genre and artist of the main playlist as a playlist, with search. |
+| **Settings** | Account, main playlist, sync, like levels (export/import), playback cover, palettes, lyrics, about. |
+
+In any playlist: **Play** follows the order on screen, **Shuffle** uses the like levels, tapping a song plays from there, and **⋮** on a song sets its level, adds it to the queue or removes it. The filter button builds a new temporary or permanent playlist.
+
+## File formats
+
+Both files are JSON (UTF-8, at most 1 MB) and are checked before anything is applied; a refused file lists every problem.
+
+### Palette file
+
+```json
+{
+  "name": "Emerald Night",
+  "version": 1,
+  "seed": "#12C66B",
+  "overrides": {
+    "background": "#0E1210",
+    "surface": "#17201B",
+    "lyricsHighlight": "#7CFFB2"
+  }
+}
+```
+
+| Key | Required | Rules |
+|---|---|---|
+| `name` | yes | Not empty, not the name of a built-in palette. |
+| `version` | no | `1`. |
+| `seed` | yes | `#RRGGBB`. The whole dark color scheme is generated from it (Material 3). |
+| `overrides` | no | Only `background`, `surface` and `lyricsHighlight`, each `#RRGGBB`. `background` and `surface` must keep text readable (WCAG contrast ≥ 4.5 with secondary text); `lyricsHighlight` needs ≥ 3 on the background. |
+
+### Levels file
+
+```json
+{
+  "app": "PlayTier",
+  "version": 1,
+  "exportedAt": "2026-11-26T11:30:00.000Z",
+  "levels": { "4uLU6hMCjMI75M1A2tKUQC": 5, "7GhIk7Il098yCjg4BQjzvb": 3 },
+  "permanentPlaylists": [{ "id": "37i9dQZF1DXcBWIGoYBM5M", "name": "Rock + Pop" }]
+}
+```
+
+| Key | Required | Rules |
+|---|---|---|
+| `app` | yes | `"PlayTier"`. |
+| `version` | yes | `1`. |
+| `levels` | yes | Spotify track id → whole number 1–5. Export writes levels 2–5 only (1 is the default). |
+| `exportedAt` | no | ISO 8601 date. |
+| `permanentPlaylists` | no | Playlists created with PlayTier (`id`, `name`). Added on import if they still exist in your account. |
+
+Import **replaces** the levels of this device: songs in the file get their level, every other song goes back to 1, and songs that are not in the main playlist are skipped. A summary is shown before applying.
+
+## Architecture
+
+MVVM with repositories and services, plus a pure-Dart domain layer (Flutter's recommended app architecture), with `provider` for state.
+
+```
+lib/
+├── app/        wiring: config, theme, router, adaptive shell, dependencies
+├── domain/     pure Dart: models + engines (filters, sorting, weighted shuffle, LRC, validators)
+├── data/       services (Spotify, MusicBrainz, ListenBrainz, Wikipedia, LRCLIB, SQLite) + repositories
+├── features/   one folder per screen: View + ViewModel
+└── shared/     reusable widgets and helpers
+```
+
+- Views only draw; ViewModels hold screen state; repositories return `Result<T>` and expose drift streams, so every screen updates when the data changes.
+- Playback hides the platform behind a `PlaybackService` interface: App Remote on Android, Web API with adaptive polling on desktop.
+- Music data sits behind a `MusicDataSource` interface (MusicBrainz + ListenBrainz + Wikipedia).
+- Spotify calls follow an API budget (request counter, caches, cooldowns, adaptive polling) to stay far below the Development Mode quota.
+
+Main packages: `provider`, `go_router`, `drift`, `http`, `app_links`, `url_launcher`, `flutter_secure_storage`, `spotify_sdk`, `file_picker`, `image`.
+
+More detail: [requirements](docs/requirements.md) · [architecture](docs/architecture.md) · [roadmap](docs/roadmap.md) · [test reports](docs/testing/).
+
+## Development
+
+```bash
+flutter analyze                                   # lints (CI)
+flutter test                                      # unit, repository and widget tests (CI)
+dart run tool/benchmark.dart                      # engine timings with 2,000 songs
+dart run build_runner build                       # after changing drift tables
+dart run flutter_launcher_icons                   # after changing assets/icon/
+```
+
+- One branch per issue, merged into `main` through a pull request with CI green.
+- Commit messages: `TYPE: change` with `FEAT`, `FIX`, `DOCS`, `STYLE`, `REFACTOR`, `PERF`, `TEST`.
+- Code, comments and docs in English.
+- Debug builds print a summary of Spotify requests per endpoint every minute.
+
+## Limits and known issues
+
+- **Development Mode:** up to 5 users per Spotify app, and a quota shared by every app and user of the developer account. A `429` with a long wait means it was exceeded; PlayTier shows a message instead of waiting.
+- Only playlists **you own** can be the main playlist or be opened with their songs.
+- The first Discover run takes ~10–15 s (MusicBrainz allows 1 request per second); later runs use a cache.
+- After updating from v0.7 or older, log out and in once (new permission for the playback cover).
+- Like levels are not synced automatically between devices: use the levels file.
+
+## Attributions
+
+- **[Spotify](https://www.spotify.com)**: songs, artwork and playback through the Spotify Web API and App Remote SDK. Content and artwork belong to Spotify and their owners.
+- **[MusicBrainz](https://musicbrainz.org)**: artists, genres and links (CC0 data).
+- **[ListenBrainz](https://listenbrainz.org)**: top songs, tag radio, similar artists and charts for Discover.
+- **[Wikipedia](https://www.wikipedia.org)**: artist summaries (text under CC BY-SA 4.0).
+- **[LRCLIB](https://lrclib.net)**: synced lyrics.
 
 ## Disclaimer
 
-PlayTier is an independent personal project and is **not affiliated with, endorsed by or sponsored by Spotify**. Spotify content, metadata and artwork belong to Spotify and their respective owners.
+PlayTier is an independent personal project. It is **not affiliated with, endorsed by or sponsored by Spotify**, MusicBrainz, ListenBrainz, Wikipedia or LRCLIB. Spotify is a trademark of Spotify AB.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Juan Alexis
