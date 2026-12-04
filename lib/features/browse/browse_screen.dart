@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../shared/widgets/card_grid.dart';
 import '../../shared/widgets/cover_mosaic.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_view.dart';
+import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/playlist_card.dart';
 import 'browse_view_model.dart';
 
@@ -119,10 +121,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
   /// Loading, error or empty message; null when the grid has items.
   Widget? _message(BrowseViewModel vm, String noun, IconData icon) {
     final error = vm.errorMessage;
-    if (vm.loading) return const CircularProgressIndicator();
-    if (error != null) {
-      return EmptyState(icon: Icons.error_outline, message: error);
-    }
+    if (vm.loading) return const LoadingView();
+    if (error != null) return ErrorView(message: error);
     if (vm.totalCount == 0) {
       return EmptyState(
         icon: icon,

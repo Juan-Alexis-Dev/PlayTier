@@ -9,6 +9,7 @@ import '../../data/repositories/playlist_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
+import '../../shared/error_message.dart';
 
 /// State of Home: Main and Liked cards, "Your playlists" grid.
 ///
@@ -89,8 +90,10 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
 
     final result = await _library.syncIfChanged();
-    if (result case Error()) {
-      _syncError = 'Could not sync with Spotify. Showing saved data.';
+    if (result case Error(:final error)) {
+      final reason =
+          describeError(error, fallback: 'Could not sync with Spotify.');
+      _syncError = '$reason Showing saved data.';
     }
     await _loadMainInfo();
 
@@ -122,8 +125,9 @@ class HomeViewModel extends ChangeNotifier {
     switch (result) {
       case Ok(:final value):
         _playlistsList = value;
-      case Error():
-        _playlistsError = 'Could not load your playlists.';
+      case Error(:final error):
+        _playlistsError =
+            describeError(error, fallback: 'Could not load your playlists.');
     }
 
     _loadingPlaylists = false;

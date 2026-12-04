@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/playback_device.dart';
+import '../../shared/open_spotify.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_view.dart';
+import '../../shared/widgets/loading_view.dart';
 import 'mini_player.dart';
 import 'player_view_model.dart';
 
@@ -76,22 +80,23 @@ class _DeviceSheetState extends State<DeviceSheet> {
               future: _load,
               builder: (context, snapshot) {
                 final data = snapshot.data;
-                if (data == null) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
+                if (data == null) return const Center(child: LoadingView());
+                final error = data.error;
+                if (error != null) {
+                  return ErrorView(
+                    message: error,
+                    onRetry: _reload,
+                    actionLabel: 'Open Spotify',
+                    onAction: openSpotify,
                   );
                 }
-                final error = data.error;
-                if (error != null || data.devices.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      error ??
-                          'No devices found. Open Spotify on the device '
-                              'you want to use and refresh.',
-                      textAlign: TextAlign.center,
-                    ),
+                if (data.devices.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.devices_other,
+                    message: 'No devices found. Open Spotify on the device '
+                        'you want to use and refresh.',
+                    actionLabel: 'Open Spotify',
+                    onAction: openSpotify,
                   );
                 }
                 return Column(

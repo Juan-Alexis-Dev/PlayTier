@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../app/router.dart';
 import '../../domain/models/like_level.dart';
 import '../../domain/models/playback_state.dart';
+import '../../shared/open_spotify.dart';
 import '../../shared/widgets/cover_image.dart';
+import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/level_stars.dart';
 import '../../shared/widgets/spotify_attribution.dart';
 import '../settings/settings_view_model.dart';
@@ -41,7 +43,15 @@ class NowPlayingScreen extends StatelessWidget {
         title: _ContextTitle(name: vm.contextName),
       ),
       body: state == null
-          ? const Center(child: Text('Nothing is playing.'))
+          ? const Center(
+              child: EmptyState(
+                icon: Icons.speaker_group,
+                message: 'Nothing is playing. Open Spotify on a device, or '
+                    'play a playlist from PlayTier.',
+                actionLabel: 'Open Spotify',
+                onAction: openSpotify,
+              ),
+            )
           : SafeArea(
               child: Center(
                 child: SingleChildScrollView(

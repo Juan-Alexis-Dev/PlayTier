@@ -6,6 +6,7 @@ import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/palette.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
+import '../../shared/error_message.dart';
 import '../settings/settings_view_model.dart';
 
 /// Onboarding steps, in order (FR-1).
@@ -39,6 +40,10 @@ class OnboardingViewModel extends ChangeNotifier {
   HomePlaylistsOption get homePlaylistsOption => _homePlaylistsOption;
   Palette get palette => _palette;
 
+  /// True when onboarding was finished before: the user logged out or the
+  /// Spotify session expired, and only needs to log in again.
+  bool get returning => _settings.onboardingDone;
+
   /// No going back to login once logged in.
   bool get canGoBack => _step.index > OnboardingStep.mainPlaylist.index;
 
@@ -64,8 +69,9 @@ class OnboardingViewModel extends ChangeNotifier {
         _step = OnboardingStep.mainPlaylist;
         _setBusy(false);
         await loadPlaylists();
-      case Error():
-        _errorMessage = 'Login failed. Please try again.';
+      case Error(:final error):
+        _errorMessage =
+            describeError(error, fallback: 'Login failed. Please try again.');
         _setBusy(false);
     }
   }
@@ -80,8 +86,9 @@ class OnboardingViewModel extends ChangeNotifier {
           _errorMessage = 'You have no playlists of your own. '
               'Create one in Spotify and retry.';
         }
-      case Error():
-        _errorMessage = 'Could not load your playlists.';
+      case Error(:final error):
+        _errorMessage =
+            describeError(error, fallback: 'Could not load your playlists.');
     }
     _setBusy(false);
   }

@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../app/router.dart';
 import '../../domain/models/track.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_view.dart';
+import '../../shared/widgets/loading_view.dart';
 import '../filters/filter_sheet.dart';
 import '../search_discover/add_music_screen.dart';
 import 'playlist_view_model.dart';
@@ -29,6 +32,9 @@ class PlaylistScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final error = vm.errorMessage;
     final tracks = vm.tracks;
+    // Nothing to show and the last load failed: the error fills the page
+    // instead of an "empty playlist" message.
+    final failedEmpty = tracks.isEmpty && vm.totalCount == 0 && error != null;
     final showMore =
         MediaQuery.sizeOf(context).width >= _moreButtonBreakpoint;
 
@@ -114,7 +120,7 @@ class PlaylistScreen extends StatelessWidget {
                           ),
                 ),
               ),
-            if (error != null)
+            if (error != null && !failedEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -130,14 +136,10 @@ class PlaylistScreen extends StatelessWidget {
                 hasScrollBody: false,
                 child: Center(
                   child: !vm.loaded || vm.syncing
-                      ? const CircularProgressIndicator()
-                      : Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            _emptyMessage(vm),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
+                      ? const LoadingView()
+                      : failedEmpty
+                          ? ErrorView(message: error, onRetry: vm.sync)
+                          : _emptyState(context, vm),
                 ),
               )
             else
@@ -227,15 +229,43 @@ class PlaylistScreen extends StatelessWidget {
     return confirmed ?? false;
   }
 
-  static String _emptyMessage(PlaylistViewModel vm) {
-    if (vm.totalCount > 0) return 'No tracks match these filters.';
+  /// Empty list: filters with no match, levels hidden (Liked), nothing
+  /// liked yet, an emptied virtual playlist or an empty playlist.
+  Widget _emptyState(BuildContext context, PlaylistViewModel vm) {
+    if (vm.totalCount > 0) {
+      if (vm.isLiked && vm.shownLevels.isEmpty) {
+        return const EmptyState(
+          icon: Icons.filter_alt_off,
+          message: 'Every level is hidden. Turn one on above.',
+        );
+      }
+      return EmptyState(
+        icon: Icons.filter_alt_off,
+        message: 'No tracks match these filters.',
+        actionLabel: vm.criteria.isEmpty ? null : 'Clear filters',
+        onAction: vm.criteria.isEmpty ? null : vm.clearFilters,
+      );
+    }
     if (vm.isLiked) {
-      return 'No liked tracks yet. Give a track 2 or more stars in Now Playing.';
+      return const EmptyState(
+        icon: Icons.star_border,
+        message: 'No liked tracks yet. Give a track 2 or more stars in Now '
+            'Playing or from its options.',
+      );
     }
     if (vm.genre != null || vm.artistId != null) {
-      return 'No tracks left here. They were removed from the main playlist.';
+      return const EmptyState(
+        icon: Icons.music_off,
+        message: 'No tracks left here. They were removed from the main '
+            'playlist.',
+      );
     }
-    return 'This playlist has no playable tracks.';
+    return EmptyState(
+      icon: Icons.queue_music,
+      message: 'This playlist has no playable tracks yet.',
+      actionLabel: vm.canAddMusic ? 'Add music' : null,
+      onAction: vm.canAddMusic ? () => _addMusic(context, vm) : null,
+    );
   }
 
   /// Opens the search to fill this playlist (FR-9.4). A permanent

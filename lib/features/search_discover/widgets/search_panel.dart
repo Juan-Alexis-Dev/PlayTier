@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../domain/models/search_result.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_view.dart';
+import '../../../shared/widgets/loading_view.dart';
 import '../../playlist/widgets/track_tile.dart';
 import '../search_view_model.dart';
 
@@ -161,19 +163,8 @@ class _SearchPanelState extends State<SearchPanel> {
         message: 'Type at least ${SearchViewModel.minQueryLength} characters.',
       );
     }
-    if (vm.loading) return const CircularProgressIndicator();
-    if (error != null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          EmptyState(icon: Icons.error_outline, message: error),
-          FilledButton.tonal(
-            onPressed: vm.submit,
-            child: const Text('Retry'),
-          ),
-        ],
-      );
-    }
+    if (vm.loading) return const LoadingView();
+    if (error != null) return ErrorView(message: error, onRetry: vm.submit);
     if (vm.hasSearched && vm.results.isEmpty) {
       return EmptyState(
         icon: Icons.search_off,
