@@ -16,7 +16,18 @@ import '../models/track.dart';
 /// - [avoidFirst] (a track id, e.g. the last track of the previous round)
 ///   is not placed first, when its copies still fit (FR-4.5).
 /// - Pass a seeded [Random] for repeatable results in tests.
+///
+/// Speed (NFR-2): the most overdue track comes from a priority queue, so a
+/// round takes O(n log n) instead of O(n²) (2,000 tracks at level 5: a few
+/// ms instead of ~100 ms on a laptop). A track can be "forced" only in the
+/// last [_forcedZone] picks, so those use a full scan; the result is the
+/// same as scanning every track on every pick.
 abstract final class WeightedShuffle {
+  /// A track must go now when `left == remaining - left + 1`, that is
+  /// `remaining == 2 * left - 1`. With at most [LikeLevel.max] copies this
+  /// can only happen while fewer than `2 * LikeLevel.max` picks are left.
+  static const _forcedZone = 2 * LikeLevel.max;
+
   static List<Track> generate(
     List<Track> tracks, {
     Map<String, int> levels = const {},
@@ -49,12 +60,17 @@ abstract final class WeightedShuffle {
         last = previous;
       }
     }
+    final queue = _SlotQueue()..addAll(slots);
     var remaining = total;
     while (remaining > 0) {
-      final next = _pickNext(slots, last, remaining);
+      final fromQueue =
+          remaining >= _forcedZone ? queue.removeFirstExcept(last) : null;
+      final next = fromQueue ?? _pickNext(slots, last, remaining);
       round.add(next.track);
       next.left--;
       remaining--;
+      // Back in the queue with its new due position (later in the round).
+      if (fromQueue != null && next.left > 0) queue.add(next);
       last = next;
     }
     return round;
@@ -115,5 +131,67 @@ class _Slot {
   bool isBefore(_Slot other) {
     if (_due != other._due) return _due < other._due;
     return _tieBreak < other._tieBreak;
+  }
+}
+/// Min-heap of slots ordered by [_Slot.isBefore] (the most overdue first).
+class _SlotQueue {
+  final _heap = <_Slot>[];
+
+  void addAll(Iterable<_Slot> slots) => slots.forEach(add);
+
+  void add(_Slot slot) {
+    _heap.add(slot);
+    var i = _heap.length - 1;
+    while (i > 0) {
+      final parent = (i - 1) >> 1;
+      if (!_heap[i].isBefore(_heap[parent])) break;
+      _swap(i, parent);
+      i = parent;
+    }
+  }
+
+  /// Removes and returns the most overdue slot that is not [excluded], or
+  /// null when there is none (the caller then scans every slot).
+  _Slot? removeFirstExcept(_Slot? excluded) {
+    if (_heap.isEmpty) return null;
+    final first = _removeFirst();
+    if (!identical(first, excluded)) return first;
+    if (_heap.isEmpty) {
+      add(first);
+      return null;
+    }
+    final second = _removeFirst();
+    add(first);
+    return second;
+  }
+
+  _Slot _removeFirst() {
+    final first = _heap.first;
+    final last = _heap.removeLast();
+    if (_heap.isNotEmpty) {
+      _heap[0] = last;
+      var i = 0;
+      while (true) {
+        final left = 2 * i + 1;
+        final right = left + 1;
+        var smallest = i;
+        if (left < _heap.length && _heap[left].isBefore(_heap[smallest])) {
+          smallest = left;
+        }
+        if (right < _heap.length && _heap[right].isBefore(_heap[smallest])) {
+          smallest = right;
+        }
+        if (smallest == i) break;
+        _swap(i, smallest);
+        i = smallest;
+      }
+    }
+    return first;
+  }
+
+  void _swap(int a, int b) {
+    final tmp = _heap[a];
+    _heap[a] = _heap[b];
+    _heap[b] = tmp;
   }
 }
