@@ -11,8 +11,8 @@ import '../../domain/models/discover_mode.dart';
 import '../../domain/models/discover_parameter.dart';
 import '../../domain/models/filter_criteria.dart';
 import '../../domain/models/playlist_draft.dart';
-import '../../domain/models/rate_limited_exception.dart';
 import '../../domain/models/result.dart';
+import '../../shared/error_message.dart' as shared;
 
 /// State of Discover (FR-10): which mode is running, the last error and
 /// the own-parameter chips (FR-10.5). A successful run returns a
@@ -77,8 +77,7 @@ class DiscoverViewModel extends ChangeNotifier {
 
   /// A service is limiting requests (too many in a short time).
   static String rateLimitedText(String service) =>
-      '$service is limiting requests right now. Wait a few minutes and '
-      'try again.';
+      shared.rateLimitedText(service);
 
   DiscoverMode? _running;
   int _searchId = 0;
@@ -252,10 +251,9 @@ class DiscoverViewModel extends ChangeNotifier {
         _errorMessage = emptyText;
       case Error(:final error):
         debugPrint('Discover $mode failed: $error');
-        _errorMessage = switch (error) {
-          RateLimitedException(:final service) => rateLimitedText(service),
-          _ => errorText,
-        };
+        // Rate limit (which service), no network or an invalid
+        // ListenBrainz token get their own text.
+        _errorMessage = shared.describeError(error, fallback: errorText);
     }
 
     _running = null;

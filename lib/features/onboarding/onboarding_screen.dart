@@ -96,8 +96,12 @@ class _LoginStep extends StatelessWidget {
         const SizedBox(height: 16),
         Text('Welcome to PlayTier', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text(
-          'Log in with your Spotify Premium account to start.',
+        Text(
+          vm.returning
+              ? 'You are logged out of Spotify (logged out or the session '
+                  'expired). Log in again to continue: your levels and '
+                  'playlists are still here.'
+              : 'Log in with your Spotify Premium account to start.',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
