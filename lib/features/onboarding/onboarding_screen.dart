@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/theme/preset_palettes.dart';
 import '../../domain/models/home_playlists_option.dart';
+import '../../shared/widgets/app_logo.dart';
 import 'onboarding_view_model.dart';
 
 /// Login → main playlist → Home playlists option → palette (FR-1).
@@ -95,11 +96,7 @@ class _LoginStep extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.queue_music,
-              size: 72,
-              color: theme.colorScheme.primary,
-            ),
+            const AppLogo(size: 96),
             const SizedBox(height: 16),
             Text('Welcome to PlayTier', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),

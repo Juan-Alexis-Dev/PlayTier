@@ -147,14 +147,11 @@ class PlaybackRepository {
 
       final written = await _playlists
           .writePlaybackPlaylist([for (final t in tracks) t.uri]);
-      final String contextUri;
-      switch (written) {
-        case Ok(:final value):
-          contextUri = value;
-          _uploadCover(value);
-        case Error(:final error):
-          return Result.error(error);
-      }
+      // Not a `final` assigned inside a switch: captured by the closure
+      // below, that crashed the AOT compiler (release builds, Dart 3.14).
+      if (written case Error(:final error)) return Result.error(error);
+      final contextUri = (written as Ok<String>).value;
+      _uploadCover(contextUri);
       if (isStale()) return const Result.ok(null);
 
       final result = await _run(
@@ -179,14 +176,10 @@ class PlaybackRepository {
 
         final written = await _playlists
             .writePlaybackPlaylist([for (final t in round) t.uri]);
-        final String contextUri;
-        switch (written) {
-          case Ok(:final value):
-            contextUri = value;
-            _uploadCover(value);
-          case Error(:final error):
-            return Result.error(error);
-        }
+        // Same shape as playTracks (AOT compiler crash).
+        if (written case Error(:final error)) return Result.error(error);
+        final contextUri = (written as Ok<String>).value;
+        _uploadCover(contextUri);
         if (isStale()) return const Result.ok(null);
 
         // The session listens before playing, so the first player state
