@@ -89,32 +89,41 @@ class _LoginStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.queue_music, size: 72, color: theme.colorScheme.primary),
-        const SizedBox(height: 16),
-        Text('Welcome to PlayTier', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(
-          vm.returning
-              ? 'You are logged out of Spotify (logged out or the session '
-                  'expired). Log in again to continue: your levels and '
-                  'playlists are still here.'
-              : 'Log in with your Spotify Premium account to start.',
-          textAlign: TextAlign.center,
+    // Scrolls with large system font sizes instead of overflowing.
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.queue_music,
+              size: 72,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text('Welcome to PlayTier', style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text(
+              vm.returning
+                  ? 'You are logged out of Spotify (logged out or the session '
+                      'expired). Log in again to continue: your levels and '
+                      'playlists are still here.'
+                  : 'Log in with your Spotify Premium account to start.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: vm.busy ? null : vm.login,
+              icon: const Icon(Icons.login),
+              label: const Text('Log in with Spotify'),
+            ),
+            if (vm.busy) ...[
+              const SizedBox(height: 16),
+              const Text('Finish the login in your browser…'),
+            ],
+          ],
         ),
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: vm.busy ? null : vm.login,
-          icon: const Icon(Icons.login),
-          label: const Text('Log in with Spotify'),
-        ),
-        if (vm.busy) ...[
-          const SizedBox(height: 16),
-          const Text('Finish the login in your browser…'),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -258,30 +267,35 @@ class _PaletteStep extends StatelessWidget {
           runSpacing: 16,
           children: [
             for (final palette in PresetPalettes.all)
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => vm.selectPalette(palette),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: Color(palette.seed),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: palette == vm.palette
-                                ? colorScheme.onSurface
-                                : Colors.transparent,
-                            width: 3,
+              // The selected palette is only shown by a ring: tell screen
+              // readers too.
+              Semantics(
+                selected: palette == vm.palette,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => vm.selectPalette(palette),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Color(palette.seed),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: palette == vm.palette
+                                  ? colorScheme.onSurface
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(palette.name),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(palette.name),
+                      ],
+                    ),
                   ),
                 ),
               ),

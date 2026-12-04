@@ -23,10 +23,11 @@ typedef PaletteCheck = ({Palette? palette, List<String> errors});
 ///
 /// Rules: `name` (1–[maxNameLength] chars) and `seed` are required;
 /// `version` is optional but must be [version]; colors are `#RRGGBB`;
-/// only the three overrides above are allowed. Contrast (WCAG): light
-/// text on `background`/`surface` at least [minTextContrast] (this also
-/// keeps them dark, FR-15.1), and `lyricsHighlight` on the background at
-/// least [minHighlightContrast].
+/// only the three overrides above are allowed. Contrast (WCAG): text on
+/// `background`/`surface` at least [minTextContrast], checked with the
+/// dimmer secondary text ([secondaryTextColor]) so every text passes (this
+/// also keeps them dark, FR-15.1), and `lyricsHighlight` on the background
+/// at least [minHighlightContrast].
 abstract final class PaletteValidator {
   static const version = 1;
   static const maxNameLength = 40;
@@ -35,6 +36,11 @@ abstract final class PaletteValidator {
 
   /// Light text color of Material 3 dark schemes (≈ `onSurface`).
   static const textColor = 0xFFE6E1E5;
+
+  /// Dimmer text of Material 3 dark schemes (≈ `onSurfaceVariant`):
+  /// subtitles, artist names, empty states. Darker than [textColor], so a
+  /// background that passes with it passes with both.
+  static const secondaryTextColor = 0xFFCAC4D0;
 
   /// Background used for the highlight check when the file has none
   /// (≈ Material 3 dark `surface`).
@@ -86,7 +92,8 @@ abstract final class PaletteValidator {
 
     final darkColors = [('background', background), ('surface', surface)];
     for (final (key, color) in darkColors) {
-      if (color != null && contrast(textColor, color) < minTextContrast) {
+      if (color != null &&
+          contrast(secondaryTextColor, color) < minTextContrast) {
         errors.add('"$key" is too light: text would be hard to read.');
       }
     }
