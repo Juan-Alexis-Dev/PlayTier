@@ -179,17 +179,39 @@ flutter pub get
 flutter run --dart-define-from-file=config.json
 ```
 
-Release builds:
+### 6. Release packages (optional)
 
 ```bash
-flutter build apk --release --dart-define-from-file=config.json      # Android
-flutter build linux --release --dart-define-from-file=config.json    # Linux
-flutter build windows --release --dart-define-from-file=config.json  # Windows
+tool/build_release.sh            # on Linux: Android APK + Linux tar.gz (+ AppImage)
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1   # on Windows: zip
 ```
 
-On Linux, `linux/packaging/install.sh` installs the release build for your user, with its name and icon in the app launcher (`--remove` uninstalls it).
+The packages go to `dist/` (git-ignored) with a `SHA256SUMS` file:
 
-### 6. First launch
+| Package | Contents |
+|---|---|
+| `PlayTier-<version>-android.apk` | Universal APK (arm64, arm, x86_64). |
+| `PlayTier-<version>-linux-x64.tar.gz` | App bundle, `.desktop` file, icon and `install.sh` (installs it in your launcher; `--remove` uninstalls). |
+| `PlayTier-<version>-x86_64.AppImage` | Single file: `chmod +x` and run. Built only if [`appimagetool`](https://github.com/AppImage/appimagetool/releases) is on `PATH` (or `APPIMAGETOOL=/path`). |
+| `PlayTier-<version>-windows-x64.zip` | Unzip and run `playtier.exe` (Visual C++ runtime included). |
+
+**Signing the APK:** create a keystore once, outside the repository, and back it up (without it you cannot publish updates that install over the old APK):
+
+```bash
+keytool -genkey -v -keystore ~/keys/playtier-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias playtier
+cp android/key.properties.example android/key.properties   # then fill it in (git-ignored)
+keytool -list -v -keystore ~/keys/playtier-release.jks -alias playtier | grep SHA1
+```
+
+Add that SHA-1 to the Spotify Dashboard as a second Android entry (same package), next to the debug one. Without `android/key.properties`, release APKs are signed with the debug key (testing only).
+
+Linux packages use the system GTK, `libsecret` and a keyring (see step 4); build them on the oldest distribution you want to support, because they need its glibc version or newer.
+
+From the repository, `linux/packaging/install.sh` also installs your own release build (`flutter build linux --release …` first).
+
+### 7. First launch
 
 1. **Log in with Spotify** (your browser opens; come back to the app when it says so).
 2. **Choose your main playlist.** It must be a playlist you own: Spotify only lets apps in Development Mode read the items of your own playlists.
