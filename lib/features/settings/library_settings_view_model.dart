@@ -10,6 +10,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
+import '../../shared/error_message.dart';
 
 /// Settings → Account and Library (FR-1.5): log out, main playlist, Home
 /// playlists option and manual sync.
@@ -129,8 +130,8 @@ class LibrarySettingsViewModel extends ChangeNotifier {
         // Genres of new artists, in the background (FR-2.5).
         unawaited(_genres.enrichMissing());
         return success;
-      case Error():
-        return 'Could not sync with Spotify.';
+      case Error(:final error):
+        return describeError(error, fallback: 'Could not sync with Spotify.');
     }
   }
 

@@ -4,6 +4,7 @@ import '../../data/repositories/about_repository.dart';
 import '../../domain/models/playback_state.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/track_about.dart';
+import '../../shared/error_message.dart';
 
 /// State of the About sheet (FR-14) for one track.
 ///
@@ -40,8 +41,9 @@ class AboutViewModel extends ChangeNotifier {
     switch (result) {
       case Ok(:final value):
         _about = value;
-      case Error():
-        _error = 'Could not load the track info.';
+      case Error(:final error):
+        _error =
+            describeError(error, fallback: 'Could not load the track info.');
     }
     _loading = false;
     _notify();

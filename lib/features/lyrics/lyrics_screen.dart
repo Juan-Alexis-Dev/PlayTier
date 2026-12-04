@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../domain/models/lyrics.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_view.dart';
+import '../../shared/widgets/loading_view.dart';
 import 'lyrics_view_model.dart';
 
 /// Lyrics of the current track (FR-13). Replaces the song view: the top
@@ -86,23 +89,16 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vm.track == null) {
-      return const Center(child: Text('Nothing is playing.'));
-    }
-    if (vm.loading) return const Center(child: CircularProgressIndicator());
-    if (vm.error case final error?) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(error),
-            TextButton.icon(
-              onPressed: vm.retry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
+      return const Center(
+        child: EmptyState(
+          icon: Icons.music_off,
+          message: 'Nothing is playing. Play a track to see its lyrics.',
         ),
       );
+    }
+    if (vm.loading) return const Center(child: LoadingView());
+    if (vm.error case final error?) {
+      return Center(child: ErrorView(message: error, onRetry: vm.retry));
     }
 
     final lyrics = vm.lyrics;

@@ -9,6 +9,7 @@ import '../../domain/engines/playlist_name_generator.dart';
 import '../../domain/models/playlist_draft.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
+import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 
 /// What the preview finished with, so the screen can close and report it.
@@ -114,8 +115,11 @@ class PreviewViewModel extends ChangeNotifier {
           nameToSave,
           [for (final t in _tracks) t.uri],
         );
-        if (created case Error()) {
-          return 'Could not create the playlist in Spotify.';
+        if (created case Error(:final error)) {
+          return describeError(
+            error,
+            fallback: 'Could not create the playlist in Spotify.',
+          );
         }
         _outcome = PreviewOutcome.saved;
         return null;

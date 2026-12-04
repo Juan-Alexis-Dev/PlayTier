@@ -17,6 +17,7 @@ import '../../domain/models/playlist_draft.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/sort_option.dart';
 import '../../domain/models/track.dart';
+import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../filters/filter_view_model.dart';
 
@@ -301,8 +302,10 @@ class PlaylistViewModel extends ChangeNotifier {
 
     if (_fromDatabase) {
       final result = await _library.syncIfChanged();
-      if (result case Error()) {
-        _errorMessage = 'Could not sync with Spotify. Showing saved data.';
+      if (result case Error(:final error)) {
+        final reason =
+            describeError(error, fallback: 'Could not sync with Spotify.');
+        _errorMessage = '$reason Showing saved data.';
       }
       if (isMain) await _loadInfo();
     } else {
@@ -436,8 +439,11 @@ class PlaylistViewModel extends ChangeNotifier {
         _artistNames = value.artistNames;
         _allTracks = value.tracks;
         _refresh();
-      case Error():
-        _errorMessage = 'Could not load this playlist from Spotify.';
+      case Error(:final error):
+        _errorMessage = describeError(
+          error,
+          fallback: 'Could not load this playlist from Spotify.',
+        );
     }
     _loaded = true;
   }

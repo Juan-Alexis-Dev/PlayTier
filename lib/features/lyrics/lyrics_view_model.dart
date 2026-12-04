@@ -7,6 +7,7 @@ import '../../domain/engines/lyrics_sync.dart';
 import '../../domain/models/lyrics.dart';
 import '../../domain/models/playback_state.dart';
 import '../../domain/models/result.dart';
+import '../../shared/error_message.dart';
 import '../player/player_view_model.dart';
 
 /// State of the Lyrics screen (FR-13).
@@ -110,8 +111,8 @@ class LyricsViewModel extends ChangeNotifier {
       case Ok(:final value):
         _loaded = value;
         _loadedUri = uri;
-      case Error():
-        _error = 'Could not load the lyrics.';
+      case Error(:final error):
+        _error = describeError(error, fallback: 'Could not load the lyrics.');
     }
     _loading = false;
     _lastLine = currentLine;

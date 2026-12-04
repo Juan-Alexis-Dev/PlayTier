@@ -7,6 +7,7 @@ import '../../data/repositories/playlist_repository.dart';
 import '../../data/repositories/search_repository.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/search_result.dart';
+import '../../shared/error_message.dart';
 
 /// State of the Spotify search (FR-9).
 ///
@@ -141,7 +142,10 @@ class SearchViewModel extends ChangeNotifier {
         debugPrint('Search failed: $error');
         _results = const [];
         _hasMore = false;
-        _errorMessage = 'Search failed. Check your connection and try again.';
+        _errorMessage = describeError(
+          error,
+          fallback: 'Search failed. Check your connection and try again.',
+        );
     }
     notifyListeners();
   }
