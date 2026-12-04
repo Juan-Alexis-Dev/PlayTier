@@ -1,0 +1,9 @@
+# Copy to android/key.properties (git-ignored) and fill in.
+# Create the keystore once, OUTSIDE the repository, and back it up:
+#   keytool -genkey -v -keystore ~/keys/playtier-release.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias playtier
+# Losing it means users cannot update the app over the old one.
+storePassword=your-store-password
+keyPassword=your-key-password
+keyAlias=playtier
+storeFile=/home/your-user/keys/playtier-release.jks
