@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_info.dart';
+import '../../../shared/widgets/app_logo.dart';
 
 /// Settings → About: app version, open-source licenses and the data
 /// sources PlayTier uses (attributions).
@@ -44,6 +45,7 @@ class AboutSection extends StatelessWidget {
         const AboutListTile(
           icon: Icon(Icons.info_outline),
           applicationName: AppInfo.name,
+          applicationIcon: AppLogo(size: 48),
           applicationVersion: AppInfo.version,
           applicationLegalese: '${AppInfo.license}\n'
               'Not affiliated with or endorsed by Spotify.',

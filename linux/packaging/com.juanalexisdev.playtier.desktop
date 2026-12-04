@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PlayTier
+GenericName=Spotify companion
+Comment=Filter, sort and play your main Spotify playlist with like levels
+Exec=playtier
+Icon=com.juanalexisdev.playtier
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=Spotify;playlist;shuffle;music;
+StartupWMClass=com.juanalexisdev.playtier
