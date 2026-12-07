@@ -22,17 +22,21 @@ typedef LbRadioRecording = ({
 /// `Authorization: Token <token>`. ListenBrainz rate-limits per token and
 /// answers 429 when exceeded.
 class ListenBrainzService {
+  /// [readToken] gives the current token on every request (Settings → API
+  /// keys); without it, the fixed [token] is used.
   ListenBrainzService(
     this._client, {
-    this.token = '',
+    String token = '',
+    String Function()? readToken,
     this.requestTimeout = const Duration(seconds: 20),
-  });
+  }) : _readToken = readToken ?? (() => token);
 
   final http.Client _client;
+  final String Function() _readToken;
+  final Duration requestTimeout;
 
   /// ListenBrainz user token; empty = no Authorization header.
-  final String token;
-  final Duration requestTimeout;
+  String get token => _readToken();
 
   Map<String, String> get _headers => {
         'User-Agent': userAgent,
@@ -165,6 +169,20 @@ class ListenBrainzService {
       for (final item in _payloadList(json, 'artists'))
         if (item['artist_name'] is String) item['artist_name'] as String,
     ];
+  }
+
+  /// Whether ListenBrainz accepts [token] (`/validate-token`). Throws on
+  /// network errors and unexpected answers.
+  Future<bool> validateToken(String token) async {
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/validate-token'),
+      headers: {'User-Agent': userAgent, 'Authorization': 'Token $token'},
+    ).timeout(requestTimeout);
+    if (response.statusCode == 400 || response.statusCode == 401) {
+      return false;
+    }
+    final json = _decode(response);
+    return json is Map<String, dynamic> && json['valid'] == true;
   }
 
   Future<Object?> _get(String path, [Map<String, String>? params]) async {
