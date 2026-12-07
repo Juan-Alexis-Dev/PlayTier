@@ -76,8 +76,8 @@ const sessionExpiredText =
     'Your Spotify session expired. Log out and log in again in Settings.';
 
 const listenBrainzTokenText =
-    'ListenBrainz rejected your token. Check LISTENBRAINZ_TOKEN in '
-    'config.json (listenbrainz.org → Settings → User token).';
+    'ListenBrainz rejected your token. Paste it again in Settings → API '
+    'keys (listenbrainz.org → Settings → User token).';
 
 /// Message for the user. Known causes (no network, rate limit, expired
 /// session, ListenBrainz token) get a shared text; anything else gets

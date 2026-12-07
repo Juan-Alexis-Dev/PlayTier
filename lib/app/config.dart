@@ -2,13 +2,16 @@ import 'dart:io' show Platform;
 
 /// App configuration read at compile time.
 ///
-/// Values come from `config.json` (git-ignored) passed with:
+/// Optional values come from `config.json` (git-ignored) passed with:
 ///
 /// ```bash
 /// flutter run --dart-define-from-file=config.json
 /// ```
 ///
-/// See `config.example.json` for the expected keys.
+/// See `config.example.json`. The Spotify Client ID and the ListenBrainz
+/// token are only **defaults** for the first-launch screens: users enter
+/// their own keys in the app (`ApiKeysRepository`), so public builds are
+/// made without `config.json`. The redirect URIs have fixed defaults.
 class AppConfig {
   const AppConfig({
     required this.spotifyClientId,
@@ -24,17 +27,29 @@ class AppConfig {
   /// Missing keys become empty strings; check [missingKeys] at startup.
   const AppConfig.fromEnvironment()
       : spotifyClientId = const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
-        spotifyRedirectUriDesktop =
-            const String.fromEnvironment('SPOTIFY_REDIRECT_URI_DESKTOP'),
-        spotifyRedirectUriAndroid =
-            const String.fromEnvironment('SPOTIFY_REDIRECT_URI_ANDROID'),
-        spotifyRedirectUriAppRemote =
-            const String.fromEnvironment('SPOTIFY_REDIRECT_URI_APP_REMOTE'),
+        spotifyRedirectUriDesktop = const String.fromEnvironment(
+          'SPOTIFY_REDIRECT_URI_DESKTOP',
+          defaultValue: defaultRedirectUriDesktop,
+        ),
+        spotifyRedirectUriAndroid = const String.fromEnvironment(
+          'SPOTIFY_REDIRECT_URI_ANDROID',
+          defaultValue: defaultRedirectUriAndroid,
+        ),
+        spotifyRedirectUriAppRemote = const String.fromEnvironment(
+          'SPOTIFY_REDIRECT_URI_APP_REMOTE',
+          defaultValue: defaultRedirectUriAppRemote,
+        ),
         lastFmApiKey = const String.fromEnvironment('LASTFM_API_KEY'),
         listenBrainzToken =
             const String.fromEnvironment('LISTENBRAINZ_TOKEN');
 
-  /// Client ID of the Spotify developer app.
+  /// Redirect URIs every user registers in their Spotify app (shown on
+  /// the first-launch Spotify screen).
+  static const defaultRedirectUriDesktop = 'http://127.0.0.1:43821/callback';
+  static const defaultRedirectUriAndroid = 'playtier://callback';
+  static const defaultRedirectUriAppRemote = 'playtier://app-remote';
+
+  /// Default Client ID of the Spotify developer app (may be empty).
   final String spotifyClientId;
 
   /// Loopback redirect for desktop login (e.g. `http://127.0.0.1:43821/callback`).
@@ -64,11 +79,10 @@ class AppConfig {
   /// True when the Last.fm key is set.
   bool get hasLastFmKey => lastFmApiKey.isNotEmpty;
 
-  /// Names of the required keys that are empty.
-  ///
-  /// The Last.fm key is not required yet; use [hasLastFmKey] for it.
+  /// Names of the required keys that are empty (only possible when
+  /// `config.json` sets a redirect URI to ""). The Spotify Client ID is
+  /// entered in the app.
   List<String> get missingKeys => [
-        if (spotifyClientId.isEmpty) 'SPOTIFY_CLIENT_ID',
         if (spotifyRedirectUriDesktop.isEmpty) 'SPOTIFY_REDIRECT_URI_DESKTOP',
         if (spotifyRedirectUriAndroid.isEmpty) 'SPOTIFY_REDIRECT_URI_ANDROID',
         if (spotifyRedirectUriAppRemote.isEmpty)

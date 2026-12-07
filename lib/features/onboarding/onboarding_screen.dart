@@ -2,11 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme/preset_palettes.dart';
+import '../../domain/models/api_kind.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../shared/widgets/app_logo.dart';
+import '../api_keys/api_key_form.dart';
+import '../api_keys/api_key_info.dart';
 import 'onboarding_view_model.dart';
 
-/// Login → main playlist → Home playlists option → palette (FR-1).
+/// API keys (one screen per API) → login → main playlist → Home playlists
+/// option → palette (FR-1).
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
 
@@ -34,20 +38,24 @@ class OnboardingScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Expanded(
                     child: switch (vm.step) {
+                      OnboardingStep.spotifyApi ||
+                      OnboardingStep.listenBrainzApi =>
+                        _ApiStep(vm),
                       OnboardingStep.login => _LoginStep(vm),
                       OnboardingStep.mainPlaylist => _MainPlaylistStep(vm),
                       OnboardingStep.homePlaylists => _HomePlaylistsStep(vm),
                       OnboardingStep.palette => _PaletteStep(vm),
                     },
                   ),
-                  if (error != null) ...[
+                  // API steps show the error under their field.
+                  if (error != null && vm.step.api == null) ...[
                     const SizedBox(height: 8),
                     Text(
                       error,
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],
-                  if (vm.step != OnboardingStep.login) ...[
+                  if (vm.step.index > OnboardingStep.login.index) ...[
                     const SizedBox(height: 16),
                     _NavigationButtons(vm),
                   ],
@@ -117,10 +125,108 @@ class _LoginStep extends StatelessWidget {
             if (vm.busy) ...[
               const SizedBox(height: 16),
               const Text('Finish the login in your browser…'),
+            ] else ...[
+              const SizedBox(height: 8),
+              // E.g. the login failed because of a wrong Client ID.
+              TextButton.icon(
+                onPressed: vm.editApiKeys,
+                icon: const Icon(Icons.key),
+                label: const Text('Change API keys'),
+              ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One screen per API (first launch): what it is for, where to get it,
+/// what to do, and the field. Optional APIs can be skipped.
+class _ApiStep extends StatelessWidget {
+  const _ApiStep(this.vm);
+
+  final OnboardingViewModel vm;
+
+  Future<void> _skip(BuildContext context, ApiKind kind) async {
+    final info = ApiKeyInfo.of(kind);
+    final skip = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.info_outline),
+        title: Text('Continue without ${info.title}?'),
+        content: Text(info.missingWarning ?? ''),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Add it now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Skip'),
+          ),
+        ],
+      ),
+    );
+    if (skip == true) vm.skipApiKey();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = vm.step.api!;
+    final theme = Theme.of(context);
+    final count = ApiKind.values.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (kind == ApiKind.spotify && !vm.returning) ...[
+          Row(
+            children: [
+              const AppLogo(size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Welcome to PlayTier',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          'API ${kind.index + 1} of $count: PlayTier uses your own keys, '
+          'one screen per API. You can change them later in Settings → '
+          'API keys.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: ApiKeyForm(
+            // A new form (and text field) for each API.
+            key: ValueKey(kind),
+            kind: kind,
+            initialValue: vm.apiKeyValue(kind),
+            busy: vm.busy,
+            error: vm.errorMessage,
+            saveLabel: 'Save and continue',
+            onSave: vm.saveApiKey,
+            actions: [
+              if (kind != ApiKind.spotify)
+                TextButton(
+                  onPressed: vm.busy ? null : vm.editApiKeys,
+                  child: const Text('Back'),
+                ),
+              if (!kind.isRequired)
+                OutlinedButton(
+                  onPressed: vm.busy ? null : () => _skip(context, kind),
+                  child: const Text('Skip'),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

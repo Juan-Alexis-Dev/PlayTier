@@ -5,7 +5,10 @@ import 'package:provider/provider.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/discover_parameter_repository.dart';
 import '../data/repositories/library_repository.dart';
+import '../domain/models/api_kind.dart';
 import '../domain/models/playlist_draft.dart';
+import '../features/api_keys/api_key_screen.dart';
+import '../features/api_keys/api_key_view_model.dart';
 import '../features/home/home_view_model.dart';
 import '../features/browse/browse_screen.dart';
 import '../features/browse/browse_view_model.dart';
@@ -71,6 +74,10 @@ class AppRoutes {
 
   /// Lyrics of the current track (FR-13), opened from Now Playing.
   static const lyrics = '/lyrics';
+
+  /// Edit an API key (Settings → API keys, or a feature that needs it).
+  /// Full screen; returns true to `push` when the key was saved.
+  static String apiKey(ApiKind kind) => '/api-key/${kind.name}';
 }
 
 /// Builds the app's [GoRouter].
@@ -101,10 +108,26 @@ GoRouter createRouter({
         builder: (context, state) => ChangeNotifierProvider(
           create: (context) => OnboardingViewModel(
             auth: context.read(),
+            keys: context.read(),
             playlists: context.read(),
             settings: context.read(),
           )..init(),
           child: const OnboardingScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/api-key/:kind',
+        redirect: (context, state) => ApiKind.values
+                .any((kind) => kind.name == state.pathParameters['kind'])
+            ? null
+            : AppRoutes.settings,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => ApiKeyViewModel(
+            kind: ApiKind.values.byName(state.pathParameters['kind']!),
+            keys: context.read(),
+            auth: context.read(),
+          ),
+          child: const ApiKeyScreen(),
         ),
       ),
       GoRoute(

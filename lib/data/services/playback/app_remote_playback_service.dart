@@ -36,9 +36,14 @@ class AppRemotePlaybackService implements PlaybackService {
     this._config,
     this._api, {
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    String Function()? clientId,
+  })  : _clock = clock ?? DateTime.now,
+        _clientId = clientId ?? (() => _config.spotifyClientId);
 
   final AppConfig _config;
+
+  /// Client ID of the user's Spotify app (Settings → API keys).
+  final String Function() _clientId;
   final SpotifyApiService _api;
   final DateTime Function() _clock;
 
@@ -245,7 +250,7 @@ class AppRemotePlaybackService implements PlaybackService {
       // First run: the consent screen must be opened from the foreground.
       try {
         await sdk.SpotifySdk.getAccessToken(
-          clientId: _config.spotifyClientId,
+          clientId: _clientId(),
           redirectUrl: _config.spotifyRedirectUriAppRemote,
           scope: 'app-remote-control',
         ).timeout(_authorizeTimeout);
@@ -259,7 +264,7 @@ class AppRemotePlaybackService implements PlaybackService {
   Future<void> _connect({Duration timeout = _connectTimeout}) async {
     _log('connecting');
     final ok = await sdk.SpotifySdk.connectToSpotifyRemote(
-      clientId: _config.spotifyClientId,
+      clientId: _clientId(),
       redirectUrl: _config.spotifyRedirectUriAppRemote,
     ).timeout(timeout);
     _log('connected=$ok');

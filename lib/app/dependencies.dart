@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/about_repository.dart';
+import '../data/repositories/api_keys_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/discover_parameter_repository.dart';
 import '../data/repositories/discover_repository.dart';
@@ -56,19 +57,33 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   final secureStorage = SecureStorageService();
   // Palette and levels files (FR-15, FR-3.5).
   final fileService = FileService(const FilePickerDialogs());
-  final authService = SpotifyAuthService(config);
   // MusicBrainz, ListenBrainz, Wikipedia and LRCLIB need no Spotify
   // token: plain client.
   final externalClient = http.Client();
   final musicBrainzService = MusicBrainzService(externalClient);
+
+  // The user's API keys (first launch, Settings → API keys); config.json
+  // only gives defaults. Services read the current key on every request.
+  late final ApiKeysRepository apiKeysRepository;
+  final listenBrainzService = ListenBrainzService(
+    externalClient,
+    readToken: () => apiKeysRepository.current.listenBrainzToken,
+  );
+  apiKeysRepository = ApiKeysRepository(
+    storage: secureStorage,
+    listenBrainz: listenBrainzService,
+    defaultSpotifyClientId: config.spotifyClientId,
+    defaultListenBrainzToken: config.listenBrainzToken,
+  );
+  await apiKeysRepository.load();
+  String spotifyClientId() => apiKeysRepository.current.spotifyClientId;
+
+  final authService = SpotifyAuthService(config, clientId: spotifyClientId);
   // Free music data for Discover, own parameters and About (v0.8). Last.fm
   // keys need a Pro account since 2026-12-01, so Last.fm is not used.
   final musicData = OpenMusicService(
     musicBrainz: musicBrainzService,
-    listenBrainz: ListenBrainzService(
-      externalClient,
-      token: config.listenBrainzToken,
-    ),
+    listenBrainz: listenBrainzService,
     wikipedia: WikipediaService(externalClient),
   );
   final lrcLibService = LrcLibService(externalClient);
@@ -90,7 +105,11 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final apiService = SpotifyApiService(httpClient);
   final PlaybackService playbackService;
   if (Platform.isAndroid) {
-    final remote = AppRemotePlaybackService(config, apiService);
+    final remote = AppRemotePlaybackService(
+      config,
+      apiService,
+      clientId: spotifyClientId,
+    );
     // Now Playing and the mini-player catch up with Spotify when the app
     // opens (after login) and when it comes back from the background
     // (lost pushes, dropped connection). After the first frame, so the
@@ -148,8 +167,9 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     api: apiService,
     db: database,
     // Discover needs ListenBrainz, which needs a token; without it the
-    // Discover section shows how to add one.
-    lastFm: config.hasListenBrainzToken ? musicData : null,
+    // Discover section asks for one.
+    lastFm: musicData,
+    hasToken: () => apiKeysRepository.current.hasListenBrainzToken,
   );
   final discoverParameterRepository =
       DiscoverParameterRepository(lastFm: musicData);
@@ -190,6 +210,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     Provider.value(value: database),
     Provider.value(value: fileService),
     Provider.value(value: authRepository),
+    Provider.value(value: apiKeysRepository),
     Provider.value(value: settingsRepository),
     Provider.value(value: themeRepository),
     Provider.value(value: playlistRepository),

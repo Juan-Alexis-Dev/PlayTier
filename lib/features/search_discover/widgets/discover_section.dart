@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/router.dart';
+import '../../../domain/models/api_kind.dart';
 import '../../../domain/models/discover_mode.dart';
-import '../../../shared/widgets/empty_state.dart';
+import '../../api_keys/missing_api_dialog.dart';
 import '../discover_view_model.dart';
 import 'discover_card.dart';
 import 'parameter_chips_input.dart';
@@ -33,26 +34,35 @@ class DiscoverSection extends StatelessWidget {
     }
   }
 
+  /// Without the ListenBrainz token: explains it and opens its screen.
+  Future<void> _askForToken(BuildContext context) async {
+    final vm = context.read<DiscoverViewModel>();
+    await showMissingApiDialog(
+      context,
+      kind: ApiKind.listenBrainz,
+      feature: 'Discover',
+    );
+    if (context.mounted) vm.refreshAvailability();
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DiscoverViewModel>();
     final theme = Theme.of(context);
+    final available = vm.isAvailable;
 
-    if (!vm.isAvailable) {
-      return const EmptyState(
-        icon: Icons.explore_off,
-        message: 'Discover needs a free ListenBrainz token: create an '
-            'account at listenbrainz.org, copy the token from Settings and '
-            'add it to config.json as LISTENBRAINZ_TOKEN.',
-      );
-    }
-
+    // Without the token the cards stay visible: tapping one says what is
+    // missing and how to add it.
     Widget card(DiscoverMode mode) => DiscoverCard(
           mode: mode,
           loading: vm.running == mode,
           comingSoon: !vm.isReady(mode),
           waitLeft: vm.cooldownLeft(mode),
-          onTap: vm.canRun(mode) ? () => _run(context, mode) : null,
+          onTap: !available && vm.isReady(mode)
+              ? () => _askForToken(context)
+              : vm.canRun(mode)
+                  ? () => _run(context, mode)
+                  : null,
         );
 
     // Two rows of two cards with the same height (symmetric grid).
@@ -75,6 +85,10 @@ class DiscoverSection extends StatelessWidget {
         children: [
           Text('Want new music? Try these:', style: theme.textTheme.titleLarge),
           const SizedBox(height: 12),
+          if (!available) ...[
+            _MissingTokenBanner(onAdd: () => _askForToken(context)),
+            const SizedBox(height: 12),
+          ],
           ParameterChipsInput(
             onRun: () => _run(context, DiscoverMode.custom),
           ),
@@ -83,6 +97,33 @@ class DiscoverSection extends StatelessWidget {
           const SizedBox(height: 8),
           row(modes[2], modes[3]),
         ],
+      ),
+    );
+  }
+}
+/// Discover is off: says why, with a button to add the token.
+class _MissingTokenBanner extends StatelessWidget {
+  const _MissingTokenBanner({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: colors.secondaryContainer,
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(Icons.key_off, color: colors.onSecondaryContainer),
+        title: Text(
+          'Discover needs a free ListenBrainz token.',
+          style: TextStyle(color: colors.onSecondaryContainer),
+        ),
+        subtitle: Text(
+          'Search and every other feature work without it.',
+          style: TextStyle(color: colors.onSecondaryContainer),
+        ),
+        trailing: TextButton(onPressed: onAdd, child: const Text('Add')),
       ),
     );
   }
