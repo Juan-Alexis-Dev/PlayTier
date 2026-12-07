@@ -18,15 +18,34 @@
 
 PlayTier works on top of the official Spotify app (Android, Linux, Windows). Keep every song in a single **main playlist**, give each song a **like level from 1 to 5**, and PlayTier builds genre and artist playlists, filters and sorts in milliseconds, and plays a **weighted shuffle** where a level-5 song comes up five times as often as a level-1 song, never twice in a row.
 
+<table align="center">
+  <tr>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/home.png" alt="Home" width="160"><br>
+      <b>Home</b><br><sub>Main, Liked and your playlists</sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/playlist.png" alt="Playlist" width="160"><br>
+      <b>Playlist</b><br><sub>Play, shuffle, sort and filter</sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/now_playing.png" alt="Now Playing" width="160"><br>
+      <b>Now Playing</b><br><sub>Like levels with stars</sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/discover.png" alt="Discover" width="160"><br>
+      <b>Discover</b><br><sub>New music for you</sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/settings.png" alt="Settings" width="160"><br>
+      <b>Settings</b><br><sub>Keys, levels, palettes</sub>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home" width="19%"><br>
-  <img src="docs/screenshots/playlist.png" alt="Main playlist with filters" width="19%"><br>
-  <img src="docs/screenshots/now_playing.png" alt="Now Playing with like levels" width="19%"><br>
-  <img src="docs/screenshots/discover.png" alt="Search and Discover" width="19%"><br>
-  <img src="docs/screenshots/settings.png" alt="Settings" width="19%"><br>
-</p>
-<p align="center">
-  <img src="docs/screenshots/desktop.png" alt="PlayTier on Linux" width="80%"><br>
+  <img src="docs/screenshots/desktop.png" alt="PlayTier on Linux" width="90%"><br>
+  <sub>Desktop (Linux): navigation rail, playlist and mini-player</sub>
 </p>
 
 ## Contents
