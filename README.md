@@ -294,7 +294,7 @@ lib/
 
 Main packages: `provider`, `go_router`, `drift`, `http`, `app_links`, `url_launcher`, `flutter_secure_storage`, `spotify_sdk`, `file_picker`, `image`.
 
-More detail: [requirements](docs/requirements.md) · [architecture](docs/architecture.md) · [roadmap](docs/roadmap.md) · [test reports](docs/testing/).
+More detail: [requirements](docs/requirements.md) · [architecture](docs/architecture.md) · [roadmap](docs/roadmap.md) · [test reports](docs/testing/) · [changelog](CHANGELOG.md).
 
 ## Development
 
