@@ -10,8 +10,8 @@ Future<void> main() async {
 
   const config = AppConfig.fromEnvironment();
   if (!config.isValid) {
-    debugPrint('Missing config keys: ${config.missingKeys.join(', ')}. '
-        'Run with --dart-define-from-file=config.json');
+    debugPrint('Empty config keys: ${config.missingKeys.join(', ')}. '
+        'Remove them from config.json to use the defaults.');
   }
 
   final providers = await buildProviders(config);

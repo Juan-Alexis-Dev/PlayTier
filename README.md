@@ -19,14 +19,14 @@
 PlayTier works on top of the official Spotify app (Android, Linux, Windows). Keep every song in a single **main playlist**, give each song a **like level from 1 to 5**, and PlayTier builds genre and artist playlists, filters and sorts in milliseconds, and plays a **weighted shuffle** where a level-5 song comes up five times as often as a level-1 song, never twice in a row.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home" width="19%">
-  <img src="docs/screenshots/playlist.png" alt="Main playlist with filters" width="19%">
-  <img src="docs/screenshots/now_playing.png" alt="Now Playing with like levels" width="19%">
-  <img src="docs/screenshots/discover.png" alt="Search and Discover" width="19%">
-  <img src="docs/screenshots/settings.png" alt="Settings" width="19%">
+  <img src="docs/screenshots/home.png" alt="Home" width="19%"><br>
+  <img src="docs/screenshots/playlist.png" alt="Main playlist with filters" width="19%"><br>
+  <img src="docs/screenshots/now_playing.png" alt="Now Playing with like levels" width="19%"><br>
+  <img src="docs/screenshots/discover.png" alt="Search and Discover" width="19%"><br>
+  <img src="docs/screenshots/settings.png" alt="Settings" width="19%"><br>
 </p>
 <p align="center">
-  <img src="docs/screenshots/desktop.png" alt="PlayTier on Linux" width="80%">
+  <img src="docs/screenshots/desktop.png" alt="PlayTier on Linux" width="80%"><br>
 </p>
 
 ## Contents
@@ -89,7 +89,21 @@ PlayTier works on top of the official Spotify app (Android, Linux, Windows). Kee
 
 ## Setup guide
 
-PlayTier talks to Spotify through **your own** Spotify Developer app. Spotify keeps new apps in **Development Mode**, which allows **up to 5 users** (each one added by hand), and every app and user of one developer account share the **same API quota**. That is why each person builds PlayTier with their own Client ID (see [Prebuilt releases](#prebuilt-releases)).
+PlayTier talks to Spotify through **your own** Spotify Developer app: you create it once (free, about 5 minutes) and paste its **Client ID** into PlayTier. Spotify keeps new apps in **Development Mode**, which allows **up to 5 users** (each one added by hand), and every app and user of one developer account share the **same API quota**, so each person uses their own app.
+
+### Quick start
+
+1. Download PlayTier from [Releases](https://github.com/Juan-Alexis-Dev/PlayTier/releases): the APK (Android), the tar.gz or AppImage (Linux) or the zip (Windows). Or [build it](#build-from-source).
+2. Open it. Before logging in, PlayTier shows **one screen per API**, with what it is for, where to get it and the steps (values to copy included):
+
+   | API | Needed for | What you do |
+   |---|---|---|
+   | **Spotify Client ID** | Everything (**required**) | Extra setup: create a Spotify developer app ([step 1](#1-create-the-spotify-developer-app)), then paste its Client ID. |
+   | **ListenBrainz token** | Discover only (optional) | Only log in to ListenBrainz and copy your token ([step 2](#2-get-a-listenbrainz-token)). You can skip it: Discover asks for it when you use it. |
+
+3. Log in with Spotify, choose your main playlist and a palette ([First launch](#first-launch)).
+
+The keys are kept in the system's secure storage on each device. Change them any time in **Settings → API keys** (a new Client ID logs you out, so you log in with the new app).
 
 ### 1. Create the Spotify Developer app
 
@@ -103,46 +117,36 @@ PlayTier talks to Spotify through **your own** Spotify Developer app. Spotify ke
    | `playtier://callback` | Login on Android |
    | `playtier://app-remote` | Spotify App Remote on Android |
 
-4. **Android only:** in the app settings, add the Android package `com.juanalexisdev.playtier` and the **SHA-1** of the certificate that signs your APK. For debug builds:
+4. **Android only:** in **Android packages** add the package `com.juanalexisdev.playtier` and the **SHA-1** of the certificate that signs the APK you install:
 
-   ```bash
-   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
-   ```
+   | APK | SHA-1 |
+   |---|---|
+   | From [Releases](https://github.com/Juan-Alexis-Dev/PlayTier/releases) | `6A:2B:3B:2E:D1:5F:A2:13:B1:F6:A0:65:79:98:25:D6:AA:44:44:16` (also shown on the Spotify screen in the app) |
+   | Built by you (debug) | `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android \| grep SHA1` |
+   | Built and signed by you | `apksigner verify --print-certs your.apk` (SHA-1 digest) |
 
-   For an APK you built or downloaded: `keytool -printcert -jarfile app-release.apk | grep SHA1`.
-5. Open **User Management** and add the name and e-mail of every Spotify account that will use the app (yours included).
-6. Copy the **Client ID** from the app's Basic Information page. No Client Secret is needed: PlayTier uses PKCE.
+5. Save, open **User Management** and add the name and e-mail of every Spotify account that will use your app (yours included, up to 5).
+6. Copy the **Client ID** from **Basic Information** and paste it in PlayTier. No Client Secret is needed: PlayTier uses PKCE.
 
 ### 2. Get a ListenBrainz token
 
-1. Create a free account at [listenbrainz.org](https://listenbrainz.org) (it uses a MusicBrainz account).
-2. Open **Settings** and copy your **User token**.
+1. Log in at [listenbrainz.org](https://listenbrainz.org) (free; it uses a MusicBrainz account).
+2. Open **Settings** and copy your **User token**, then paste it in PlayTier. PlayTier checks it with ListenBrainz before saving it.
 
-Without a token, Discover shows how to add it; search, genres, song info and every other feature still work.
+Without a token, Discover shows what is missing and how to add it; search, genres, song info, lyrics and every other feature work.
 
-### 3. Create `config.json`
+### Build from source
 
 ```bash
 git clone https://github.com/Juan-Alexis-Dev/PlayTier.git
 cd PlayTier
-cp config.example.json config.json
+flutter pub get
+flutter run
 ```
 
-Fill in your values. `config.json` is git-ignored: never commit it.
+**Optional `config.json`:** to avoid pasting your keys after every fresh install while developing, copy `config.example.json` to `config.json` (git-ignored) and run with `--dart-define-from-file=config.json`. Its keys only **prefill** the API screens; keys saved in the app win. Never publish a build made with it: the keys would be inside.
 
-```json
-{
-  "SPOTIFY_CLIENT_ID": "your-spotify-client-id",
-  "SPOTIFY_REDIRECT_URI_DESKTOP": "http://127.0.0.1:43821/callback",
-  "SPOTIFY_REDIRECT_URI_ANDROID": "playtier://callback",
-  "SPOTIFY_REDIRECT_URI_APP_REMOTE": "playtier://app-remote",
-  "LISTENBRAINZ_TOKEN": "your-listenbrainz-user-token"
-}
-```
-
-The values are compiled into the app, so build again after changing them.
-
-### 4. Platform setup
+### Platform setup
 
 <details>
 <summary><b>Linux</b></summary>
@@ -161,7 +165,7 @@ A keyring service must be running (GNOME Keyring or KWallet) to keep you logged 
 <summary><b>Android</b></summary>
 
 - Android SDK and a device with the **Spotify app installed and logged in**.
-- The SHA-1 of your signing certificate in the Spotify Dashboard (step 1.4).
+- The SHA-1 of the certificate that signs your APK in the Spotify Dashboard (step 1.4).
 - Some phones (e.g. Honor/Huawei) stop Spotify in the background: set Spotify and PlayTier battery launch to **manage manually**.
 </details>
 
@@ -169,17 +173,9 @@ A keyring service must be running (GNOME Keyring or KWallet) to keep you logged 
 <summary><b>Windows</b></summary>
 
 - Visual Studio 2022 with the **Desktop development with C++** workload.
-- Copy your `config.json` to the Windows machine too (it is not in git).
 </details>
 
-### 5. Run it
-
-```bash
-flutter pub get
-flutter run --dart-define-from-file=config.json
-```
-
-### 6. Release packages (optional)
+### Release packages
 
 ```bash
 tool/build_release.sh            # on Linux: Android APK + Linux tar.gz (+ AppImage)
@@ -188,7 +184,7 @@ tool/build_release.sh            # on Linux: Android APK + Linux tar.gz (+ AppIm
 powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1   # on Windows: zip
 ```
 
-The packages go to `dist/` (git-ignored) with a `SHA256SUMS` file:
+The packages are built **without** `config.json`, so they carry no personal keys: every user enters their own on first launch (`--with-config` / `-WithConfig` makes a personal build with your `config.json` keys as defaults; never publish it). They go to `dist/` (git-ignored) with a `SHA256SUMS` file:
 
 | Package | Contents |
 |---|---|
@@ -205,22 +201,19 @@ cp android/key.properties.example android/key.properties   # then fill it in (gi
 keytool -list -v -keystore ~/keys/playtier-release.jks -alias playtier | grep SHA1
 ```
 
-Add that SHA-1 to the Spotify Dashboard as a second Android entry (same package), next to the debug one. Without `android/key.properties`, release APKs are signed with the debug key (testing only).
+Add that SHA-1 to the Spotify Dashboard as a second Android entry (same package), next to the debug one, put it in `AppInfo.androidReleaseSha1` (shown on the Spotify screen of the app) and in the table of step 1. Without `android/key.properties`, release APKs are signed with the debug key (testing only).
 
-Linux packages use the system GTK, `libsecret` and a keyring (see step 4); build them on the oldest distribution you want to support, because they need its glibc version or newer.
+Linux packages use the system GTK, `libsecret` and a keyring (see Platform setup); build them on the oldest distribution you want to support, because they need its glibc version or newer.
 
 From the repository, `linux/packaging/install.sh` also installs your own release build (`flutter build linux --release …` first).
 
-### 7. First launch
+### First launch
 
-1. **Log in with Spotify** (your browser opens; come back to the app when it says so).
-2. **Choose your main playlist.** It must be a playlist you own: Spotify only lets apps in Development Mode read the items of your own playlists.
-3. Choose what Home shows: only PlayTier playlists, or your other Spotify playlists too.
-4. Pick a palette. Done: PlayTier downloads the main playlist and builds genre and artist playlists.
-
-### Prebuilt releases
-
-The Spotify Client ID is compiled into each build. A downloaded APK, Linux bundle or Windows zip from [Releases](https://github.com/Juan-Alexis-Dev/PlayTier/releases) only works for accounts added to **that build's** Spotify app (at most 5 people). To use PlayTier with your own account, build it with your own `config.json` as shown above.
+1. **API keys:** one screen for the Spotify Client ID (required) and one for the ListenBrainz token (optional, **Skip** is fine).
+2. **Log in with Spotify** (your browser opens; come back to the app when it says so). A wrong Client ID? **Change API keys** under the login button.
+3. **Choose your main playlist.** It must be a playlist you own: Spotify only lets apps in Development Mode read the items of your own playlists.
+4. Choose what Home shows: only PlayTier playlists, or your other Spotify playlists too.
+5. Pick a palette. Done: PlayTier downloads the main playlist and builds genre and artist playlists.
 
 ## Using PlayTier
 

@@ -3,13 +3,14 @@ import 'package:provider/provider.dart';
 
 import 'settings_view_model.dart';
 import 'widgets/about_section.dart';
+import 'widgets/api_keys_section.dart';
 import 'widgets/levels_backup_section.dart';
 import 'widgets/library_section.dart';
 import 'widgets/palette_picker.dart';
 import 'widgets/playback_cover_section.dart';
 
-/// Settings tab (screen 5): library and account (FR-1.5), like levels
-/// file (FR-3.5), playback playlist cover, palettes (FR-15), lyrics
+/// Settings tab (screen 5): library and account (FR-1.5), API keys, like
+/// levels file (FR-3.5), playback playlist cover, palettes (FR-15), lyrics
 /// (FR-13), about and attributions.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -26,6 +27,9 @@ class SettingsScreen extends StatelessWidget {
           child: ListView(
             children: [
               const LibrarySection(header: _header),
+              const Divider(),
+              _header('API keys'),
+              const ApiKeysSection(),
               const Divider(),
               _header('Like levels'),
               const LevelsBackupSection(),

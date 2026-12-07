@@ -117,13 +117,23 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('Discover is replaced by a message when it is not available',
+  testWidgets('without the ListenBrainz token Discover asks for it',
       (tester) async {
+    // Taller screen: the banner pushes the cards below 600 px.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     when(() => discover.isAvailable).thenReturn(false);
     await pumpScreen(tester);
 
     expect(find.textContaining('ListenBrainz token'), findsOneWidget);
-    expect(find.text('Want new music? Try these:'), findsNothing);
+
+    // The cards stay; tapping one says what is missing and how to add it.
+    await tester.tap(find.text(DiscoverViewModel.cardModes.first.title));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discover needs a ListenBrainz token'), findsOneWidget);
+    expect(find.text('Add ListenBrainz key'), findsOneWidget);
   });
 
   testWidgets('a mode with no new tracks shows a message', (tester) async {

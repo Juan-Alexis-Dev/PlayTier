@@ -8,9 +8,12 @@
 #   tool/build_release.sh                 # Android + Linux
 #   tool/build_release.sh android         # only the APK
 #   tool/build_release.sh linux           # only tar.gz (+ AppImage)
+#   tool/build_release.sh --with-config   # personal build: config.json keys
+#                                         # as defaults (never publish it)
 #
-# Needs config.json (Spotify keys are compiled in) and, for a signed APK,
-# android/key.properties (see android/key.properties.example).
+# Public packages are built WITHOUT config.json: every user enters their
+# own API keys on first launch. A signed APK needs android/key.properties
+# (see android/key.properties.example).
 # AppImage: put appimagetool on PATH or set APPIMAGETOOL=/path/to/it
 # (https://github.com/AppImage/appimagetool/releases).
 set -euo pipefail
@@ -18,14 +21,20 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-target="${1:-all}"
+target="all"
+defines=()
+for arg in "$@"; do
+  case "$arg" in
+    --with-config) defines=(--dart-define-from-file=config.json) ;;
+    *) target="$arg" ;;
+  esac
+done
 app_id="com.juanalexisdev.playtier"
 version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)"
 dist="$root/dist"
-defines=(--dart-define-from-file=config.json)
 
-if [[ ! -f config.json ]]; then
-  echo "config.json not found: copy config.example.json and fill it in." >&2
+if [[ ${#defines[@]} -gt 0 && ! -f config.json ]]; then
+  echo "--with-config: config.json not found." >&2
   exit 1
 fi
 mkdir -p "$dist"
@@ -45,13 +54,13 @@ build_android() {
     echo "WARNING: android/key.properties not found, the APK is signed" \
       "with the debug key (only for testing)." >&2
   fi
-  flutter build apk --release "${defines[@]}"
+  flutter build apk --release ${defines[@]+"${defines[@]}"}
   cp build/app/outputs/flutter-apk/app-release.apk \
     "$dist/PlayTier-$version-android.apk"
 }
 
 build_linux() {
-  flutter build linux --release "${defines[@]}"
+  flutter build linux --release ${defines[@]+"${defines[@]}"}
   local bundle="build/linux/x64/release/bundle"
   local name="PlayTier-$version-linux-x64"
   local stage="build/package/$name"
@@ -88,7 +97,7 @@ case "$target" in
   android) build_android ;;
   linux) build_linux ;;
   all) build_android && build_linux ;;
-  *) echo "Usage: $0 [all|android|linux]" >&2; exit 1 ;;
+  *) echo "Usage: $0 [all|android|linux] [--with-config]" >&2; exit 1 ;;
 esac
 
 (cd "$dist" && sha256sum PlayTier-"$version"-* > SHA256SUMS.txt)
