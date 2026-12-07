@@ -95,8 +95,11 @@ class DiscoverViewModel extends ChangeNotifier {
   /// Ticks every second while a cooldown is active, so the cards update.
   Timer? _ticker;
 
-  /// False without a music data source.
+  /// False without the ListenBrainz token (Settings → API keys).
   bool get isAvailable => _discover.isAvailable;
+
+  /// Redraws after the user added or removed the token.
+  void refreshAvailability() => notifyListeners();
 
   /// The mode being loaded, or null.
   DiscoverMode? get running => _running;

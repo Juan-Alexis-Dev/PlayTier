@@ -2,14 +2,20 @@
 #   PlayTier-<version>-windows-x64.zip
 # Run from the project root in PowerShell on a Windows PC:
 #   powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1
-# Needs config.json (Spotify keys are compiled in).
+#   ... tool\build_windows.ps1 -WithConfig   # personal build: config.json
+#                                            # keys as defaults (never publish)
+# Public packages are built WITHOUT config.json: every user enters their
+# own API keys on first launch.
+param([switch]$WithConfig)
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if (-not (Test-Path 'config.json')) {
-  throw 'config.json not found: copy config.example.json and fill it in.'
+$defines = @()
+if ($WithConfig) {
+  if (-not (Test-Path 'config.json')) { throw '-WithConfig: config.json not found.' }
+  $defines = @('--dart-define-from-file=config.json')
 }
 
 $version = (Select-String -Path 'pubspec.yaml' -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
@@ -17,7 +23,7 @@ $name = "PlayTier-$version-windows-x64"
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $root "build\package\$name"
 
-flutter build windows --release --dart-define-from-file=config.json
+flutter build windows --release @defines
 if ($LASTEXITCODE -ne 0) { throw 'flutter build windows failed.' }
 
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }

@@ -17,11 +17,19 @@ import 'spotify_auth_exception.dart';
 /// - Desktop (Linux/Windows): local loopback server receives the redirect.
 /// - Android: custom scheme redirect received with `app_links`.
 class SpotifyAuthService {
-  SpotifyAuthService(this._config, {http.Client? client})
-      : _client = client ?? http.Client();
+  SpotifyAuthService(
+    this._config, {
+    http.Client? client,
+    String Function()? clientId,
+  })  : _client = client ?? http.Client(),
+        _clientId = clientId ?? (() => _config.spotifyClientId);
 
   final AppConfig _config;
   final http.Client _client;
+
+  /// Client ID of the user's Spotify app, read on every request so a new
+  /// one (Settings → API keys) applies at once. Defaults to [_config].
+  final String Function() _clientId;
 
   static final _tokenUri = Uri.parse('https://accounts.spotify.com/api/token');
   static const _loginTimeout = Duration(minutes: 5);
@@ -51,7 +59,7 @@ class SpotifyAuthService {
 
     final authorizeUri = Uri.https('accounts.spotify.com', '/authorize', {
       'response_type': 'code',
-      'client_id': _config.spotifyClientId,
+      'client_id': _clientId(),
       'scope': scopes.join(' '),
       'redirect_uri': redirectUri,
       'state': state,
@@ -80,7 +88,7 @@ class SpotifyAuthService {
       'grant_type': 'authorization_code',
       'code': code,
       'redirect_uri': redirectUri,
-      'client_id': _config.spotifyClientId,
+      'client_id': _clientId(),
       'code_verifier': verifier,
     });
   }
@@ -91,7 +99,7 @@ class SpotifyAuthService {
       {
         'grant_type': 'refresh_token',
         'refresh_token': refreshToken,
-        'client_id': _config.spotifyClientId,
+        'client_id': _clientId(),
       },
       previousRefreshToken: refreshToken,
     );

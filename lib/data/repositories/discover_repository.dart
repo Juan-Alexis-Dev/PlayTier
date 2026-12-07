@@ -42,10 +42,18 @@ class DiscoverRepository {
     required this._api,
     required this._db,
     required this._lastFm,
+    bool Function()? hasToken,
     Shuffler? shuffle,
     DateTime Function()? clock,
-  })  : _shuffle = shuffle ?? _randomShuffle,
+  })  : _hasToken = hasToken ?? _always,
+        _shuffle = shuffle ?? _randomShuffle,
         _clock = clock ?? DateTime.now;
+
+  static bool _always() => true;
+
+  /// Whether the music data source has its key (ListenBrainz token),
+  /// checked every time: the user can add or remove it in Settings.
+  final bool Function() _hasToken;
 
   final SpotifyApiService _api;
   final AppDatabase _db;
@@ -188,9 +196,9 @@ class DiscoverRepository {
   /// Mode 4: chart genres (not in the library) whose top tracks are used.
   static const chartGenresPerRun = 3;
 
-  /// Discover needs a music data source (free since v0.8, so normally
-  /// always); the UI hides it when this is false.
-  bool get isAvailable => _lastFm != null;
+  /// Discover needs a music data source and its ListenBrainz token; the UI
+  /// asks for the token when this is false.
+  bool get isAvailable => _lastFm != null && _hasToken();
 
   /// Mode 1, "New music from your artists" (FR-10.1).
   ///
