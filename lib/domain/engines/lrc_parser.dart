@@ -16,8 +16,10 @@ abstract final class LrcParser {
   /// One timestamp at the start of a line: minutes, seconds, fraction.
   static final _timestamp = RegExp(r'^\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]');
 
-  static final _offset = RegExp(r'^\[offset:\s*([+-]?\d+)\s*\]$',
-      caseSensitive: false);
+  static final _offset = RegExp(
+    r'^\[offset:\s*([+-]?\d+)\s*\]$',
+    caseSensitive: false,
+  );
 
   static final _wordTimestamp = RegExp(r'<\d+:\d{1,2}(?:[.:]\d{1,3})?>');
 
@@ -37,9 +39,11 @@ abstract final class LrcParser {
       }
 
       final times = <Duration>[];
-      for (var m = _timestamp.firstMatch(rest);
-          m != null;
-          m = _timestamp.firstMatch(rest)) {
+      for (
+        var m = _timestamp.firstMatch(rest);
+        m != null;
+        m = _timestamp.firstMatch(rest)
+      ) {
         times.add(_toDuration(m));
         rest = rest.substring(m.end);
       }
@@ -77,8 +81,7 @@ abstract final class LrcParser {
   /// hundredths, three = milliseconds.
   static Duration _toDuration(RegExpMatch m) {
     final fraction = m.group(3) ?? '';
-    final millis =
-        fraction.isEmpty ? 0 : int.parse(fraction.padRight(3, '0'));
+    final millis = fraction.isEmpty ? 0 : int.parse(fraction.padRight(3, '0'));
     return Duration(
       minutes: int.parse(m.group(1)!),
       seconds: int.parse(m.group(2)!),

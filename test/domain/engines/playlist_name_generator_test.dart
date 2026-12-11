@@ -6,12 +6,11 @@ String name(
   FilterCriteria criteria, {
   Map<String, String> artists = const {},
   Map<String, String> albums = const {},
-}) =>
-    PlaylistNameGenerator.generate(
-      criteria,
-      artistNames: artists,
-      albumNames: albums,
-    );
+}) => PlaylistNameGenerator.generate(
+  criteria,
+  artistNames: artists,
+  albumNames: albums,
+);
 
 void main() {
   test('no filters gives the fallback', () {
@@ -43,9 +42,15 @@ void main() {
   });
 
   test('unknown artist and album ids are skipped', () {
-    expect(name(FilterCriteria(artistIds: {'missing'})), PlaylistNameGenerator.fallback);
     expect(
-      name(FilterCriteria(artistIds: {'a1', 'missing'}), artists: {'a1': 'Muse'}),
+      name(FilterCriteria(artistIds: {'missing'})),
+      PlaylistNameGenerator.fallback,
+    );
+    expect(
+      name(
+        FilterCriteria(artistIds: {'a1', 'missing'}),
+        artists: {'a1': 'Muse'},
+      ),
       'Muse',
     );
   });
@@ -76,26 +81,32 @@ void main() {
     });
 
     test('open bounds and single day', () {
-      expect(name(FilterCriteria(addedFrom: DateTime(2025, 3, 1))),
-          'Added since 2025-03-01');
-      expect(name(FilterCriteria(addedTo: DateTime(2025, 3, 1))),
-          'Added until 2025-03-01');
       expect(
-        name(FilterCriteria(
-          addedFrom: DateTime(2025, 3, 1),
-          addedTo: DateTime(2025, 3, 1, 23, 59),
-        )),
+        name(FilterCriteria(addedFrom: DateTime(2025, 3, 1))),
+        'Added since 2025-03-01',
+      );
+      expect(
+        name(FilterCriteria(addedTo: DateTime(2025, 3, 1))),
+        'Added until 2025-03-01',
+      );
+      expect(
+        name(
+          FilterCriteria(
+            addedFrom: DateTime(2025, 3, 1),
+            addedTo: DateTime(2025, 3, 1, 23, 59),
+          ),
+        ),
         'Added 2025-03-01',
       );
     });
   });
 
   test('long names are cut with …', () {
-    final artists = {
-      'a1': 'A' * 60,
-      'a2': 'B' * 60,
-    };
-    final result = name(FilterCriteria(artistIds: {'a1', 'a2'}), artists: artists);
+    final artists = {'a1': 'A' * 60, 'a2': 'B' * 60};
+    final result = name(
+      FilterCriteria(artistIds: {'a1', 'a2'}),
+      artists: artists,
+    );
     expect(result.length, PlaylistNameGenerator.maxLength);
     expect(result, endsWith('…'));
   });

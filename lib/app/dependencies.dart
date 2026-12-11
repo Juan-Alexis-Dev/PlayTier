@@ -79,8 +79,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   String spotifyClientId() => apiKeysRepository.current.spotifyClientId;
 
   final authService = SpotifyAuthService(config, clientId: spotifyClientId);
-  // Free music data for Discover, own parameters and About (v0.8). Last.fm
-  // keys need a Pro account since 2026-12-01, so Last.fm is not used.
+  // Free music data for Discover, own parameters and About (v0.8).
   final musicData = OpenMusicService(
     musicBrainz: musicBrainzService,
     listenBrainz: listenBrainzService,
@@ -96,7 +95,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   // Debug builds count Spotify requests and log a summary every 5 minutes
   // (NFR-9), to check the API budget (NFR-3).
   final requestCounter = kDebugMode ? SpotifyRequestCounter() : null;
-requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
+  requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
   final httpClient = SpotifyHttpClient(
     getAccessToken: authRepository.getAccessToken,
     refreshAccessToken: authRepository.refreshAccessToken,
@@ -116,8 +115,9 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     // Android activity is ready.
     void resyncIfLoggedIn() {
       if (!authRepository.isLoggedIn.value) return;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => unawaited(remote.resync()));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(remote.resync()),
+      );
       WidgetsBinding.instance.scheduleFrame();
     }
 
@@ -136,8 +136,7 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
           AppLifecycleState.inactive => WindowState.unfocused,
           AppLifecycleState.hidden ||
           AppLifecycleState.paused ||
-          AppLifecycleState.detached =>
-            WindowState.hidden,
+          AppLifecycleState.detached => WindowState.hidden,
         });
       },
     );
@@ -168,14 +167,17 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
     db: database,
     // Discover needs ListenBrainz, which needs a token; without it the
     // Discover section asks for one.
-    lastFm: musicData,
+    musicData: musicData,
     hasToken: () => apiKeysRepository.current.hasListenBrainzToken,
   );
-  final discoverParameterRepository =
-      DiscoverParameterRepository(lastFm: musicData);
-  final aboutRepository = AboutRepository(db: database, lastFm: musicData);
-  final lyricsRepository =
-      LyricsRepository(db: database, lrcLib: lrcLibService);
+  final discoverParameterRepository = DiscoverParameterRepository(
+    musicData: musicData,
+  );
+  final aboutRepository = AboutRepository(db: database, musicData: musicData);
+  final lyricsRepository = LyricsRepository(
+    db: database,
+    lrcLib: lrcLibService,
+  );
   final playbackCoverRepository = PlaybackCoverRepository(
     api: apiService,
     settings: settingsRepository,
@@ -193,8 +195,10 @@ requestCounter?.startLogging(debugPrint, every: const Duration(minutes: 1));
 
   // App-wide ViewModels
   final themeRepository = ThemeRepository(db: database, files: fileService);
-  final settingsViewModel =
-      SettingsViewModel(settingsRepository, themes: themeRepository);
+  final settingsViewModel = SettingsViewModel(
+    settingsRepository,
+    themes: themeRepository,
+  );
   final playerViewModel = PlayerViewModel(
     playback: playbackRepository,
     levels: levelsRepository,

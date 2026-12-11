@@ -55,10 +55,7 @@ class ErrorView extends StatelessWidget {
                     label: const Text('Retry'),
                   ),
                 if (actionLabel != null && onAction != null)
-                  OutlinedButton(
-                    onPressed: onAction,
-                    child: Text(actionLabel),
-                  ),
+                  OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
               ],
             ),
           ],

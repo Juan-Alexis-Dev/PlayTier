@@ -36,17 +36,66 @@ class OpenMusicService implements MusicDataSource {
   /// Common genres first in [getChartTopTags] (MusicBrainz lists genres
   /// alphabetically, without popularity).
   static const popularGenres = [
-    'pop', 'rock', 'hip hop', 'electronic', 'dance', 'r&b', 'indie rock',
-    'alternative rock', 'latin', 'reggaeton', 'k-pop', 'jazz', 'soul',
-    'funk', 'country', 'folk', 'metal', 'punk', 'house', 'techno',
-    'indie pop', 'synth-pop', 'trap', 'blues', 'classical', 'reggae',
-    'latin pop', 'cumbia', 'salsa', 'bachata', 'regional mexican',
-    'ambient', 'disco', 'edm', 'drum and bass', 'dubstep', 'grunge',
-    'hard rock', 'heavy metal', 'emo', 'pop punk', 'shoegaze',
-    'dream pop', 'lo-fi', 'trip hop', 'gospel', 'bossa nova', 'afrobeats',
-    'j-pop', 'city pop', 'new wave', 'post-punk', 'singer-songwriter',
-    'soundtrack', 'rock en español', 'bolero', 'ranchera', 'corridos',
-    'flamenco', 'tango',
+    'pop',
+    'rock',
+    'hip hop',
+    'electronic',
+    'dance',
+    'r&b',
+    'indie rock',
+    'alternative rock',
+    'latin',
+    'reggaeton',
+    'k-pop',
+    'jazz',
+    'soul',
+    'funk',
+    'country',
+    'folk',
+    'metal',
+    'punk',
+    'house',
+    'techno',
+    'indie pop',
+    'synth-pop',
+    'trap',
+    'blues',
+    'classical',
+    'reggae',
+    'latin pop',
+    'cumbia',
+    'salsa',
+    'bachata',
+    'regional mexican',
+    'ambient',
+    'disco',
+    'edm',
+    'drum and bass',
+    'dubstep',
+    'grunge',
+    'hard rock',
+    'heavy metal',
+    'emo',
+    'pop punk',
+    'shoegaze',
+    'dream pop',
+    'lo-fi',
+    'trip hop',
+    'gospel',
+    'bossa nova',
+    'afrobeats',
+    'j-pop',
+    'city pop',
+    'new wave',
+    'post-punk',
+    'singer-songwriter',
+    'soundtrack',
+    'rock en español',
+    'bolero',
+    'ranchera',
+    'corridos',
+    'flamenco',
+    'tango',
   ];
 
   @override
@@ -186,8 +235,7 @@ class OpenMusicService implements MusicDataSource {
   /// Tags and the MusicBrainz page of the recording; no description.
   @override
   Future<TrackInfo?> getTrackInfo(String artistName, String trackName) async {
-    final recording =
-        await _musicBrainz.searchRecording(artistName, trackName);
+    final recording = await _musicBrainz.searchRecording(artistName, trackName);
     if (recording == null) return null;
     return (
       summary: null,
@@ -204,7 +252,8 @@ class OpenMusicService implements MusicDataSource {
     final id = await _artistId(artistName);
     final about = id == null ? null : await _musicBrainz.getArtistAbout(id);
     final wikidata = about?.wikidataUrl;
-    final wiki = (wikidata == null
+    final wiki =
+        (wikidata == null
             ? null
             : await _wikipedia.summaryForWikidata(wikidata)) ??
         await _wikipedia.findArtistSummary(artistName);
@@ -215,7 +264,8 @@ class OpenMusicService implements MusicDataSource {
         for (final genre in about?.genres ?? const <MusicBrainzGenre>[])
           genre.name,
       ],
-      url: wiki?.url ??
+      url:
+          wiki?.url ??
           (id == null ? null : 'https://musicbrainz.org/artist/$id'),
     );
   }

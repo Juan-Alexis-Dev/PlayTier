@@ -51,8 +51,9 @@ class MiniPlayer extends StatelessWidget {
                           state.artistNames.join(', '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
+                          style: text.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -64,7 +65,8 @@ class MiniPlayer extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: state.isPlaying ? 'Pause' : 'Play',
-                    onPressed: () => runPlayerCommand(context, vm.togglePlayPause),
+                    onPressed: () =>
+                        runPlayerCommand(context, vm.togglePlayPause),
                     icon: Icon(
                       state.isPlaying ? Icons.pause : Icons.play_arrow,
                     ),
@@ -82,7 +84,6 @@ class MiniPlayer extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Runs a [PlayerViewModel] command and shows its error, if any.

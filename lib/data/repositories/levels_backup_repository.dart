@@ -55,11 +55,13 @@ class LevelsBackupRepository {
       final levels = _value(await _levels.getLikedLevels());
       final playlists = _value(await _playlists.getPermanentPlaylists());
       final now = _clock();
-      final text = LevelsBackupCodec.encode(LevelsBackup(
-        exportedAt: now,
-        levels: levels,
-        permanentPlaylists: playlists,
-      ));
+      final text = LevelsBackupCodec.encode(
+        LevelsBackup(
+          exportedAt: now,
+          levels: levels,
+          permanentPlaylists: playlists,
+        ),
+      );
       final saved = await _files.saveJson(
         title: 'Export like levels',
         fileName: fileNameFor(now),
@@ -120,8 +122,9 @@ class LevelsBackupRepository {
   /// the playlists. Ok(number of tracks that got a level from the file).
   Future<Result<int>> applyImport(LevelsImportPreview preview) async {
     try {
-      final applied =
-          _value(await _levels.replaceLevels(preview.backup.levels));
+      final applied = _value(
+        await _levels.replaceLevels(preview.backup.levels),
+      );
       _value(await _playlists.addPermanentPlaylists(preview.playlistsToAdd));
       return Result.ok(applied);
     } on Exception catch (e) {
@@ -137,7 +140,7 @@ class LevelsBackupRepository {
 
   /// Value of an Ok, or throws the error of an Error.
   static T _value<T>(Result<T> result) => switch (result) {
-        Ok(:final value) => value,
-        Error(:final error) => throw error,
-      };
+    Ok(:final value) => value,
+    Error(:final error) => throw error,
+  };
 }

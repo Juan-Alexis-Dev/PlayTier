@@ -84,8 +84,11 @@ abstract final class PaletteValidator {
       }
       background = _color(overrides['background'], 'background', errors);
       surface = _color(overrides['surface'], 'surface', errors);
-      highlight =
-          _color(overrides['lyricsHighlight'], 'lyricsHighlight', errors);
+      highlight = _color(
+        overrides['lyricsHighlight'],
+        'lyricsHighlight',
+        errors,
+      );
     } else if (overrides != null) {
       errors.add('"overrides" must be an object.');
     }

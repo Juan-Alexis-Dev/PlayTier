@@ -39,9 +39,9 @@ class ListenBrainzService {
   String get token => _readToken();
 
   Map<String, String> get _headers => {
-        'User-Agent': userAgent,
-        if (token.isNotEmpty) 'Authorization': 'Token $token',
-      };
+    'User-Agent': userAgent,
+    if (token.isNotEmpty) 'Authorization': 'Token $token',
+  };
 
   static const _baseUrl = 'https://api.listenbrainz.org/1';
   static const userAgent =
@@ -49,10 +49,10 @@ class ListenBrainzService {
 
   /// Most listened recordings of an artist
   /// (`/popularity/top-recordings-for-artist`).
-  Future<List<LbRecording>> getTopRecordingsForArtist(
-    String artistMbid,
-  ) async {
-    final json = await _get('/popularity/top-recordings-for-artist/$artistMbid');
+  Future<List<LbRecording>> getTopRecordingsForArtist(String artistMbid) async {
+    final json = await _get(
+      '/popularity/top-recordings-for-artist/$artistMbid',
+    );
     return [
       for (final item in _asList(json))
         if (item is Map<String, dynamic> &&
@@ -75,11 +75,15 @@ class ListenBrainzService {
       'pop_end': '100',
       'count': '$count',
     });
-    final items = [
-      for (final item in _asList(json))
-        if (item is Map<String, dynamic> && item['recording_mbid'] is String)
-          item,
-    ]..sort((a, b) => _toDouble(b['percent']).compareTo(_toDouble(a['percent'])));
+    final items =
+        [
+          for (final item in _asList(json))
+            if (item is Map<String, dynamic> &&
+                item['recording_mbid'] is String)
+              item,
+        ]..sort(
+          (a, b) => _toDouble(b['percent']).compareTo(_toDouble(a['percent'])),
+        );
     return [for (final item in items) item['recording_mbid'] as String];
   }
 
@@ -174,10 +178,12 @@ class ListenBrainzService {
   /// Whether ListenBrainz accepts [token] (`/validate-token`). Throws on
   /// network errors and unexpected answers.
   Future<bool> validateToken(String token) async {
-    final response = await _client.get(
-      Uri.parse('$_baseUrl/validate-token'),
-      headers: {'User-Agent': userAgent, 'Authorization': 'Token $token'},
-    ).timeout(requestTimeout);
+    final response = await _client
+        .get(
+          Uri.parse('$_baseUrl/validate-token'),
+          headers: {'User-Agent': userAgent, 'Authorization': 'Token $token'},
+        )
+        .timeout(requestTimeout);
     if (response.statusCode == 400 || response.statusCode == 401) {
       return false;
     }

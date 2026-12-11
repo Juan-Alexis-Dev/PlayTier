@@ -122,8 +122,8 @@ class LyricsViewModel extends ChangeNotifier {
 
   /// Runs the timer only while synced lyrics are shown and playing.
   void _updateTicker() {
-    final needed = (_player.state?.isPlaying ?? false) &&
-        (lyrics?.isSynced ?? false);
+    final needed =
+        (_player.state?.isPlaying ?? false) && (lyrics?.isSynced ?? false);
     if (needed) {
       _ticker ??= Timer.periodic(tick, (_) => _onTick());
     } else {

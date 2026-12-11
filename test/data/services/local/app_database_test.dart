@@ -10,7 +10,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> insertTrack(String id) {
-    return db.into(db.tracks).insert(
+    return db
+        .into(db.tracks)
+        .insert(
           TracksCompanion.insert(
             id: id,
             uri: 'spotify:track:$id',
@@ -25,9 +27,9 @@ void main() {
 
   test('new level defaults to 1', () async {
     await insertTrack('t1');
-    await db.into(db.trackLevels).insert(
-          TrackLevelsCompanion.insert(trackId: 't1'),
-        );
+    await db
+        .into(db.trackLevels)
+        .insert(TrackLevelsCompanion.insert(trackId: 't1'));
 
     final row = await db.select(db.trackLevels).getSingle();
     expect(row.level, 1);
@@ -37,7 +39,9 @@ void main() {
     await insertTrack('t1');
 
     expect(
-      () => db.into(db.trackLevels).insert(
+      () => db
+          .into(db.trackLevels)
+          .insert(
             TrackLevelsCompanion.insert(trackId: 't1', level: const Value(6)),
           ),
       throwsA(isA<SqliteException>()),
@@ -46,14 +50,21 @@ void main() {
 
   test('deleting a track deletes its level and artist links', () async {
     await insertTrack('t1');
-    await db.into(db.artists).insert(
-          ArtistsCompanion.insert(id: 'a1', name: 'Artist'),
-        );
-    await db.into(db.trackArtists).insert(
+    await db
+        .into(db.artists)
+        .insert(ArtistsCompanion.insert(id: 'a1', name: 'Artist'));
+    await db
+        .into(db.trackArtists)
+        .insert(
           TrackArtistsCompanion.insert(
-              trackId: 't1', artistId: 'a1', position: 0),
+            trackId: 't1',
+            artistId: 'a1',
+            position: 0,
+          ),
         );
-    await db.into(db.trackLevels).insert(
+    await db
+        .into(db.trackLevels)
+        .insert(
           TrackLevelsCompanion.insert(trackId: 't1', level: const Value(4)),
         );
 

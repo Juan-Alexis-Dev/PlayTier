@@ -67,7 +67,9 @@ abstract final class FacetCounter {
     result.sort((a, b) {
       final byCount = b.count.compareTo(a.count);
       if (byCount != 0) return byCount;
-      return label(a.value).toLowerCase().compareTo(label(b.value).toLowerCase());
+      return label(a.value)
+          .toLowerCase()
+          .compareTo(label(b.value).toLowerCase());
     });
     return result;
   }

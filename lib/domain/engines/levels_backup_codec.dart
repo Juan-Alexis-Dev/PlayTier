@@ -43,8 +43,7 @@ abstract final class LevelsBackupCodec {
         'exportedAt': date.toUtc().toIso8601String(),
       'levels': {for (final id in ids) id: backup.levels[id]!.value},
       'permanentPlaylists': [
-        for (final p in backup.permanentPlaylists)
-          {'id': p.id, 'name': p.name},
+        for (final p in backup.permanentPlaylists) {'id': p.id, 'name': p.name},
       ],
     };
     return '${const JsonEncoder.withIndent('  ').convert(json)}\n';

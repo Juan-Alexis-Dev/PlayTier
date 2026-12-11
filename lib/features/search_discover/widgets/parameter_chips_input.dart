@@ -131,7 +131,7 @@ class _ParameterFieldState extends State<_ParameterField> {
               hintText: enabled
                   ? 'Add any artist or genre'
                   : 'Up to ${DiscoverViewModel.maxParameters} artists or '
-                      'genres',
+                        'genres',
               border: const OutlineInputBorder(),
             ),
             onSubmitted: (_) => onSubmitted(),

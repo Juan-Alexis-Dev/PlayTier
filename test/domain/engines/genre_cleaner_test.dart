@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtier/domain/engines/genre_cleaner.dart';
 
-List<RawGenre> raw(Map<String, int> tags) =>
-    [for (final e in tags.entries) (name: e.key, count: e.value)];
+List<RawGenre> raw(Map<String, int> tags) => [
+  for (final e in tags.entries) (name: e.key, count: e.value),
+];
 
 void main() {
   test('lower-cases, trims and collapses spaces', () {
@@ -63,16 +64,21 @@ void main() {
       'g5': 50,
       'g6': 40,
     });
-    expect(
-      GenreCleaner.clean(tags, artistName: 'Muse'),
-      ['g1', 'g2', 'g3', 'g4', 'g5'],
-    );
+    expect(GenreCleaner.clean(tags, artistName: 'Muse'), [
+      'g1',
+      'g2',
+      'g3',
+      'g4',
+      'g5',
+    ]);
     expect(GenreCleaner.clean(tags, artistName: 'Muse', limit: 2), [
       'g1',
       'g2',
     ]);
-    expect(GenreCleaner.clean(tags, artistName: 'Muse', limit: null),
-        hasLength(6));
+    expect(
+      GenreCleaner.clean(tags, artistName: 'Muse', limit: null),
+      hasLength(6),
+    );
   });
 
   test('empty names and empty input give an empty list', () {

@@ -21,8 +21,8 @@ class SpotifyAuthService {
     this._config, {
     http.Client? client,
     String Function()? clientId,
-  })  : _client = client ?? http.Client(),
-        _clientId = clientId ?? (() => _config.spotifyClientId);
+  }) : _client = client ?? http.Client(),
+       _clientId = clientId ?? (() => _config.spotifyClientId);
 
   final AppConfig _config;
   final http.Client _client;
@@ -95,14 +95,11 @@ class SpotifyAuthService {
 
   /// Gets a new access token. Spotify may also rotate the refresh token.
   Future<SpotifyTokens> refresh(String refreshToken) {
-    return _requestTokens(
-      {
-        'grant_type': 'refresh_token',
-        'refresh_token': refreshToken,
-        'client_id': _clientId(),
-      },
-      previousRefreshToken: refreshToken,
-    );
+    return _requestTokens({
+      'grant_type': 'refresh_token',
+      'refresh_token': refreshToken,
+      'client_id': _clientId(),
+    }, previousRefreshToken: refreshToken);
   }
 
   Future<SpotifyTokens> _requestTokens(
@@ -116,8 +113,10 @@ class SpotifyAuthService {
     try {
       json = jsonDecode(response.body) as Map<String, dynamic>;
     } on FormatException {
-      throw SpotifyAuthException('Invalid token response '
-          '(HTTP ${response.statusCode})');
+      throw SpotifyAuthException(
+        'Invalid token response '
+        '(HTTP ${response.statusCode})',
+      );
     }
 
     if (response.statusCode != 200) {
@@ -136,8 +135,10 @@ class SpotifyAuthService {
   /// Desktop: listens on the loopback redirect URI.
   Future<Uri> _waitForLoopback(Uri authorizeUri, String redirectUri) async {
     final redirect = Uri.parse(redirectUri);
-    final server =
-        await HttpServer.bind(InternetAddress.loopbackIPv4, redirect.port);
+    final server = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      redirect.port,
+    );
     try {
       await _openBrowser(authorizeUri);
       final request = await server
@@ -146,9 +147,11 @@ class SpotifyAuthService {
       request.response
         ..statusCode = HttpStatus.ok
         ..headers.contentType = ContentType.html
-        ..write('<html><body style="font-family:sans-serif">'
-            '<h3>PlayTier: login finished.</h3>'
-            '<p>You can close this window.</p></body></html>');
+        ..write(
+          '<html><body style="font-family:sans-serif">'
+          '<h3>PlayTier: login finished.</h3>'
+          '<p>You can close this window.</p></body></html>',
+        );
       await request.response.close();
       return request.uri;
     } finally {
@@ -160,8 +163,7 @@ class SpotifyAuthService {
   Future<Uri> _waitForAppLink(Uri authorizeUri, String redirectUri) async {
     final redirect = Uri.parse(redirectUri);
     // Listen before opening the browser so the link is never missed.
-    final link = AppLinks()
-        .uriLinkStream
+    final link = AppLinks().uriLinkStream
         .firstWhere(
           (uri) => uri.scheme == redirect.scheme && uri.host == redirect.host,
         )

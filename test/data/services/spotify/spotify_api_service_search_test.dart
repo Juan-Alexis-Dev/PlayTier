@@ -7,25 +7,25 @@ import 'package:playtier/data/services/spotify/spotify_api_exception.dart';
 import 'package:playtier/data/services/spotify/spotify_api_service.dart';
 
 Map<String, dynamic> track(String id, {Map<String, dynamic>? extra}) => {
-      'type': 'track',
-      'id': id,
-      'uri': 'spotify:track:$id',
-      'name': 'Song $id',
-      'duration_ms': 200000,
-      'is_playable': true,
-      'artists': [
-        {'id': 'a1', 'name': 'Artist 1'},
-      ],
-      'album': {
-        'id': 'al1',
-        'name': 'Album',
-        'release_date': '2020-05',
-        'images': [
-          {'url': 'https://img/1'},
-        ],
-      },
-      ...?extra,
-    };
+  'type': 'track',
+  'id': id,
+  'uri': 'spotify:track:$id',
+  'name': 'Song $id',
+  'duration_ms': 200000,
+  'is_playable': true,
+  'artists': [
+    {'id': 'a1', 'name': 'Artist 1'},
+  ],
+  'album': {
+    'id': 'al1',
+    'name': 'Album',
+    'release_date': '2020-05',
+    'images': [
+      {'url': 'https://img/1'},
+    ],
+  },
+  ...?extra,
+};
 
 /// Fake API that records requests and answers with [items].
 ({SpotifyApiService api, List<http.Request> requests}) fakeApi(

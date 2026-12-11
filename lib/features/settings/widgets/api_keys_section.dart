@@ -42,8 +42,8 @@ class _KeyTile extends StatelessWidget {
 
     final status = missing
         ? (kind.isRequired
-            ? 'Required · not set'
-            : 'Optional · not set: ${info.service} features are off')
+              ? 'Required · not set'
+              : 'Optional · not set: ${info.service} features are off')
         : '${kind.isRequired ? 'Required' : 'Optional'} · ${maskKey(value)}';
 
     return ListTile(

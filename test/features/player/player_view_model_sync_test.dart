@@ -25,17 +25,16 @@ PlaybackState stateAt(
   bool isPlaying = true,
   DateTime? at,
   String uri = 'spotify:track:t1',
-}) =>
-    PlaybackState(
-      trackUri: uri,
-      trackName: 'Song',
-      artistNames: const ['Muse'],
-      albumName: 'Album',
-      duration: const Duration(minutes: 4),
-      position: position,
-      isPlaying: isPlaying,
-      updatedAt: at ?? start,
-    );
+}) => PlaybackState(
+  trackUri: uri,
+  trackName: 'Song',
+  artistNames: const ['Muse'],
+  albumName: 'Album',
+  duration: const Duration(minutes: 4),
+  position: position,
+  isPlaying: isPlaying,
+  updatedAt: at ?? start,
+);
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
@@ -109,8 +108,7 @@ void main() {
     expect(vm.position, const Duration(minutes: 1, seconds: 10));
   });
 
-  test('a poll with the old position right after a seek is ignored',
-      () async {
+  test('a poll with the old position right after a seek is ignored', () async {
     await vm.seek(const Duration(minutes: 3));
 
     now = start.add(const Duration(seconds: 1));
@@ -120,8 +118,7 @@ void main() {
     expect(vm.position, const Duration(minutes: 3, seconds: 1));
   });
 
-  test('a poll saying "still playing" right after pause is ignored',
-      () async {
+  test('a poll saying "still playing" right after pause is ignored', () async {
     await vm.togglePlayPause();
 
     now = start.add(const Duration(seconds: 1));

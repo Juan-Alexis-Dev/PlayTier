@@ -60,8 +60,10 @@ abstract final class VirtualPlaylists {
       }
     }
     return [
-      for (final facet
-          in FacetCounter.artists(tracks, artistNames: artistNames))
+      for (final facet in FacetCounter.artists(
+        tracks,
+        artistNames: artistNames,
+      ))
         (
           id: facet.value,
           name: artistNames[facet.value] ?? facet.value,

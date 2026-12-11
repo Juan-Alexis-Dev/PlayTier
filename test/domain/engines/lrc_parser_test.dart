@@ -17,15 +17,12 @@ void main() {
   });
 
   test('fraction of 0, 1, 2 or 3 digits', () {
-    expect(
-      LrcParser.parse('[00:01]a\n[00:02.5]b\n[00:03.05]c\n[00:04.123]d'),
-      [
-        LyricLine(ms(1000), 'a'),
-        LyricLine(ms(2500), 'b'),
-        LyricLine(ms(3050), 'c'),
-        LyricLine(ms(4123), 'd'),
-      ],
-    );
+    expect(LrcParser.parse('[00:01]a\n[00:02.5]b\n[00:03.05]c\n[00:04.123]d'), [
+      LyricLine(ms(1000), 'a'),
+      LyricLine(ms(2500), 'b'),
+      LyricLine(ms(3050), 'c'),
+      LyricLine(ms(4123), 'd'),
+    ]);
   });
 
   test('accepts ":" before the fraction and minutes above 99', () {
@@ -52,7 +49,8 @@ void main() {
   });
 
   test('ignores metadata, untimed lines and blank lines', () {
-    const lrc = '[ar:Muse]\n[ti:Uprising]\n[length: 05:03]\n'
+    const lrc =
+        '[ar:Muse]\n[ti:Uprising]\n[length: 05:03]\n'
         'just text\n\n[00:01.00]Line';
     expect(LrcParser.parse(lrc), [LyricLine(ms(1000), 'Line')]);
   });
@@ -66,18 +64,16 @@ void main() {
   });
 
   test('handles CRLF and trims spaces', () {
-    expect(LrcParser.parse('  [00:01.00]  Hello   world  \r\n[00:02.00]Bye\r'),
-        [
-          LyricLine(ms(1000), 'Hello world'),
-          LyricLine(ms(2000), 'Bye'),
-        ]);
+    expect(
+      LrcParser.parse('  [00:01.00]  Hello   world  \r\n[00:02.00]Bye\r'),
+      [LyricLine(ms(1000), 'Hello world'), LyricLine(ms(2000), 'Bye')],
+    );
   });
 
   test('removes word timestamps', () {
-    expect(
-      LrcParser.parse('[00:01.00]<00:01.00>Hello <00:01.50>world'),
-      [LyricLine(ms(1000), 'Hello world')],
-    );
+    expect(LrcParser.parse('[00:01.00]<00:01.00>Hello <00:01.50>world'), [
+      LyricLine(ms(1000), 'Hello world'),
+    ]);
   });
 
   test('positive offset shows lines earlier, never before 0', () {

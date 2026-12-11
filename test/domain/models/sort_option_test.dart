@@ -17,7 +17,10 @@ void main() {
   test('equality and copyWith', () {
     const option = SortOption(SortField.album, SortDirection.ascending);
     expect(option, const SortOption(SortField.album, SortDirection.ascending));
-    expect(option.copyWith(field: SortField.duration).field, SortField.duration);
+    expect(
+      option.copyWith(field: SortField.duration).field,
+      SortField.duration,
+    );
     expect(option.copyWith(field: SortField.duration), isNot(option));
   });
 }

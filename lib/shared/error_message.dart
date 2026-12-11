@@ -41,11 +41,9 @@ ErrorKind errorKindOf(Exception error) {
     HttpException() ||
     HandshakeException() ||
     http.ClientException() ||
-    TimeoutException() =>
-      ErrorKind.network,
+    TimeoutException() => ErrorKind.network,
     SpotifyApiException(statusCode: 401) ||
-    SpotifyAuthException(isInvalidGrant: true) =>
-      ErrorKind.sessionExpired,
+    SpotifyAuthException(isInvalidGrant: true) => ErrorKind.sessionExpired,
     PlaybackException(kind: PlaybackErrorKind.noDevice) => ErrorKind.noDevice,
     ListenBrainzApiException(statusCode: 401) => ErrorKind.listenBrainzToken,
     _ => ErrorKind.other,
@@ -55,13 +53,13 @@ ErrorKind errorKindOf(Exception error) {
 /// Name of the service that is limiting requests, or null when [error]
 /// is not a rate limit.
 String? rateLimitedService(Exception error) => switch (error) {
-      RateLimitedException(:final service) => service,
-      SpotifyApiException(statusCode: 429) => 'Spotify',
-      ListenBrainzApiException(statusCode: 429) => 'ListenBrainz',
-      MusicBrainzApiException(statusCode: 503) => 'MusicBrainz',
-      LrcLibApiException(statusCode: 429) => 'LRCLIB',
-      _ => null,
-    };
+  RateLimitedException(:final service) => service,
+  SpotifyApiException(statusCode: 429) => 'Spotify',
+  ListenBrainzApiException(statusCode: 429) => 'ListenBrainz',
+  MusicBrainzApiException(statusCode: 503) => 'MusicBrainz',
+  LrcLibApiException(statusCode: 429) => 'LRCLIB',
+  _ => null,
+};
 
 /// Text for a rate limit of [service].
 String rateLimitedText(String service) =>

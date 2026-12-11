@@ -5,10 +5,11 @@ void main() {
   final now = DateTime(2026, 1, 1, 12);
 
   test('fromTokenResponse computes the expiry time', () {
-    final tokens = SpotifyTokens.fromTokenResponse(
-      {'access_token': 'a', 'refresh_token': 'r', 'expires_in': 3600},
-      now: now,
-    );
+    final tokens = SpotifyTokens.fromTokenResponse({
+      'access_token': 'a',
+      'refresh_token': 'r',
+      'expires_in': 3600,
+    }, now: now);
 
     expect(tokens.accessToken, 'a');
     expect(tokens.refreshToken, 'r');
@@ -27,9 +28,10 @@ void main() {
 
   test('a response without any refresh token throws', () {
     expect(
-      () => SpotifyTokens.fromTokenResponse(
-        {'access_token': 'a', 'expires_in': 3600},
-      ),
+      () => SpotifyTokens.fromTokenResponse({
+        'access_token': 'a',
+        'expires_in': 3600,
+      }),
       throwsFormatException,
     );
   });

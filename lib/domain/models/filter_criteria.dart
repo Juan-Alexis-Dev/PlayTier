@@ -13,19 +13,19 @@ class FilterCriteria {
     this.yearTo,
     this.addedFrom,
     this.addedTo,
-  })  : assert(levels.every((l) => l >= 1 && l <= 5), 'levels must be 1–5'),
-        assert(
-          yearFrom == null || yearTo == null || yearFrom <= yearTo,
-          'yearFrom must be <= yearTo',
-        ),
-        assert(
-          addedFrom == null || addedTo == null || !addedFrom.isAfter(addedTo),
-          'addedFrom must be <= addedTo',
-        ),
-        genres = Set.unmodifiable(genres),
-        artistIds = Set.unmodifiable(artistIds),
-        albumIds = Set.unmodifiable(albumIds),
-        levels = Set.unmodifiable(levels);
+  }) : assert(levels.every((l) => l >= 1 && l <= 5), 'levels must be 1–5'),
+       assert(
+         yearFrom == null || yearTo == null || yearFrom <= yearTo,
+         'yearFrom must be <= yearTo',
+       ),
+       assert(
+         addedFrom == null || addedTo == null || !addedFrom.isAfter(addedTo),
+         'addedFrom must be <= addedTo',
+       ),
+       genres = Set.unmodifiable(genres),
+       artistIds = Set.unmodifiable(artistIds),
+       albumIds = Set.unmodifiable(albumIds),
+       levels = Set.unmodifiable(levels);
 
   /// No filters: every track passes.
   static final FilterCriteria empty = FilterCriteria();
@@ -55,13 +55,13 @@ class FilterCriteria {
 
   /// Number of filter types in use (used for badges in the UI).
   int get activeCount => [
-        genres.isNotEmpty,
-        artistIds.isNotEmpty,
-        albumIds.isNotEmpty,
-        levels.isNotEmpty,
-        hasYearRange,
-        hasAddedRange,
-      ].where((active) => active).length;
+    genres.isNotEmpty,
+    artistIds.isNotEmpty,
+    albumIds.isNotEmpty,
+    levels.isNotEmpty,
+    hasYearRange,
+    hasAddedRange,
+  ].where((active) => active).length;
 
   bool get isEmpty => activeCount == 0;
   bool get isNotEmpty => !isEmpty;
@@ -129,18 +129,19 @@ class FilterCriteria {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAllUnordered(genres),
-        Object.hashAllUnordered(artistIds),
-        Object.hashAllUnordered(albumIds),
-        Object.hashAllUnordered(levels),
-        yearFrom,
-        yearTo,
-        addedFrom,
-        addedTo,
-      );
+    Object.hashAllUnordered(genres),
+    Object.hashAllUnordered(artistIds),
+    Object.hashAllUnordered(albumIds),
+    Object.hashAllUnordered(levels),
+    yearFrom,
+    yearTo,
+    addedFrom,
+    addedTo,
+  );
 
   @override
-  String toString() => 'FilterCriteria(genres: $genres, artists: $artistIds, '
+  String toString() =>
+      'FilterCriteria(genres: $genres, artists: $artistIds, '
       'albums: $albumIds, levels: $levels, years: $yearFrom–$yearTo, '
       'added: $addedFrom–$addedTo)';
 }

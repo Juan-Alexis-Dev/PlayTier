@@ -90,11 +90,13 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<List<String>> levelIds() async =>
-      [for (final r in await db.select(db.trackLevels).get()) r.trackId];
+  Future<List<String>> levelIds() async => [
+    for (final r in await db.select(db.trackLevels).get()) r.trackId,
+  ];
 
-  Future<List<String>> linkIds() async =>
-      [for (final r in await db.select(db.trackArtists).get()) r.trackId];
+  Future<List<String>> linkIds() async => [
+    for (final r in await db.select(db.trackArtists).get()) r.trackId,
+  ];
 
   test('removes it in Spotify and locally, with its level', () async {
     expect(await repo.removeFromMain(song), isA<Ok<void>>());
@@ -113,10 +115,12 @@ void main() {
     final state = await db.select(db.syncState).getSingle();
     expect(state.snapshotId, 's2');
 
-    when(() => settings.setMainPlaylistInfo(
-          name: any(named: 'name'),
-          coverUrl: any(named: 'coverUrl'),
-        )).thenAnswer((_) async {});
+    when(
+      () => settings.setMainPlaylistInfo(
+        name: any(named: 'name'),
+        coverUrl: any(named: 'coverUrl'),
+      ),
+    ).thenAnswer((_) async {});
     when(() => api.getPlaylistInfo(any())).thenAnswer(
       (_) async => const SpotifyPlaylistDto(
         id: 'main1',

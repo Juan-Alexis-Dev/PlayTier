@@ -193,7 +193,8 @@ class _FacetChipsState extends State<_FacetChips> {
         : [
             ...facets.take(_collapsedCount),
             // Keep selected values visible even when collapsed.
-            ...facets.skip(_collapsedCount)
+            ...facets
+                .skip(_collapsedCount)
                 .where((f) => widget.selected.contains(f.value)),
           ];
 
@@ -215,7 +216,9 @@ class _FacetChipsState extends State<_FacetChips> {
         if (canCollapse)
           TextButton(
             onPressed: () => setState(() => _expanded = !_expanded),
-            child: Text(_expanded ? 'Show less' : 'Show all (${facets.length})'),
+            child: Text(
+              _expanded ? 'Show less' : 'Show all (${facets.length})',
+            ),
           ),
       ],
     );

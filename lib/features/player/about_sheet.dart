@@ -143,7 +143,7 @@ class _Info extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final trackText = about.trackDescription;
     final bio = about.artistBio;
-    final url = about.lastFmUrl;
+    final url = about.moreInfoUrl;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,7 +194,6 @@ String _linkLabel(String url) {
   final host = Uri.tryParse(url)?.host ?? '';
   if (host.endsWith('wikipedia.org')) return 'Read more on Wikipedia';
   if (host.endsWith('musicbrainz.org')) return 'More on MusicBrainz';
-  if (host.endsWith('last.fm')) return 'Read more on Last.fm';
   return 'Read more';
 }
 

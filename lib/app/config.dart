@@ -18,7 +18,6 @@ class AppConfig {
     required this.spotifyRedirectUriDesktop,
     required this.spotifyRedirectUriAndroid,
     required this.spotifyRedirectUriAppRemote,
-    required this.lastFmApiKey,
     this.listenBrainzToken = '',
   });
 
@@ -26,22 +25,20 @@ class AppConfig {
   ///
   /// Missing keys become empty strings; check [missingKeys] at startup.
   const AppConfig.fromEnvironment()
-      : spotifyClientId = const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
-        spotifyRedirectUriDesktop = const String.fromEnvironment(
-          'SPOTIFY_REDIRECT_URI_DESKTOP',
-          defaultValue: defaultRedirectUriDesktop,
-        ),
-        spotifyRedirectUriAndroid = const String.fromEnvironment(
-          'SPOTIFY_REDIRECT_URI_ANDROID',
-          defaultValue: defaultRedirectUriAndroid,
-        ),
-        spotifyRedirectUriAppRemote = const String.fromEnvironment(
-          'SPOTIFY_REDIRECT_URI_APP_REMOTE',
-          defaultValue: defaultRedirectUriAppRemote,
-        ),
-        lastFmApiKey = const String.fromEnvironment('LASTFM_API_KEY'),
-        listenBrainzToken =
-            const String.fromEnvironment('LISTENBRAINZ_TOKEN');
+    : spotifyClientId = const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
+      spotifyRedirectUriDesktop = const String.fromEnvironment(
+        'SPOTIFY_REDIRECT_URI_DESKTOP',
+        defaultValue: defaultRedirectUriDesktop,
+      ),
+      spotifyRedirectUriAndroid = const String.fromEnvironment(
+        'SPOTIFY_REDIRECT_URI_ANDROID',
+        defaultValue: defaultRedirectUriAndroid,
+      ),
+      spotifyRedirectUriAppRemote = const String.fromEnvironment(
+        'SPOTIFY_REDIRECT_URI_APP_REMOTE',
+        defaultValue: defaultRedirectUriAppRemote,
+      ),
+      listenBrainzToken = const String.fromEnvironment('LISTENBRAINZ_TOKEN');
 
   /// Redirect URIs every user registers in their Spotify app (shown on
   /// the first-launch Spotify screen).
@@ -61,9 +58,6 @@ class AppConfig {
   /// Redirect used by the Android App Remote SDK (e.g. `playtier://app-remote`).
   final String spotifyRedirectUriAppRemote;
 
-  /// Last.fm API key (needed from v0.4 for genres and Discover).
-  final String lastFmApiKey;
-
   /// ListenBrainz user token (free account, listenbrainz.org/settings).
   /// Needed for Discover since v0.8: ListenBrainz asks for a token on the
   /// endpoints Discover uses.
@@ -73,21 +67,18 @@ class AppConfig {
   bool get hasListenBrainzToken => listenBrainzToken.isNotEmpty;
 
   /// Login redirect URI for the current platform.
-  String get spotifyRedirectUri =>
-      Platform.isAndroid ? spotifyRedirectUriAndroid : spotifyRedirectUriDesktop;
-
-  /// True when the Last.fm key is set.
-  bool get hasLastFmKey => lastFmApiKey.isNotEmpty;
+  String get spotifyRedirectUri => Platform.isAndroid
+      ? spotifyRedirectUriAndroid
+      : spotifyRedirectUriDesktop;
 
   /// Names of the required keys that are empty (only possible when
   /// `config.json` sets a redirect URI to ""). The Spotify Client ID is
   /// entered in the app.
   List<String> get missingKeys => [
-        if (spotifyRedirectUriDesktop.isEmpty) 'SPOTIFY_REDIRECT_URI_DESKTOP',
-        if (spotifyRedirectUriAndroid.isEmpty) 'SPOTIFY_REDIRECT_URI_ANDROID',
-        if (spotifyRedirectUriAppRemote.isEmpty)
-          'SPOTIFY_REDIRECT_URI_APP_REMOTE',
-      ];
+    if (spotifyRedirectUriDesktop.isEmpty) 'SPOTIFY_REDIRECT_URI_DESKTOP',
+    if (spotifyRedirectUriAndroid.isEmpty) 'SPOTIFY_REDIRECT_URI_ANDROID',
+    if (spotifyRedirectUriAppRemote.isEmpty) 'SPOTIFY_REDIRECT_URI_APP_REMOTE',
+  ];
 
   /// True when every required key is set.
   bool get isValid => missingKeys.isEmpty;

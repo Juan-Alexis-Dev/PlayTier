@@ -15,15 +15,9 @@ import 'package:playtier/data/services/listenbrainz/listenbrainz_service.dart';
   final requests = <http.Request>[];
   final client = MockClient((request) async {
     requests.add(request);
-    return http.Response(
-      body is String ? body : jsonEncode(body),
-      status,
-    );
+    return http.Response(body is String ? body : jsonEncode(body), status);
   });
-  return (
-    api: ListenBrainzService(client, token: token),
-    requests: requests,
-  );
+  return (api: ListenBrainzService(client, token: token), requests: requests);
 }
 
 void main() {
@@ -40,9 +34,10 @@ void main() {
 
     final result = await fake.api.getTopRecordingsForArtist('a1');
 
-    expect([for (final r in result) (r.name, r.artist)], [
-      ('Uprising', 'Muse'),
-    ]);
+    expect(
+      [for (final r in result) (r.name, r.artist)],
+      [('Uprising', 'Muse')],
+    );
     final request = fake.requests.single;
     expect(request.url.path, '/1/popularity/top-recordings-for-artist/a1');
     expect(request.headers['User-Agent'], ListenBrainzService.userAgent);
@@ -68,10 +63,7 @@ void main() {
       {'recording_mbid': 'high', 'percent': 90.5},
     ]);
 
-    expect(await fake.api.getTagRecordings('rock', count: 20), [
-      'high',
-      'low',
-    ]);
+    expect(await fake.api.getTagRecordings('rock', count: 20), ['high', 'low']);
     final query = fake.requests.single.url.queryParameters;
     expect(query['tag'], 'rock');
     expect(query['count'], '20');
@@ -173,8 +165,11 @@ void main() {
     expect(
       fake.api.getTagRecordings('rock'),
       throwsA(
-        isA<ListenBrainzApiException>()
-            .having((e) => e.statusCode, 'statusCode', 429),
+        isA<ListenBrainzApiException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          429,
+        ),
       ),
     );
   });

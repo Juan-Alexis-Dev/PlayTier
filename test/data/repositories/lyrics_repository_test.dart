@@ -30,18 +30,17 @@ LrcLibRecord rec({
   String? synced,
   String? plain,
   Duration? duration = songDuration,
-}) =>
-    (
-      syncedLyrics: synced,
-      plainLyrics: plain,
-      instrumental: false,
-      duration: duration,
-    );
+}) => (
+  syncedLyrics: synced,
+  plainLyrics: plain,
+  instrumental: false,
+  duration: duration,
+);
 
 Lyrics? ok(Result<Lyrics?> result) => switch (result) {
-      Ok(:final value) => value,
-      Error(:final error) => throw error,
-    };
+  Ok(:final value) => value,
+  Error(:final error) => throw error,
+};
 
 void main() {
   late AppDatabase db;
@@ -50,27 +49,33 @@ void main() {
   late LyricsRepository repo;
 
   void whenGet(Future<LrcLibRecord?> Function() answer) {
-    when(() => lrcLib.get(
-          track: any(named: 'track'),
-          artist: any(named: 'artist'),
-          album: any(named: 'album'),
-          duration: any(named: 'duration'),
-        )).thenAnswer((_) => answer());
-  }
-
-  void whenSearch(List<LrcLibRecord> results) {
-    when(() => lrcLib.search(
-          track: any(named: 'track'),
-          artist: any(named: 'artist'),
-        )).thenAnswer((_) async => results);
-  }
-
-  int getCalls() => verify(() => lrcLib.get(
+    when(
+      () => lrcLib.get(
         track: any(named: 'track'),
         artist: any(named: 'artist'),
         album: any(named: 'album'),
         duration: any(named: 'duration'),
-      )).callCount;
+      ),
+    ).thenAnswer((_) => answer());
+  }
+
+  void whenSearch(List<LrcLibRecord> results) {
+    when(
+      () => lrcLib.search(
+        track: any(named: 'track'),
+        artist: any(named: 'artist'),
+      ),
+    ).thenAnswer((_) async => results);
+  }
+
+  int getCalls() => verify(
+    () => lrcLib.get(
+      track: any(named: 'track'),
+      artist: any(named: 'artist'),
+      album: any(named: 'album'),
+      duration: any(named: 'duration'),
+    ),
+  ).callCount;
 
   setUpAll(() => registerFallbackValue(Duration.zero));
 
@@ -93,16 +98,20 @@ void main() {
       LyricLine(Duration(seconds: 1), 'One'),
       LyricLine(Duration(seconds: 3), 'Two'),
     ]);
-    verify(() => lrcLib.get(
-          track: 'Uprising',
-          artist: 'Muse',
-          album: 'The Resistance',
-          duration: songDuration,
-        )).called(1);
-    verifyNever(() => lrcLib.search(
-          track: any(named: 'track'),
-          artist: any(named: 'artist'),
-        ));
+    verify(
+      () => lrcLib.get(
+        track: 'Uprising',
+        artist: 'Muse',
+        album: 'The Resistance',
+        duration: songDuration,
+      ),
+    ).called(1);
+    verifyNever(
+      () => lrcLib.search(
+        track: any(named: 'track'),
+        artist: any(named: 'artist'),
+      ),
+    );
   });
 
   test('only plain lyrics: Lyrics.plain', () async {
@@ -215,10 +224,10 @@ void main() {
 
     test('skips results without lyrics or without duration', () {
       expect(
-        LyricsRepository.bestMatch(
-          [rec(), rec(synced: '[00:01.00]s', duration: null)],
-          songDuration,
-        ),
+        LyricsRepository.bestMatch([
+          rec(),
+          rec(synced: '[00:01.00]s', duration: null),
+        ], songDuration),
         isNull,
       );
     });

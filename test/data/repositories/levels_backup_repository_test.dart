@@ -26,13 +26,12 @@ String levelsFile({
     {'id': 'alive', 'name': 'Alive'},
     {'id': 'deleted', 'name': 'Deleted'},
   ],
-}) =>
-    jsonEncode({
-      'app': 'PlayTier',
-      'version': 1,
-      'levels': levels,
-      'permanentPlaylists': playlists,
-    });
+}) => jsonEncode({
+  'app': 'PlayTier',
+  'version': 1,
+  'levels': levels,
+  'permanentPlaylists': playlists,
+});
 
 void main() {
   late MockLevels levels;
@@ -61,9 +60,9 @@ void main() {
         .thenAnswer((_) async => Result.ok({'a': LikeLevel(4)}));
     when(() => levels.countInMain(any()))
         .thenAnswer((_) async => const Result.ok((inMain: 1, skipped: 1)));
-    when(() => playlists.getPermanentPlaylists()).thenAnswer(
-      (_) async => const Result.ok([(id: 'known', name: 'Known')]),
-    );
+    when(
+      () => playlists.getPermanentPlaylists(),
+    ).thenAnswer((_) async => const Result.ok([(id: 'known', name: 'Known')]));
     when(() => playlists.findInLibrary(any())).thenAnswer(
       (_) async => const Result.ok([(id: 'alive', name: 'Alive now')]),
     );
@@ -76,19 +75,20 @@ void main() {
   }
 
   T ok<T>(Result<T> result) => switch (result) {
-        Ok(:final value) => value,
-        Error(:final error) => throw error,
-      };
+    Ok(:final value) => value,
+    Error(:final error) => throw error,
+  };
 
   group('exportToFile', () {
-    test('writes levels and permanent playlists with a dated name',
-        () async {
+    test('writes levels and permanent playlists with a dated name', () async {
       Map<Symbol, dynamic>? args;
-      when(() => files.saveJson(
-            fileName: any(named: 'fileName'),
-            json: any(named: 'json'),
-            title: any(named: 'title'),
-          )).thenAnswer((invocation) async {
+      when(
+        () => files.saveJson(
+          fileName: any(named: 'fileName'),
+          json: any(named: 'json'),
+          title: any(named: 'title'),
+        ),
+      ).thenAnswer((invocation) async {
         args = invocation.namedArguments;
         return '/home/me/l.json';
       });
@@ -109,11 +109,13 @@ void main() {
           .thenAnswer((_) async => Result.error(Exception('db')));
 
       expect(await repo.exportToFile(), isA<Error<String?>>());
-      verifyNever(() => files.saveJson(
-            fileName: any(named: 'fileName'),
-            json: any(named: 'json'),
-            title: any(named: 'title'),
-          ));
+      verifyNever(
+        () => files.saveJson(
+          fileName: any(named: 'fileName'),
+          json: any(named: 'json'),
+          title: any(named: 'title'),
+        ),
+      );
     });
   });
 
@@ -123,41 +125,42 @@ void main() {
       expect(ok(await repo.pickImport()), isNull);
     });
 
-    test('invalid file: LevelsFileException with the codec errors',
-        () async {
+    test('invalid file: LevelsFileException with the codec errors', () async {
       pick('{"app": "Other"}');
       final result = await repo.pickImport();
       expect(
         (result as Error).error,
-        isA<LevelsFileException>().having(
-          (e) => e.errors,
-          'errors',
-          ['This is not a PlayTier levels file.'],
-        ),
+        isA<LevelsFileException>().having((e) => e.errors, 'errors', [
+          'This is not a PlayTier levels file.',
+        ]),
       );
     });
 
-    test('summary: tracks in/out of main, playlists new/known/missing',
-        () async {
-      pick(levelsFile());
+    test(
+      'summary: tracks in/out of main, playlists new/known/missing',
+      () async {
+        pick(levelsFile());
 
-      final preview = ok(await repo.pickImport())!;
+        final preview = ok(await repo.pickImport())!;
 
-      expect(preview.tracksWithLevel, 1);
-      expect(preview.skippedTracks, 1);
-      expect(preview.playlistsAlreadyKnown, 1);
-      expect(preview.playlistsToAdd, [(id: 'alive', name: 'Alive now')]);
-      expect(preview.playlistsMissing, 1);
-      expect(preview.playlistsChecked, isTrue);
-      verify(() => levels.countInMain(
-            any(that: unorderedEquals(['a', 'gone'])),
-          )).called(1);
-      // Only playlists the app does not know are checked in Spotify.
-      verify(() => playlists.findInLibrary([
+        expect(preview.tracksWithLevel, 1);
+        expect(preview.skippedTracks, 1);
+        expect(preview.playlistsAlreadyKnown, 1);
+        expect(preview.playlistsToAdd, [(id: 'alive', name: 'Alive now')]);
+        expect(preview.playlistsMissing, 1);
+        expect(preview.playlistsChecked, isTrue);
+        verify(
+          () => levels.countInMain(any(that: unorderedEquals(['a', 'gone']))),
+        ).called(1);
+        // Only playlists the app does not know are checked in Spotify.
+        verify(
+          () => playlists.findInLibrary([
             (id: 'alive', name: 'Alive'),
             (id: 'deleted', name: 'Deleted'),
-          ])).called(1);
-    });
+          ]),
+        ).called(1);
+      },
+    );
 
     test('offline: levels still import, playlists unchecked', () async {
       pick(levelsFile());
@@ -188,13 +191,13 @@ void main() {
     test('replaces the levels and adds the playlists', () async {
       expect(ok(await repo.applyImport(preview)), 1);
 
-      verify(() => levels.replaceLevels({
-            'a': LikeLevel(5),
-            'gone': LikeLevel(3),
-          })).called(1);
-      verify(() => playlists.addPermanentPlaylists(
-            [(id: 'alive', name: 'Alive now')],
-          )).called(1);
+      verify(
+        () => levels.replaceLevels({'a': LikeLevel(5), 'gone': LikeLevel(3)}),
+      ).called(1);
+      verify(
+        () =>
+            playlists.addPermanentPlaylists([(id: 'alive', name: 'Alive now')]),
+      ).called(1);
     });
 
     test('if levels fail, playlists are not touched', () async {
@@ -207,7 +210,9 @@ void main() {
   });
 
   test('fileNameFor pads month and day', () {
-    expect(LevelsBackupRepository.fileNameFor(DateTime(2027, 3, 5)),
-        'playtier-levels-2027-03-05');
+    expect(
+      LevelsBackupRepository.fileNameFor(DateTime(2027, 3, 5)),
+      'playtier-levels-2027-03-05',
+    );
   });
 }

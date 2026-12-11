@@ -3,23 +3,23 @@ import 'package:playtier/domain/engines/virtual_playlists.dart';
 import 'package:playtier/domain/models/track.dart';
 
 Track track(String id, List<String> artists, {String? cover}) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: artists,
-      albumId: 'al1',
-      albumName: 'Album',
-      duration: const Duration(minutes: 3),
-      coverUrl: cover,
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: artists,
+  albumId: 'al1',
+  albumName: 'Album',
+  duration: const Duration(minutes: 3),
+  coverUrl: cover,
+);
 
 /// Records compare lists by identity; maps get deep equality in `expect`.
 Map<String, Object> asMap(VirtualPlaylist p) => {
-      'id': p.id,
-      'name': p.name,
-      'trackCount': p.trackCount,
-      'coverUrls': p.coverUrls,
-    };
+  'id': p.id,
+  'name': p.name,
+  'trackCount': p.trackCount,
+  'coverUrls': p.coverUrls,
+};
 
 void main() {
   group('genres', () {
@@ -35,8 +35,18 @@ void main() {
       });
 
       expect(result.map(asMap), [
-        {'id': 'rock', 'name': 'Rock', 'trackCount': 2, 'coverUrls': ['c1', 'c2']},
-        {'id': 'pop', 'name': 'Pop', 'trackCount': 1, 'coverUrls': ['c3']},
+        {
+          'id': 'rock',
+          'name': 'Rock',
+          'trackCount': 2,
+          'coverUrls': ['c1', 'c2'],
+        },
+        {
+          'id': 'pop',
+          'name': 'Pop',
+          'trackCount': 1,
+          'coverUrls': ['c3'],
+        },
         {
           'id': 'rock en español',
           'name': 'Rock en español',
@@ -80,8 +90,18 @@ void main() {
       });
 
       expect(result.map(asMap), [
-        {'id': 'a1', 'name': 'Muse', 'trackCount': 2, 'coverUrls': ['c1', 'c2']},
-        {'id': 'a2', 'name': 'Guest', 'trackCount': 1, 'coverUrls': ['c1']},
+        {
+          'id': 'a1',
+          'name': 'Muse',
+          'trackCount': 2,
+          'coverUrls': ['c1', 'c2'],
+        },
+        {
+          'id': 'a2',
+          'name': 'Guest',
+          'trackCount': 1,
+          'coverUrls': ['c1'],
+        },
       ]);
     });
 
@@ -95,8 +115,15 @@ void main() {
 
   test('covers: distinct, playlist order, at most 4, nulls skipped', () {
     final tracks = [
-      for (final (i, cover) in ['c1', 'c1', null, 'c2', 'c3', 'c4', 'c5']
-          .indexed)
+      for (final (i, cover) in [
+        'c1',
+        'c1',
+        null,
+        'c2',
+        'c3',
+        'c4',
+        'c5',
+      ].indexed)
         track('t$i', ['a1'], cover: cover),
     ];
     final result = VirtualPlaylists.artists(tracks, {'a1': 'Muse'});

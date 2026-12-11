@@ -60,8 +60,7 @@ void main() {
     verify(() => settings.setPaletteName('Coral')).called(1);
   });
 
-  test('import applies the new palette and reserves built-in names',
-      () async {
+  test('import applies the new palette and reserves built-in names', () async {
     when(() => themes.importPalette(reservedNames: any(named: 'reservedNames')))
         .thenAnswer((_) async => const Result.ok(night));
     when(() => themes.getImported()).thenAnswer((_) async => [night]);
@@ -71,9 +70,13 @@ void main() {
     expect(outcome?.failed, isFalse);
     expect(vm.palette, night);
     expect(vm.palettes.last, night);
-    final reserved = verify(() => themes.importPalette(
-          reservedNames: captureAny(named: 'reservedNames'),
-        )).captured.single as Set<String>;
+    final reserved =
+        verify(
+              () => themes.importPalette(
+                reservedNames: captureAny(named: 'reservedNames'),
+              ),
+            ).captured.single
+            as Set<String>;
     expect(reserved, containsAll(['Green', 'Purple', 'Blue']));
   });
 
@@ -86,9 +89,11 @@ void main() {
 
   test('import errors are joined for the dialog', () async {
     when(() => themes.importPalette(reservedNames: any(named: 'reservedNames')))
-        .thenAnswer((_) async => const Result.error(
-              PaletteImportException(['"name" is required.', 'Bad seed.']),
-            ));
+        .thenAnswer(
+          (_) async => const Result.error(
+            PaletteImportException(['"name" is required.', 'Bad seed.']),
+          ),
+        );
 
     final outcome = await vm.importPalette();
 

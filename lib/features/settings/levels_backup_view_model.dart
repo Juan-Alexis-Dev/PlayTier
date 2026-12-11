@@ -39,7 +39,7 @@ class LevelsBackupViewModel extends ChangeNotifier {
   /// Picks a levels file and returns its summary, or a failed outcome.
   /// Null when cancelled or already busy.
   Future<({LevelsImportPreview? preview, LevelsFileOutcome? outcome})?>
-      pickImport() async {
+  pickImport() async {
     if (_busy) return null;
     _setBusy(true);
     final result = await _repo.pickImport();
@@ -49,9 +49,9 @@ class LevelsBackupViewModel extends ChangeNotifier {
       Ok(value: null) => null,
       Ok(:final value?) => (preview: value, outcome: null),
       Error(:final error) => (
-          preview: null,
-          outcome: (failed: true, message: _errorText(error)),
-        ),
+        preview: null,
+        outcome: (failed: true, message: _errorText(error)),
+      ),
     };
   }
 
@@ -64,8 +64,9 @@ class LevelsBackupViewModel extends ChangeNotifier {
     switch (result) {
       case Ok(:final value):
         final added = preview.playlistsToAdd.length;
-        final playlists =
-            added == 0 ? '' : ' ${_plural(added, 'playlist')} added.';
+        final playlists = added == 0
+            ? ''
+            : ' ${_plural(added, 'playlist')} added.';
         return (
           failed: false,
           message: 'Levels imported: ${_plural(value, 'track')}.$playlists',
@@ -110,10 +111,10 @@ class LevelsBackupViewModel extends ChangeNotifier {
       '${d.day.toString().padLeft(2, '0')}';
 
   static String _errorText(Exception error) => switch (error) {
-        LevelsFileException(:final errors) => errors.join('\n'),
-        FileServiceException(:final message) => message,
-        _ => 'Something went wrong with the like levels.',
-      };
+    LevelsFileException(:final errors) => errors.join('\n'),
+    FileServiceException(:final message) => message,
+    _ => 'Something went wrong with the like levels.',
+  };
 
   void _setBusy(bool busy) {
     _busy = busy;

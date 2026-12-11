@@ -21,8 +21,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController =
-        TextEditingController(text: context.read<PreviewViewModel>().name);
+    _nameController = TextEditingController(
+      text: context.read<PreviewViewModel>().name,
+    );
   }
 
   @override
@@ -141,8 +142,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Temporary'),
-                  onPressed:
-                      vm.canFinish ? () => _run(vm.playTemporary) : null,
+                  onPressed: vm.canFinish ? () => _run(vm.playTemporary) : null,
                 ),
               ),
               const SizedBox(width: 12),
@@ -155,8 +155,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         )
                       : const Icon(Icons.library_add),
                   label: const Text('Permanent'),
-                  onPressed:
-                      vm.canFinish ? () => _run(vm.savePermanent) : null,
+                  onPressed: vm.canFinish ? () => _run(vm.savePermanent) : null,
                 ),
               ),
             ],

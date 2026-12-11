@@ -88,13 +88,13 @@ class MusicBrainzService {
   }
 
   static List<MusicBrainzGenre> _genres(Map<String, dynamic>? json) => [
-        for (final genre in _asList(json?['genres']))
-          if (genre is Map<String, dynamic> && genre['name'] is String)
-            (
-              name: genre['name'] as String,
-              count: (genre['count'] as num?)?.toInt() ?? 0,
-            ),
-      ];
+    for (final genre in _asList(json?['genres']))
+      if (genre is Map<String, dynamic> && genre['name'] is String)
+        (
+          name: genre['name'] as String,
+          count: (genre['count'] as num?)?.toInt() ?? 0,
+        ),
+  ];
 
   /// Artists whose name matches [query], best match first.
   Future<List<MusicBrainzArtistMatch>> searchArtists(
@@ -126,7 +126,8 @@ class MusicBrainzService {
     int minScore = 80,
   }) async {
     final json = await _getJson('/recording', {
-      'query': 'recording:"${_escape(title)}" AND '
+      'query':
+          'recording:"${_escape(title)}" AND '
           'artist:"${_escape(artistName)}"',
       'limit': '1',
     });
@@ -145,12 +146,12 @@ class MusicBrainzService {
 
   /// Genres and the Wikidata URL (for the biography) of an artist, in one
   /// request. Empty when the id does not exist.
-  Future<({List<MusicBrainzGenre> genres, String? wikidataUrl})>
-      getArtistAbout(String musicBrainzId) async {
-    final json = await _getJson(
-      '/artist/$musicBrainzId',
-      {'inc': 'genres url-rels'},
-    );
+  Future<({List<MusicBrainzGenre> genres, String? wikidataUrl})> getArtistAbout(
+    String musicBrainzId,
+  ) async {
+    final json = await _getJson('/artist/$musicBrainzId', {
+      'inc': 'genres url-rels',
+    });
     String? wikidata;
     for (final relation in _asList(json?['relations'])) {
       if (relation is! Map<String, dynamic> || relation['type'] != 'wikidata') {
@@ -176,7 +177,9 @@ class MusicBrainzService {
       throw MusicBrainzApiException(response.statusCode, response.body);
     }
     return [
-      for (final line in const LineSplitter().convert(utf8.decode(response.bodyBytes)))
+      for (final line in const LineSplitter().convert(
+        utf8.decode(response.bodyBytes),
+      ))
         if (line.trim().isNotEmpty) line.trim(),
     ];
   }
@@ -203,12 +206,12 @@ class MusicBrainzService {
     String accept = 'application/json',
   }) {
     final request = _queue.then((_) async {
-      for (var retries = 0;; retries++) {
+      for (var retries = 0; ; retries++) {
         await _waitForSlot();
-        final response = await _client.get(uri, headers: {
-          'User-Agent': userAgent,
-          'Accept': accept,
-        });
+        final response = await _client.get(
+          uri,
+          headers: {'User-Agent': userAgent, 'Accept': accept},
+        );
         if (response.statusCode != 503 || retries >= maxRetries) {
           return response;
         }
@@ -251,7 +254,8 @@ final _luceneSpecial = RegExp(r'([+\-&|!(){}\[\]^"~*?:\\/])');
 String _prefixQuery(String text) {
   final words = [
     for (final word in text.trim().split(RegExp(r'\s+')))
-      if (word.isNotEmpty) word.replaceAllMapped(_luceneSpecial, (m) => '\\${m[1]}'),
+      if (word.isNotEmpty)
+        word.replaceAllMapped(_luceneSpecial, (m) => '\\${m[1]}'),
   ];
   if (words.isEmpty) return '""';
   return '${words.join(' ')}*';

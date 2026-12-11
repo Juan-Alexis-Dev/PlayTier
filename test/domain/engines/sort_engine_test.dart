@@ -10,17 +10,16 @@ Track track(
   String album = 'Album',
   int seconds = 180,
   DateTime? addedAt,
-}) =>
-    Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: name ?? id,
-      artistIds: artists,
-      albumId: album,
-      albumName: album,
-      duration: Duration(seconds: seconds),
-      addedAt: addedAt,
-    );
+}) => Track(
+  id: id,
+  uri: 'spotify:track:$id',
+  name: name ?? id,
+  artistIds: artists,
+  albumId: album,
+  albumName: album,
+  duration: Duration(seconds: seconds),
+  addedAt: addedAt,
+);
 
 List<String> ids(List<Track> tracks) => tracks.map((t) => t.id).toList();
 
@@ -30,7 +29,10 @@ const desc = SortDirection.descending;
 void main() {
   test('returns a new list and does not change the input', () {
     final input = [track('b'), track('a')];
-    final result = SortEngine.sort(input, const SortOption(SortField.title, asc));
+    final result = SortEngine.sort(
+      input,
+      const SortOption(SortField.title, asc),
+    );
     expect(ids(result), ['a', 'b']);
     expect(ids(input), ['b', 'a']);
   });
@@ -48,20 +50,38 @@ void main() {
     ];
 
     test('newest first by default, nulls last', () {
-      expect(ids(SortEngine.sort(tracks, SortOption.defaultOption)),
-          ['mar', 'feb', 'jan', 'none']);
+      expect(ids(SortEngine.sort(tracks, SortOption.defaultOption)), [
+        'mar',
+        'feb',
+        'jan',
+        'none',
+      ]);
     });
 
     test('oldest first, nulls still last', () {
-      expect(ids(SortEngine.sort(tracks, const SortOption(SortField.dateAdded, asc))),
-          ['jan', 'feb', 'mar', 'none']);
+      expect(
+        ids(
+          SortEngine.sort(tracks, const SortOption(SortField.dateAdded, asc)),
+        ),
+        ['jan', 'feb', 'mar', 'none'],
+      );
     });
   });
 
   test('title ignores case', () {
-    final tracks = [track('1', name: 'beta'), track('2', name: 'Alpha'), track('3', name: 'Gamma')];
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.title, asc))), ['2', '1', '3']);
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.title, desc))), ['3', '1', '2']);
+    final tracks = [
+      track('1', name: 'beta'),
+      track('2', name: 'Alpha'),
+      track('3', name: 'Gamma'),
+    ];
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.title, asc))),
+      ['2', '1', '3'],
+    );
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.title, desc))),
+      ['3', '1', '2'],
+    );
   });
 
   test('artist uses the name of the first artist', () {
@@ -81,16 +101,31 @@ void main() {
   });
 
   test('album', () {
-    final tracks = [track('1', album: 'Ok'), track('2', album: 'abbey'), track('3', album: 'Nevermind')];
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.album, asc))), ['2', '3', '1']);
+    final tracks = [
+      track('1', album: 'Ok'),
+      track('2', album: 'abbey'),
+      track('3', album: 'Nevermind'),
+    ];
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.album, asc))),
+      ['2', '3', '1'],
+    );
   });
 
   test('duration', () {
-    final tracks = [track('mid', seconds: 200), track('short', seconds: 90), track('long', seconds: 400)];
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.duration, asc))),
-        ['short', 'mid', 'long']);
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.duration, desc))),
-        ['long', 'mid', 'short']);
+    final tracks = [
+      track('mid', seconds: 200),
+      track('short', seconds: 90),
+      track('long', seconds: 400),
+    ];
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.duration, asc))),
+      ['short', 'mid', 'long'],
+    );
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.duration, desc))),
+      ['long', 'mid', 'short'],
+    );
   });
 
   test('like level, missing tracks are level 1', () {
@@ -111,9 +146,13 @@ void main() {
       track('x3', seconds: 200),
       track('b', seconds: 300),
     ];
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.duration, asc))),
-        ['a', 'x1', 'x2', 'x3', 'b']);
-    expect(ids(SortEngine.sort(tracks, const SortOption(SortField.duration, desc))),
-        ['b', 'x1', 'x2', 'x3', 'a']);
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.duration, asc))),
+      ['a', 'x1', 'x2', 'x3', 'b'],
+    );
+    expect(
+      ids(SortEngine.sort(tracks, const SortOption(SortField.duration, desc))),
+      ['b', 'x1', 'x2', 'x3', 'a'],
+    );
   });
 }

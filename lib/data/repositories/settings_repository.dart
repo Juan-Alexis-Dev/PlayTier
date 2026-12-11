@@ -25,7 +25,10 @@ class SettingsRepository {
   Future<({String? name, String? coverUrl})> getMainPlaylistInfo() async {
     final name = await _get(_mainPlaylistNameKey);
     final cover = await _get(_mainPlaylistCoverKey);
-    return (name: name, coverUrl: cover == null || cover.isEmpty ? null : cover);
+    return (
+      name: name,
+      coverUrl: cover == null || cover.isEmpty ? null : cover,
+    );
   }
 
   Future<void> setMainPlaylistInfo({
@@ -43,7 +46,7 @@ class SettingsRepository {
   /// Main playlist id and Home option now and whenever one of them
   /// changes, so Home reloads after a change in Settings (FR-1.5).
   Stream<({String? mainPlaylistId, HomePlaylistsOption option})>
-      watchHomeSettings() {
+  watchHomeSettings() {
     final query = _db.select(_db.settings)
       ..where((s) => s.key.isIn([_mainPlaylistIdKey, _homePlaylistsKey]));
     return query.watch().map((rows) {
@@ -93,22 +96,23 @@ class SettingsRepository {
 
   /// Which cover was last uploaded, and to which playlist
   /// (`<playlistId>:<hash>`), so it is uploaded only once.
-  Future<String?> getPlaybackCoverUploaded() =>
-      _get(_playbackCoverUploadedKey);
+  Future<String?> getPlaybackCoverUploaded() => _get(_playbackCoverUploadedKey);
 
   Future<void> setPlaybackCoverUploaded(String key) =>
       _set(_playbackCoverUploadedKey, key);
 
   Future<String?> _get(String key) async {
-    final row = await (_db.select(_db.settings)
-          ..where((s) => s.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.settings,
+    )..where((s) => s.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
   Future<void> _set(String key, String value) {
     return _db
         .into(_db.settings)
-        .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(key: key, value: value),
+        );
   }
 }

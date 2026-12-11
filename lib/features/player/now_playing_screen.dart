@@ -35,9 +35,8 @@ class NowPlayingScreen extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Close',
           icon: const Icon(Icons.keyboard_arrow_down),
-          onPressed: () => context.canPop()
-              ? context.pop()
-              : context.go(AppRoutes.home),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
         centerTitle: true,
         title: _ContextTitle(name: vm.contextName),
@@ -46,7 +45,8 @@ class NowPlayingScreen extends StatelessWidget {
           ? const Center(
               child: EmptyState(
                 icon: Icons.speaker_group,
-                message: 'Nothing is playing. Open Spotify on a device, or '
+                message:
+                    'Nothing is playing. Open Spotify on a device, or '
                     'play a playlist from PlayTier.',
                 actionLabel: 'Open Spotify',
                 onAction: openSpotify,
@@ -55,8 +55,10 @@ class NowPlayingScreen extends StatelessWidget {
           : SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: _maxWidth),
                     child: _Content(vm: vm, state: state),
@@ -106,8 +108,9 @@ class _Content extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final spotifyUrl = Uri.https('open.spotify.com', '/track/${state.trackId}');
     final level = vm.currentLevel;
-    final lyricsEnabled =
-        context.select<SettingsViewModel, bool>((s) => s.lyricsEnabled);
+    final lyricsEnabled = context.select<SettingsViewModel, bool>(
+      (s) => s.lyricsEnabled,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -25,18 +25,17 @@ final start = DateTime(2026, 1, 1, 12);
 PlaybackState playing({
   bool isPlaying = true,
   RepeatMode repeatMode = RepeatMode.off,
-}) =>
-    PlaybackState(
-      trackUri: 'spotify:track:t1',
-      trackName: 'Song',
-      artistNames: const ['Muse'],
-      albumName: 'Album',
-      duration: const Duration(minutes: 4),
-      position: const Duration(minutes: 1),
-      isPlaying: isPlaying,
-      updatedAt: start,
-      repeatMode: repeatMode,
-    );
+}) => PlaybackState(
+  trackUri: 'spotify:track:t1',
+  trackName: 'Song',
+  artistNames: const ['Muse'],
+  albumName: 'Album',
+  duration: const Duration(minutes: 4),
+  position: const Duration(minutes: 1),
+  isPlaying: isPlaying,
+  updatedAt: start,
+  repeatMode: repeatMode,
+);
 
 /// Lets the stream deliver its events.
 Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -90,12 +89,13 @@ void main() {
     when(() => levels.watchLevels()).thenAnswer((_) => levelRows.stream);
     when(() => levels.setLevel(any(), any()))
         .thenAnswer((_) async => const Result.ok(null));
-    when(() => library.addToMain(
-          any(),
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        ))
-        .thenAnswer((_) async => const Result.ok(null));
+    when(
+      () => library.addToMain(
+        any(),
+        track: any(named: 'track'),
+        artistNames: any(named: 'artistNames'),
+      ),
+    ).thenAnswer((_) async => const Result.ok(null));
 
     vm = PlayerViewModel(
       playback: playback,
@@ -226,8 +226,7 @@ void main() {
       expect(vm.currentLevel, 2);
     });
 
-    test('currentLevel is null for a track not in the main playlist',
-        () async {
+    test('currentLevel is null for a track not in the main playlist', () async {
       await startPlaying(rows: const {'other': 3});
       expect(vm.currentLevel, isNull);
     });
@@ -239,13 +238,15 @@ void main() {
       verify(() => levels.setLevel('t1', LikeLevel(4))).called(1);
     });
 
-    test('setLevel does nothing for a track not in the main playlist',
-        () async {
-      await startPlaying(rows: const {});
+    test(
+      'setLevel does nothing for a track not in the main playlist',
+      () async {
+        await startPlaying(rows: const {});
 
-      await vm.setLevel(4);
-      verifyNever(() => levels.setLevel(any(), any()));
-    });
+        await vm.setLevel(4);
+        verifyNever(() => levels.setLevel(any(), any()));
+      },
+    );
 
     test('a failed setLevel returns a message', () async {
       when(() => levels.setLevel(any(), any()))
@@ -319,45 +320,52 @@ void main() {
       await startPlaying(const {});
 
       expect(await vm.addToMainPlaylist(), isNull);
-      verify(() => library.addToMain(
+      verify(
+        () => library.addToMain(
           'spotify:track:t1',
           track: any(named: 'track'),
           artistNames: any(named: 'artistNames'),
-        )).called(1);
+        ),
+      ).called(1);
       expect(vm.addingToMain, isFalse);
     });
 
-    test('after adding, the button is not offered again until the sync',
-        () async {
-      await startPlaying(const {});
-      expect(vm.canAddToMain, isTrue);
+    test(
+      'after adding, the button is not offered again until the sync',
+      () async {
+        await startPlaying(const {});
+        expect(vm.canAddToMain, isTrue);
 
-      await vm.addToMainPlaylist();
+        await vm.addToMainPlaylist();
 
-      expect(vm.canAddToMain, isFalse);
-      expect(vm.waitingForSync, isTrue);
-      // A second call does nothing.
-      await vm.addToMainPlaylist();
-      verify(() => library.addToMain(
-          'spotify:track:t1',
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        )).called(1);
+        expect(vm.canAddToMain, isFalse);
+        expect(vm.waitingForSync, isTrue);
+        // A second call does nothing.
+        await vm.addToMainPlaylist();
+        verify(
+          () => library.addToMain(
+            'spotify:track:t1',
+            track: any(named: 'track'),
+            artistNames: any(named: 'artistNames'),
+          ),
+        ).called(1);
 
-      // The sync brings it in with level 1: stars on, no message.
-      levelRows.add(const {'t1': 1});
-      await settle();
-      expect(vm.waitingForSync, isFalse);
-      expect(vm.currentLevel, 1);
-    });
+        // The sync brings it in with level 1: stars on, no message.
+        levelRows.add(const {'t1': 1});
+        await settle();
+        expect(vm.waitingForSync, isFalse);
+        expect(vm.currentLevel, 1);
+      },
+    );
 
     test('a failed add offers the button again', () async {
-      when(() => library.addToMain(
+      when(
+        () => library.addToMain(
           any(),
           track: any(named: 'track'),
           artistNames: any(named: 'artistNames'),
-        ))
-          .thenAnswer((_) async => Result.error(Exception('offline')));
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('offline')));
       await startPlaying(const {});
 
       await vm.addToMainPlaylist();
@@ -367,12 +375,13 @@ void main() {
     });
 
     test('a failed add returns a message', () async {
-      when(() => library.addToMain(
+      when(
+        () => library.addToMain(
           any(),
           track: any(named: 'track'),
           artistNames: any(named: 'artistNames'),
-        ))
-          .thenAnswer((_) async => Result.error(Exception('offline')));
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('offline')));
       await startPlaying(const {});
 
       expect(
@@ -381,17 +390,21 @@ void main() {
       );
     });
 
-    test('does nothing when the track is already in the main playlist',
-        () async {
-      await startPlaying(const {'t1': 2});
+    test(
+      'does nothing when the track is already in the main playlist',
+      () async {
+        await startPlaying(const {'t1': 2});
 
-      await vm.addToMainPlaylist();
-      verifyNever(() => library.addToMain(
-          any(),
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        ));
-    });
+        await vm.addToMainPlaylist();
+        verifyNever(
+          () => library.addToMain(
+            any(),
+            track: any(named: 'track'),
+            artistNames: any(named: 'artistNames'),
+          ),
+        );
+      },
+    );
 
     test('stars become enabled once the sync gives it level 1', () async {
       await startPlaying(const {});

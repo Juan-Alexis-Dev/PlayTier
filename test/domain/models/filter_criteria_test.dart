@@ -30,8 +30,10 @@ void main() {
   });
 
   test('copyWith keeps ranges', () {
-    final criteria = FilterCriteria(yearFrom: 1990, yearTo: 1999)
-        .copyWith(levels: {3, 4});
+    final criteria = FilterCriteria(
+      yearFrom: 1990,
+      yearTo: 1999,
+    ).copyWith(levels: {3, 4});
     expect(criteria.levels, {3, 4});
     expect(criteria.yearFrom, 1990);
     expect(criteria.yearTo, 1999);
@@ -39,8 +41,10 @@ void main() {
 
   test('withYearRange and withAddedRange can clear bounds', () {
     final added = DateTime(2024, 1, 1);
-    final criteria = FilterCriteria(yearFrom: 1990, addedFrom: added)
-        .withYearRange(null, null);
+    final criteria = FilterCriteria(
+      yearFrom: 1990,
+      addedFrom: added,
+    ).withYearRange(null, null);
     expect(criteria.hasYearRange, isFalse);
     expect(criteria.addedFrom, added);
     expect(criteria.withAddedRange(null, null).isEmpty, isTrue);
@@ -66,10 +70,7 @@ void main() {
       throwsAssertionError,
     );
     expect(
-      () => FilterCriteria(
-        addedFrom: DateTime(2025),
-        addedTo: DateTime(2024),
-      ),
+      () => FilterCriteria(addedFrom: DateTime(2025), addedTo: DateTime(2024)),
       throwsAssertionError,
     );
   });
