@@ -1,7 +1,7 @@
 # Music Program — Requirements
 
 > Working name. Final name and logo pending (author's own design).
-> Last updated: 2026-12-02
+> Last updated: 2026-12-10 (v2.0 scope: FR-16 to FR-23)
 
 ## 1. Overview
 
@@ -28,15 +28,18 @@ The app does **not** play audio itself. It reads the user's library through the 
 
 ## 3. Glossary
 
-- **Main playlist** — A regular Spotify playlist owned by the user that holds all their music. Single source of truth.
+- **Main playlist** — A regular Spotify playlist owned by the user that holds all their music, or the user's Spotify **Liked Songs** (FR-16). Single source of truth.
+- **Liked Songs** — Spotify's own saved-tracks collection ("Tus me gusta"). Not the same as the app's **Liked page** (FR-7), which lists tracks with level 2–5.
 - **"Adding" a song** — Adding it to the main playlist (replaces the idea of "downloading").
 - **Like level** — Integer 1–5 stored by the app per track, on each device. Default 1.
 - **Virtual playlist** — A list computed inside the app (by genre, artist, filters). Not created in Spotify.
 - **Subplaylist** — Any playlist derived from the main playlist: virtual (genre/artist) or created by the user from filters.
 - **Temporary playlist** — Played through the playback playlist; nothing permanent is saved.
 - **Permanent playlist** — A real playlist created in the user's Spotify account.
+- **Smart playlist** — A permanent playlist that stores the filters it was created with and gets new matching tracks of the main playlist automatically (FR-17).
+- **Round** — The play order the app wrote to the playback playlist for one shuffle (or Play) start. The in-app queue is built from it (FR-18).
 - **Playback playlist** — A private Spotify playlist owned by the app where the computed play order is written so Spotify plays it in order.
-- **Theme palette** — A named dark color set (seed color + optional overrides) that styles the whole app.
+- **Theme palette** — A named color set (seed color + optional overrides) that styles the whole app, in dark or light mode (FR-15).
 - **Levels file** — A JSON file with the like levels and the app's permanent playlists, used to copy them from one device to another (FR-3.5).
 - **API budget** — The maximum number of Spotify Web API calls each action may use (NFR-3).
 
@@ -44,7 +47,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 
 ### FR-1 Authentication & onboarding
 - FR-1.1 Log in with Spotify using OAuth 2.0 Authorization Code + PKCE (no client secret in the app).
-- FR-1.2 On first run, the user selects which of their playlists is the main playlist.
+- FR-1.2 On first run, the user selects which of their playlists is the main playlist, or their Spotify Liked Songs (FR-16).
 - FR-1.3 On first run, the user chooses what Home shows under "Your playlists": **only playlists created with the app**, or **also their other Spotify playlists**.
 - FR-1.4 On first run, the user picks a theme palette (FR-15).
 - FR-1.5 All onboarding choices can be changed later in Settings.
@@ -52,7 +55,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 
 ### FR-2 Library sync
 - FR-2.1 Sync the main playlist into a local cache: track, artists, album, duration, release date, `added_at`, cover URL.
-- FR-2.2 Detect changes using the playlist `snapshot_id`; only re-sync when it changes.
+- FR-2.2 Detect changes using the playlist `snapshot_id`; only re-sync when it changes. Liked Songs has no `snapshot_id` (FR-16.3).
 - FR-2.3 A new track in the main playlist (added from this app or from Spotify) gets like level 1 and is automatically placed in the matching virtual playlists.
 - FR-2.4 A track removed from the main playlist disappears from all virtual playlists and its like level is deleted. Permanent playlists already created in Spotify are not modified. A track can be removed from the main playlist (with confirmation) or from a permanent playlist with the track options sheet (FR-11.8); the local copy is updated with the `snapshot_id` returned by Spotify, without a full download.
 - FR-2.5 Genre enrichment: use Spotify artist genres first; if empty, MusicBrainz artist genres. (Until v0.8 Last.fm tags were a middle step, C-12.)
@@ -65,7 +68,7 @@ The app does **not** play audio itself. It reads the user's library through the 
 - FR-3.3 The level can be set **without playing the track**: long press on a track in any track list (or its "More options" button on desktop) opens a sheet with cover, title and the 5 stars. Tracks not in the main playlist show the stars disabled (same rule as FR-12.4).
 - FR-3.4 Track lists show a small "★N" badge next to the duration for tracks with level 2–5.
 - FR-3.5 **Levels export/import** (Settings):
-  - **Export** saves a levels file (JSON) with every track at level 2–5 and the permanent playlists created with the app (id and name).
+  - **Export** saves a levels file (JSON) with every track at level 2–5 and the permanent playlists created with the app (id and name; from v1.3 also the criteria of smart playlists, FR-17.6).
   - **Import** reads a levels file, validates it (app name, format version, levels 1–5) and shows a summary before applying: tracks with a level, tracks not in the main playlist (skipped), permanent playlists.
   - Import **replaces** the levels: tracks in the file get their level, every other main track goes back to level 1, so both devices end up the same. Permanent playlists from the file are added to the app's list if they still exist in the user's Spotify account.
   - Moving the file between devices is up to the user (cloud drive, cable, messaging app).
@@ -90,6 +93,11 @@ Levels file format (draft):
 - FR-4.5 When a round ends, a new round with a new order is generated and playback continues.
 - FR-4.6 The order is written to the playback playlist (in chunks of ≤100 items) and played in order with Spotify's own shuffle off. If the app is closed, Spotify keeps playing that playlist (and repeats it with repeat mode on); when the app is open it regenerates the next round.
 - FR-4.7 Example: A, B, C, D (level 1), E (level 2), F (level 3) → 9 plays, e.g. `F B E D F A C E F`.
+- FR-4.8 **Shuffle modes** (v1.1), chosen from the Shuffle button:
+  - **Normal:** every track once per round, whatever its level.
+  - **By levels:** FR-4.2 to FR-4.6 (the v1.0 behavior).
+  - **Smart:** by levels plus suggested tracks (FR-19).
+  The last mode used is remembered. All modes use the same API budget as a weighted round (NFR-3).
 
 ### FR-5 Filters & sorting
 - FR-5.1 Filter types: genre, artist, album, like level, release year, date added.
@@ -97,6 +105,8 @@ Levels file format (draft):
 - FR-5.3 Filter value lists are ordered by frequency in the current list (most common genre/artist first).
 - FR-5.4 Sort options, applied to the filtered result: date added (newest/oldest), title, artist, album, duration, like level.
 - FR-5.5 A filtered result can be played (temporary) or saved (permanent) via FR-8.
+- FR-5.6 **Saved view** (v1.1): the sort option and filters of each playlist view are saved per playlist and restored on the next launch. A visible "Active filters · Clear" chip shows when filters are on. Filter values that no longer exist (e.g. a removed artist) are ignored. Does not apply to the "New subplaylist" panel.
+- FR-5.7 **Filter search** (v1.1): the filter panel has a search field that matches every filter type at once, ignoring case and accents ("sia" → artist "Sía"; "pop" → genres pop, k-pop, synth-pop…). Results are grouped by type with their track count. Local only (0 API calls).
 
 ### FR-6 Virtual playlists
 - FR-6.1 **Genres page:** one virtual playlist per genre present in the main playlist. A track with several genres appears in several playlists.
@@ -114,6 +124,7 @@ Levels file format (draft):
   - image (cover mosaic of the first tracks),
   - track list where any track can be removed.
 - FR-8.2 Choose **Temporary** (plays via the playback playlist, nothing saved) or **Permanent** (creates a real playlist in Spotify).
+- FR-8.3 A Permanent playlist created from filters has the option "Add new songs automatically" (on by default), which makes it a smart playlist (FR-17). Not offered for Discover playlists.
 
 ### FR-9 Search & adding music
 - FR-9.1 Spotify search by track, artist or album.
@@ -147,6 +158,7 @@ Levels file format (draft):
 - FR-11.8 **Track options sheet** (long press / "More options"): like level (FR-3.3), **Add to queue** (Spotify queue; a weighted shuffle keeps going after queued tracks) and **Remove from playlist** (main playlist with confirmation, permanent and own Spotify playlists; not in Liked, Genres or Artists).
 - FR-11.9 **Android resync:** when the app opens (logged in) and when it comes back from the background, the App Remote connection is checked or made again (never with the consent screen) and the player state is read once. If Spotify is closed, Now Playing and the mini-player stop showing the old track.
 - FR-11.10 **Playback playlist cover:** the playback playlist gets a cover — a default image bundled with the app, or a JPEG/PNG imported in Settings (cropped to a square, ≤ 256 KB JPEG). It is uploaded only when it changes (`ugc-image-upload` scope).
+- FR-11.11 **Now playing highlight** (v1.1): when the current track is in the playlist on screen, its row is highlighted with a theme color and an animated equalizer icon (still while paused; no animation when the system asks to reduce motion). A button scrolls to it. Uses the player state already known (0 API calls).
 
 ### FR-12 Now Playing (song view)
 - FR-12.1 Top: context playlist name, track name and artist.
@@ -168,7 +180,7 @@ Levels file format (draft):
 - FR-14.2 If nothing is available, show basic metadata (album, release date, duration).
 
 ### FR-15 Themes and color palettes
-- FR-15.1 All palettes are **dark mode**. No light mode.
+- FR-15.1 Every palette works in **dark and light mode** (light mode since v1.2). Settings has a mode selector: **System** (default), **Light**, **Dark**; the choice persists across launches.
 - FR-15.2 Preloaded palettes (seed colors):
 
   | Palette | Seed |
@@ -179,9 +191,9 @@ Levels file format (draft):
   | Amber | `#F5A524` |
   | Coral | `#FF5C5C` |
 
-- FR-15.3 Each palette is defined by a **seed color** plus optional overrides; the full dark color scheme is generated from the seed (Material 3 `ColorScheme.fromSeed`, `Brightness.dark`).
+- FR-15.3 Each palette is defined by a **seed color** plus optional overrides; the full color scheme is generated from the seed (Material 3 `ColorScheme.fromSeed`, with `Brightness.dark` or `Brightness.light`). Overrides apply to dark mode only; light mode uses the generated scheme, so the palette file format does not change.
 - FR-15.4 The user can **import** a palette from a JSON file and **export** any palette to share it.
-- FR-15.5 Imported palettes are validated (valid hex colors, required fields, minimum text contrast) before being applied; invalid files show an error.
+- FR-15.5 Imported palettes are validated (valid hex colors, required fields, minimum text contrast in both modes) before being applied; invalid files show an error.
 - FR-15.6 Palette selection applies immediately and persists across launches.
 
 Palette file format (draft):
@@ -199,23 +211,71 @@ Palette file format (draft):
 }
 ```
 
+### FR-16 Liked Songs as main playlist (v1.3)
+- FR-16.1 The main playlist selector (onboarding and Settings) adds **Liked Songs** as one more option. Any of the user's own playlists can still be chosen, as before.
+- FR-16.2 Liked Songs is read with `GET /me/tracks` (scope `user-library-read`; older sessions need one logout/login). Same budget as a playlist: 1 + 1 per 50 tracks.
+- FR-16.3 It has no `snapshot_id`. Changes are detected with the first page (`limit=1`: total and newest `added_at`), 1 call; a manual sync in Settings re-reads everything.
+- FR-16.4 Adding and removing use `PUT /me/library` and `DELETE /me/library` (Spotify URIs, Feb 2026 API). FR-2.6 and FR-2.7 still apply.
+- FR-16.5 Liked Songs cannot be started as a playback context in order, so **Play** goes through the playback playlist, like a shuffle (FR-4.6).
+- FR-16.6 Switching the main playlist between a playlist and Liked Songs keeps the levels of the tracks that are in both.
+
+### FR-17 Smart playlists (v1.3)
+- FR-17.1 A smart playlist (FR-8.3) stores the `FilterCriteria` it was created with. Permanent playlists created before v1.3 have no criteria and stay as they are.
+- FR-17.2 After each sync **and** after genre enrichment (genres arrive later than the sync, FR-2.5), the tracks added to the main playlist since the playlist's last check that match its criteria are added to it. Batched: 1 call per 100 tracks per playlist.
+- FR-17.3 Only tracks added to the main playlist after the last check are considered, so a track the user removes by hand from a smart playlist is not added back.
+- FR-17.4 Removing a track from the main playlist does **not** remove it from smart playlists (same rule as FR-2.4).
+- FR-17.5 A short notice says what was added (e.g. "2 songs added to good kid"). The option can be turned off per playlist.
+- FR-17.6 The levels file (FR-3.5) includes each smart playlist's criteria. Its format moves to `"version": 2`; version 1 files are still imported (their playlists come in without criteria).
+
+### FR-18 Queue view (v1.1)
+- FR-18.1 A **Queue** sheet, opened from Now Playing and the mini-player, shows: the current track, the tracks queued from PlayTier (FR-11.8) and the rest of the current round.
+- FR-18.2 The round is saved locally, so it survives closing the app.
+- FR-18.3 The queue **follows playback**: when the track changes it moves forward on its own, from the player state already known (0 API calls).
+- FR-18.4 When the app opens or comes back from the background, the current track is found in the saved round and the position is recalculated, even if several tracks played while the app was closed. If the current track is not in the round (something else was started from Spotify), the queue says so instead of guessing.
+- FR-18.5 Tapping a track of the round jumps to it.
+- FR-18.6 Optional setting **"Sync queue with Spotify"** (off by default): reads Spotify's real queue on each track change and when the app opens, to also show tracks queued from the Spotify app (1 call per track change). Requires the Web API queue endpoint to be available in Development Mode (checked before building it).
+
+### FR-19 Smart shuffle (v1.3)
+- FR-19.1 Third shuffle mode (FR-4.8): a round by levels mixed with tracks suggested by the Discover logic (FR-10.1–10.3), about **1 suggestion per 4 tracks**, never tracks already in the main playlist.
+- FR-19.2 Suggestions come from the Discover match cache (FR-10.9). If it has too few, **one** Discover run is made when the mode starts (≤ 40 searches, cooldown FR-10.10); never one run per round.
+- FR-19.3 Suggested tracks are marked in the queue and in Now Playing, with **Save to main playlist** (FR-2.6) and **Not interested** (kept in a local list; never suggested again).
+- FR-19.4 Without a ListenBrainz token, the missing-key dialog is shown and the normal shuffle is used.
+
+### FR-20 Languages (v1.2)
+- FR-20.1 The app is available in **English and Spanish**. Settings has a language selector: **System** (default), **Español**, **English**; the choice persists.
+- FR-20.2 Every UI text comes from translation files (ARB, `gen-l10n`), with plurals and dates formatted per language. ViewModels return message types, not finished English text (NFR-12).
+- FR-20.3 Spotify data (track, artist, playlist names) and genre names are never translated.
+
+### FR-21 Android home screen widget (v1.4)
+- FR-21.1 Android only. A small widget shows **only the like level (stars) of the current track**; "Nothing playing" when there is none. Tapping it opens the app on Now Playing.
+- FR-21.2 It updates on events only (track change, level change from the app or the notification). If Android closes the app, the widget keeps the last state until the app runs again. 0 API calls.
+
+### FR-22 Android notification with level (v1.4)
+- FR-22.1 Android only. A notification shows the current track's cover, title and stars, with actions **Lower level**, **Raise level** and **Open PlayTier**. It complements Spotify's own media notification; it has no playback controls.
+- FR-22.2 Visible on the lock screen; can be turned off in Settings.
+- FR-22.3 It uses the same "current track + level" state as the widget, and a level change from it also updates the widget. It is not a foreground service (the app plays no audio), so it stops updating if Android closes the app.
+
+### FR-23 Update check (v1.4)
+- FR-23.1 At most once a day the app reads the latest GitHub Release of the repository. If its version is newer than the installed one, Settings and About show a notice with a link to the Release.
+- FR-23.2 Can be turned off in Settings. No Spotify calls.
+
 ## 5. Screens and navigation
 
 Navigation: bottom bar on phones, side navigation rail on desktop (Linux/Windows), same 5 destinations. A **mini-player** bar sits above the bottom bar (phones) or at the bottom of the window (desktop) and opens the song view.
 
 | # | Screen | Content |
 |---|---|---|
-| 1 | **Home** | Two large cards: Main playlist and Liked playlist. Below: "Your playlists" grid (content depends on FR-1.3). |
+| 1 | **Home** | Two large cards: Main playlist and Liked playlist. Below: "Your playlists" grid (content depends on FR-1.3). **From v1.2:** header with the current track (or "Continue" when nothing plays), quick actions for the three shuffle modes (FR-4.8), a summary of the main playlist (tracks, hours, top 5 genres and artists; local, 0 API calls) and recent subplaylists. |
 | 2 | **Search & Discover** | Search bar on top. Text: "Want new music? Try these:". "Own parameters" input (FR-10.5). Four cards in a 2×2 grid: New music from your artists / from your genres / you could like / to try. |
 | 3 | **Genres** | Search bar to find a genre. Symmetric grid of genre cards (name, track count, cover mosaic), ordered by track count. |
 | 4 | **Artists** | Same layout as Genres, with artist content. |
-| 5 | **Settings** | Generic settings page: account, main playlist, Home playlists option, sync (manual sync, last sync time), like levels (export/import, FR-3.5), theme palettes (select/import/export), lyrics on/off, about the app and attributions. |
+| 5 | **Settings** | Generic settings page: account, main playlist, Home playlists option, sync (manual sync, last sync time), like levels (export/import, FR-3.5), theme palettes (select/import/export), lyrics on/off, about the app and attributions. **From v1.1–v1.4:** queue sync with Spotify (FR-18.6), language (FR-20), light/dark mode (FR-15.1), notification on/off (FR-22.2), update check on/off (FR-23.2). |
 
 Shared screens:
 
-- **Playlist view** (Spotify-like layout). Header: cover, name, track count. Action row: **Play**, **Shuffle** (weighted), **Sort**, **New subplaylist** (opens filter panel → preview FR-8), **Add music** (FR-9.4/9.5), **More options**. Then the track list (level badge FR-3.4; long press / "More options" per track → level sheet FR-3.3).
+- **Playlist view** (Spotify-like layout). Header: cover, name, track count. Action row: **Play**, **Shuffle** (weighted; from v1.1 with a mode menu, FR-4.8), **Sort**, **New subplaylist** (opens filter panel → preview FR-8), **Add music** (FR-9.4/9.5), **More options**. Then the track list (level badge FR-3.4; long press / "More options" per track → level sheet FR-3.3).
 - **Playlist preview** (FR-8).
-- **Now Playing** (FR-12), **Lyrics** (FR-13), **About** (FR-14).
+- **Now Playing** (FR-12), **Lyrics** (FR-13), **About** (FR-14), **Queue** (FR-18).
 
 Layout must be symmetric and responsive.
 
@@ -240,6 +300,11 @@ Layout must be symmetric and responsive.
   | Listening on desktop | ≤ 6 per minute while playing and focused; 1 per minute without the focus; 0 when hidden (FR-11.4) |
   | Lyrics view open | 0 extra (FR-13.3) |
   | Android playback (App Remote SDK) | 0 |
+  | Open the app, Liked Songs as main | 1 (FR-16.3) |
+  | Smart playlists after a sync | 1 per 100 new matching tracks, per playlist (FR-17.2) |
+  | Queue view | 0; with "Sync queue with Spotify" on, 1 per track change (FR-18.6) |
+  | Smart shuffle round | Same as a weighted round; 0 searches with a warm Discover cache, else one Discover run when the mode starts (FR-19.2) |
+  | Widget, notification, update check | 0 |
 
 - NFR-4 Core logic (filters, sort, weighted shuffle, name generator, LRC parser, palette validation, levels file codec) is pure Dart and covered by unit tests.
 - NFR-5 No secrets in the repository; Client ID and ListenBrainz token loaded from local config (`config.json`).
@@ -248,6 +313,8 @@ Layout must be symmetric and responsive.
 - NFR-8 All colors come from the active theme; no hard-coded colors in widgets.
 - NFR-9 **Request counter** (debug builds): the Spotify HTTP client counts requests per endpoint and logs a summary every 5 minutes, so NFR-3 can be checked with real numbers.
 - NFR-10 **Network robustness:** every Spotify, ListenBrainz and Wikipedia request times out after 15–20 s (MusicBrainz requests are queued at 1 per second). On `429`, the client waits and retries only when `Retry-After` is ≤ 10 s; longer waits fail at once with a clear message instead of a spinner that never ends.
+- NFR-11 **Cover images** (v1.1): track lists use the Spotify image closest to 300 px (the largest is only for Now Playing), decoded at the size shown, with a disk cache and retry. A second launch does not download covers again.
+- NFR-12 **Translatable UI** (v1.2): no hard-coded UI text in widgets or ViewModels; every string comes from the translation files (FR-20), and both language files have the same keys (checked by a test).
 
 ## 7. External data sources
 
@@ -271,7 +338,8 @@ Layout must be symmetric and responsive.
 - Commercial distribution / Extended Quota Mode.
 - Licensed lyrics providers (e.g. paid Musixmatch plans).
 - Visual theme editor inside the app (palettes are imported as files).
-- Light mode.
+- Home screen widgets and level notifications on Linux and Windows (FR-21 and FR-22 are Android only).
+- Languages other than English and Spanish.
 - **Automatic** cross-device sync of like levels (no backend). Manual copy with a levels file is supported (FR-3.5).
 - Per-user limits on how many playlists or searches a user makes (the API budget, NFR-3, is used instead; Discover only has a short cooldown, FR-10.10).
 
@@ -290,11 +358,18 @@ Layout must be symmetric and responsive.
 | v0.6.1 | API budget: request counter, adaptive desktop polling, add-to-main without full re-sync, Discover disk cache + cooldown, search cache (NFR-3, NFR-9, FR-2.6, FR-9.6, FR-10.9–10.10, FR-11.4) |
 | v0.7 | About view + lyrics (if v0.0b passed) + palette import/export + levels export/import |
 | v0.8 | Playback and fixes: Play/Shuffle start the right list, tap a track to play, Android resync, add to queue, remove from playlist, playback playlist cover, Discover with any artist/genre, Last.fm replaced by free sources |
-| v1.0 | Polish and release |
+| v1.0 | Polish and release (public Release `v1.0.0`) |
+| v1.1 *(internal)* | Cover images, now playing highlight, queue view, shuffle modes, saved view, filter search (NFR-11, FR-11.11, FR-18, FR-4.8, FR-5.6, FR-5.7) |
+| v1.2 *(internal)* | Languages, light mode, new Home (FR-20, FR-15.1, NFR-12) |
+| v1.3 *(internal)* | Smart playlists, Liked Songs as main, smart shuffle (FR-17, FR-8.3, FR-16, FR-19) |
+| v1.4 *(internal)* | Android widget and notification, update check (FR-21, FR-22, FR-23) |
+| v2.0 | Public Release of v1.1–v1.4 |
+
+Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` is published.
 
 ## 10. Open questions
 
-- **Q-3** Final app name and logo.
+- ~~**Q-3** Final app name and logo.~~ Resolved: PlayTier, author's own logo.
 
 ## 11. Decision log
 
@@ -324,3 +399,10 @@ Layout must be symmetric and responsive.
 | 2026-11-28 | Discover hit Spotify's `429 QUOTA_EXCEEDED` (over 100 searches per run, plus desktop polling every 5 s and every 1 s with Lyrics open). Instead of limiting how many playlists or searches users make, the app follows a per-action API budget (NFR-3): adaptive polling, add-to-main without a full re-sync, a Discover search cap with a disk cache and a 60 s cooldown, a search cache, timeouts, and no long `Retry-After` waits. New milestone v0.6.1. |
 | 2026-12-01 | v0.8 milestone of fixes before v1.0: Play/Shuffle could play the previous content of the playback playlist; tap-to-play, add to queue, remove from playlist, Android resync and a playback playlist cover added (FR-11.6–11.10). |
 | 2026-12-02 | Last.fm requires a Pro account for API keys since 2026-12-01 (error 33). Replaced by free sources behind a `MusicDataSource` interface: MusicBrainz (artists, genres, links), ListenBrainz (popularity, similar artists, charts; needs a free user token since it answers 401 without one) and Wikipedia (biographies). Similar genres and track descriptions are dropped (C-12). Own parameters now accept any artist or genre (FR-10.5). |
+| 2026-12-10 | v2.0 scope after the public v1.0.0 (FR-16 to FR-23, FR-4.8, FR-5.6, FR-5.7, FR-8.3, FR-11.11, NFR-11, NFR-12). Worked as internal versions v1.1–v1.4 (git tag, no GitHub Release); only v2.0.0 is published, with one changelog. It is called 2.0 as a milestone for users, although by SemVer the changes are compatible. |
+| 2026-12-10 | **Light mode moves into scope** (was out of scope). Palettes stay seed-based, so light mode is generated with `ColorScheme.fromSeed(brightness: light)` and the palette file format does not change (FR-15). |
+| 2026-12-10 | Spotify **Liked Songs** can be the main playlist, as one more option next to the user's playlists (FR-16). Needs scope `user-library-read`. |
+| 2026-12-10 | Permanent playlists can be **smart**: they store their filters and get new matching tracks of the main playlist. Only tracks added after the last check, so manual removals stick; removals from main are not propagated. Levels file moves to version 2 and still imports version 1 (FR-17). |
+| 2026-12-10 | Queue view built from the app's own round (0 calls), saved locally and recalculated from the current track when the app opens; reading Spotify's real queue is an option, off by default (FR-18). |
+| 2026-12-10 | Home screen widget (only the stars of the current track) and level notification are **Android only**: Linux has no standard home screen widgets and Windows 11 widgets need packaging the app does not use. The notification adds level actions, not playback controls, because Spotify already shows its own (FR-21, FR-22). |
+| 2026-12-10 | The Statistics page idea is folded into the new Home (top genres and artists, FR-5 data, 0 calls). |

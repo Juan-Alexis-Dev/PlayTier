@@ -1,7 +1,7 @@
 # Music Program — Roadmap
 
-> Step-by-step plan from zero to v1.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
-> Last updated: 2026-12-02
+> Step-by-step plan from zero to v1.0, then to v2.0. Companion to [`requirements.md`](requirements.md) and [`architecture.md`](architecture.md).
+> Last updated: 2026-12-10
 
 ## How to use this plan
 
@@ -9,6 +9,7 @@
 - Each numbered step becomes a **GitHub issue**; each milestone becomes a **GitHub milestone**.
 - One branch per issue (`feat/weighted-shuffle`), merged into `main` through a pull request with CI green.
 - Tag a release at the end of every milestone (`v0.1.0`, `v0.2.0`, …).
+- **After v1.0:** milestones v1.1–v1.4 are **internal**. At the end of each: `version: 1.x.0+N` in `pubspec.yaml` and `app_info.dart`, a quick test on Linux and Android, and a git tag `v1.x.0` **without** a GitHub Release. The full test on the 3 platforms and the only public Release are done for `v2.0.0`.
 
 ---
 
@@ -236,13 +237,78 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 9. GitHub Release `v1.0.0` with artifacts and changelog.
 10. Pin the repository on your GitHub profile and add it to LinkedIn/CV.
 
+**Status:** ✅ done, tag `v1.0.0` and public GitHub Release.
+
 **Definition of done:** a public release that another Premium user can install and configure by following the README.
 
 ---
 
-## After v1.0 (ideas, not committed)
+## v1.1 — Covers and playback *(internal)*
+
+**Goal:** quick wins that users notice every day. Issues created with `tool/create_v2.0_issues.sh` (milestones `v1.1`–`v1.4` and `v2.0`).
+
+1. v2.0 scope in roadmap and decision log (this update).
+2. Technical debt: rename `*_check.dart` tests to `*_test.dart`, rename `TrackAbout.lastFmUrl`, decide on `LastFmService`.
+3. Cover images: image closest to 300 px for lists, disk cache, decode at the size shown (NFR-11). Root cause found: the DTOs take `images.first`, which is Spotify's largest (640×640), and `CoverImage` uses `Image.network` with no disk cache.
+4. Now playing highlight in the playlist view (FR-11.11).
+5. Queue view: from the saved round, follows playback, recalculated when the app opens; optional sync with Spotify's queue (FR-18).
+6. Shuffle modes: normal and by levels (FR-4.8; smart comes in v1.3).
+7. Saved sort and filters per playlist (FR-5.6).
+8. Search in the filter panel (FR-5.7).
+
+**Definition of done:** covers show without gaps on Android while scrolling fast and are not downloaded again on a second launch; the queue matches the next 5 tracks and stays right after closing the app for 3 tracks; normal shuffle plays each track once; filters survive a restart; tag `v1.1.0`.
+
+---
+
+## v1.2 — Languages, light mode and Home *(internal)*
+
+**Goal:** a translated app with light and dark mode, then a new Home built on top of both.
+
+1. Language infrastructure (`flutter_localizations`, `gen-l10n`, ARB files) and selector in Settings; Onboarding, Home, Playlist, mini-player and Now Playing translated (FR-20).
+2. Translate the remaining screens, errors and empty states; test that both ARB files have the same keys (NFR-12).
+3. Light, dark and system mode (FR-15.1, FR-15.3); AA contrast in both modes for the bundled palettes.
+4. New Home: current track header, quick shuffle actions, main playlist summary with top genres and artists, recent subplaylists.
+
+**Definition of done:** no English text with the app in Spanish; every screen reads well in light and dark with every bundled palette; new Home screenshots in both modes; tag `v1.2.0`.
+
+---
+
+## v1.3 — Smart playlists and library *(internal)*
+
+**Goal:** playlists that keep themselves up to date, Liked Songs as main, and a shuffle that suggests new music.
+
+1. Smart playlists: `criteria`, `autoUpdate` and `lastEvaluatedAt` columns in `app_playlists` (new `schemaVersion`, migration and migration test); levels file version 2 (FR-17.1, FR-17.6, FR-8.3).
+2. Add new matching tracks after sync and after genre enrichment (FR-17.2–17.5).
+3. Liked Songs as one more main playlist option (FR-16).
+4. Smart shuffle with Discover suggestions (FR-19).
+
+**Definition of done:** a new track by an artist of a smart playlist appears in it after the next sync; a track removed by hand does not come back; filters, levels, shuffle, add and remove work with Liked Songs as main and a normal playlist still works as in v1.0; a smart round has marked suggestions that can be saved or dismissed; tag `v1.3.0`.
+
+---
+
+## v1.4 — Android extras *(internal)*
+
+**Goal:** see and change the level without opening the app.
+
+1. Home screen widget with the stars of the current track (FR-21).
+2. Notification with level actions, visible on the lock screen (FR-22).
+3. Update check against GitHub Releases (FR-23).
+
+**Definition of done:** on the Honor phone the widget shows the right stars after a track change with the app in the background; the level can be changed from the lock screen and the app shows it; a 1.0.0 build reports that a newer version exists; tag `v1.4.0`.
+
+---
+
+## v2.0 — Public release
+
+1. Test v1.1–v1.4 on Android, Linux and Windows with release builds (`docs/testing/v2.0.md`), including the update from 1.0.0 to 2.0.0 on Android **without uninstalling** (same signing key; the drift migration keeps levels and playlists), and the API budget with the request counter.
+2. Docs (`requirements.md`, `architecture.md`, `roadmap.md`, `project-status.md`), README with new screenshots, `version: 2.0.0+N`, tag `v2.0.0` and GitHub Release with APK, Linux bundle, Windows zip and one changelog for v1.1–v1.4 (mention the logout/login for the new scope).
+
+**Definition of done:** a public `v2.0.0` Release that a v1.0 user can install over the old version without losing levels or playlists.
+
+---
+
+## After v2.0 (ideas, not committed)
 
 - **Automatic** cross-device sync of levels (e.g. one private Spotify playlist per level, or a backend).
 - Riverpod migration.
 - Word-level lyric highlight.
-- Statistics page (top genres/artists of the main playlist).
