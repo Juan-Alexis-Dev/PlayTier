@@ -8,6 +8,7 @@ import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
 import '../services/playback/playback_service.dart';
 import 'levels_repository.dart';
+import 'play_queue_repository.dart';
 import 'playback_cover_repository.dart';
 import 'playlist_repository.dart';
 
@@ -38,6 +39,7 @@ class PlaybackRepository {
     Random? random,
     this.startTimeout = const Duration(seconds: 4),
     this._cover,
+    this._playQueue,
   }) : _random = random ?? Random();
 
   final PlaybackService _service;
@@ -48,6 +50,9 @@ class PlaybackRepository {
   /// Uploads the cover of the playback playlist after it is written
   /// (once; in the background).
   final PlaybackCoverRepository? _cover;
+
+  /// Told what PlayTier starts, so the Queue sheet can show it (FR-18).
+  final PlayQueueRepository? _playQueue;
 
   /// How long to wait for the expected first track before starting the
   /// playback playlist again.
@@ -71,7 +76,11 @@ class PlaybackRepository {
   String? _shuffleContextId;
   final List<Track> _queue = [];
   int _cursor = 0;
-  bool _started = false;
+
+  /// Track that must play before the session follows the player: the
+  /// first one after a start, or the one jumped to. Older states (desktop
+  /// polls) are ignored until then.
+  String? _waitingFor;
   bool _appending = false;
   int _sessionId = 0;
   StreamSubscription<PlaybackState?>? _shuffleSub;
@@ -117,17 +126,39 @@ class PlaybackRepository {
   /// Plays the Spotify playlist [contextUri] in order from [startIndex]
   /// (e.g. `spotify:playlist:<id>`). Ends any shuffle session.
   /// [name] is shown as "Playing from" in Now Playing.
+  ///
+  /// [tracks] are the playlist's tracks in its order, for the Queue sheet
+  /// (FR-18); without them the queue is unknown.
   Future<Result<void>> playList(
     String contextUri, {
     int startIndex = 0,
     String? name,
+    List<Track>? tracks,
   }) {
     return _exclusive((isStale) async {
       await stopShuffle();
       final result = await _run(
         () => _service.playContext(contextUri, startIndex: startIndex),
       );
-      if (result is Ok) _setContext(contextUri, name);
+      if (result is Ok) {
+        _setContext(contextUri, name);
+        final queue = _playQueue;
+        if (queue != null) {
+          if (tracks == null || tracks.isEmpty) {
+            await queue.clear();
+          } else {
+            // The list on screen skips local, unplayable and repeated
+            // items, so its positions may not be the playlist's.
+            await queue.start(
+              tracks,
+              contextUri: contextUri,
+              index: startIndex,
+              name: name,
+              canJump: false,
+            );
+          }
+        }
+      }
       return result;
     });
   }
@@ -158,7 +189,15 @@ class PlaybackRepository {
       final result = await _run(
         () => _startChecked(contextUri, index, tracks[index].uri),
       );
-      if (result is Ok) _setContext(contextUri, name);
+      if (result is Ok) {
+        _setContext(contextUri, name);
+        await _playQueue?.start(
+          tracks,
+          contextUri: contextUri,
+          index: index,
+          name: name,
+        );
+      }
       return result;
     });
   }
@@ -193,11 +232,12 @@ class PlaybackRepository {
           ..clear()
           ..addAll(round);
         _cursor = 0;
-        _started = false;
+        _waitingFor = round.first.uri;
         _shuffleSub = _service.state.listen(_onState);
 
         await _startChecked(contextUri, 0, round.first.uri);
         _setContext(contextUri, name);
+        await _playQueue?.start(round, contextUri: contextUri, name: name);
         return const Result.ok(null);
       } on Exception catch (e) {
         await stopShuffle();
@@ -236,8 +276,39 @@ class PlaybackRepository {
     if (result is Ok) {
       _queuedUris.add(track.uri);
       if (_queuedUris.length > _maxQueued) _queuedUris.removeAt(0);
+      unawaited(_playQueue?.addQueued(track));
     }
     return result;
+  }
+
+  /// Plays the track at [index] of the Queue sheet's round (FR-18.5):
+  /// starts the same context from that position and checks that Spotify
+  /// really moves there. A shuffle session keeps going from that track.
+  Future<Result<void>> jumpTo(int index) {
+    return _exclusive((isStale) async {
+      final queue = _playQueue?.current;
+      final contextUri = queue?.contextUri;
+      if (queue == null ||
+          contextUri == null ||
+          !queue.canJump ||
+          index < 0 ||
+          index >= queue.items.length) {
+        return const Result.ok(null);
+      }
+      final uri = queue.items[index].uri;
+
+      // The session's round is the same list: move its position too, so
+      // it does not take the jump as "something else is playing".
+      if (_shuffleTracks != null &&
+          index < _queue.length &&
+          _queue[index].uri == uri) {
+        _cursor = index;
+        _waitingFor = uri;
+      }
+      final result = await _run(() => _startChecked(contextUri, index, uri));
+      if (result is Ok) await _playQueue?.jumpedTo(index);
+      return result;
+    });
   }
 
   /// Devices where Spotify is open (FR-11.2).
@@ -343,10 +414,12 @@ class PlaybackRepository {
   void _onState(PlaybackState? state) {
     if (state == null || _queue.isEmpty) return;
 
-    // Ignore old states (desktop polling) until the round really starts.
-    if (!_started) {
-      if (state.trackUri != _queue.first.uri) return;
-      _started = true;
+    // Ignore old states (desktop polling) until the round really starts
+    // (or the jumped-to track plays).
+    final waitingFor = _waitingFor;
+    if (waitingFor != null) {
+      if (state.trackUri != waitingFor) return;
+      _waitingFor = null;
     }
 
     // A queued track plays in between: keep the round and the cursor.
@@ -401,7 +474,10 @@ class PlaybackRepository {
       final result = await _playlists.appendToPlaybackPlaylist([
         for (final t in round) t.uri,
       ]);
-      if (result is Ok && session == _sessionId) _queue.addAll(round);
+      if (result is Ok && session == _sessionId) {
+        _queue.addAll(round);
+        unawaited(_playQueue?.append(round));
+      }
       // On error nothing is added; the next player state retries.
     } on Exception {
       // Levels could not be read; the next player state retries.
