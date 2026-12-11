@@ -16,6 +16,7 @@ import 'about_sheet.dart';
 import 'device_sheet.dart';
 import 'mini_player.dart';
 import 'player_view_model.dart';
+import 'queue_sheet.dart';
 
 /// Song view (FR-12): context, cover with a Spotify link, track, like
 /// level stars and the playback controls. Uses the app-wide
@@ -209,6 +210,11 @@ class _Content extends StatelessWidget {
                 icon: const Icon(Icons.lyrics_outlined),
                 label: const Text('Lyrics'),
               ),
+            TextButton.icon(
+              onPressed: () => QueueSheet.show(context),
+              icon: const Icon(Icons.queue_music),
+              label: const Text('Queue'),
+            ),
             TextButton.icon(
               onPressed: () => AboutSheet.show(context, vm),
               icon: const Icon(Icons.info_outline),
