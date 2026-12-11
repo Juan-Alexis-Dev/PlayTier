@@ -1,3 +1,6 @@
+// May already come with material_ui; explicit so `RenderSliver` is found.
+// ignore: unnecessary_import
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +11,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../filters/filter_sheet.dart';
+import '../player/player_view_model.dart';
 import '../search_discover/add_music_screen.dart';
 import 'playlist_view_model.dart';
 import 'widgets/action_row.dart';
@@ -19,12 +23,32 @@ import 'widgets/track_options_sheet.dart';
 import 'widgets/track_tile.dart';
 
 /// Spotify-like playlist view: header, action row and track list.
-class PlaylistScreen extends StatelessWidget {
+///
+/// The track Spotify is playing is highlighted in the list, and a button
+/// in the app bar scrolls to it (FR-11.11).
+class PlaylistScreen extends StatefulWidget {
   const PlaylistScreen({super.key});
 
   /// From this width the "More options" button is shown on each track
   /// (desktop); narrower screens use a long press.
   static const _moreButtonBreakpoint = 600.0;
+
+  @override
+  State<PlaylistScreen> createState() => _PlaylistScreenState();
+}
+
+class _PlaylistScreenState extends State<PlaylistScreen> {
+  final _scrollController = ScrollController();
+
+  /// On the track list sliver, to know where it starts and how tall a
+  /// row is.
+  final _listKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +59,26 @@ class PlaylistScreen extends StatelessWidget {
     // Nothing to show and the last load failed: the error fills the page
     // instead of an "empty playlist" message.
     final failedEmpty = tracks.isEmpty && vm.totalCount == 0 && error != null;
-    final showMore = MediaQuery.sizeOf(context).width >= _moreButtonBreakpoint;
+    final showMore =
+        MediaQuery.sizeOf(context).width >=
+        PlaylistScreen._moreButtonBreakpoint;
+    // Only the playing track and play/pause: the player notifies every
+    // second while playing, but this screen rebuilds only when these change.
+    final player = context
+        .select<PlayerViewModel, ({String? trackId, bool playing})>(
+          (p) => (trackId: p.state?.trackId, playing: p.isPlaying),
+        );
+    final currentIndex = vm.indexOfTrack(player.trackId);
 
     return Scaffold(
       appBar: AppBar(
         actions: [
+          if (currentIndex != null)
+            IconButton(
+              tooltip: 'Show playing track',
+              onPressed: () => _scrollToTrack(currentIndex, tracks.length),
+              icon: const Icon(Icons.graphic_eq),
+            ),
           IconButton(
             tooltip: 'Check for changes',
             onPressed: vm.syncing ? null : vm.sync,
@@ -56,6 +95,7 @@ class PlaylistScreen extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: vm.sync,
         child: CustomScrollView(
+          controller: _scrollController,
           // Lets pull-to-refresh work even with a short list.
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -143,6 +183,7 @@ class PlaylistScreen extends StatelessWidget {
               )
             else
               SliverList.builder(
+                key: _listKey,
                 itemCount: tracks.length,
                 itemBuilder: (context, index) {
                   final track = tracks[index];
@@ -150,6 +191,8 @@ class PlaylistScreen extends StatelessWidget {
                     track: track,
                     artists: vm.artistsOf(track),
                     level: vm.levelOf(track),
+                    isCurrent: index == currentIndex,
+                    isPlaying: player.playing,
                     onTap: () => vm.playFrom(index),
                     onLongPress: () => _showOptions(context, vm, track),
                     onMore: showMore
@@ -162,6 +205,39 @@ class PlaylistScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Scrolls so the row at [index] is in the middle of the screen.
+  ///
+  /// Every row has the same height, so the list's scroll extent divided
+  /// by [count] is the row height, even for rows not built yet.
+  void _scrollToTrack(int index, int count) {
+    final sliver = _listKey.currentContext?.findRenderObject();
+    final geometry = sliver is RenderSliver ? sliver.geometry : null;
+    if (sliver is! RenderSliver ||
+        geometry == null ||
+        count == 0 ||
+        !_scrollController.hasClients) {
+      return;
+    }
+    final rowHeight = geometry.scrollExtent / count;
+    final position = _scrollController.position;
+    final target =
+        sliver.constraints.precedingScrollExtent +
+        index * rowHeight -
+        (position.viewportDimension - rowHeight) / 2;
+    final offset = target
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scrollController.jumpTo(offset);
+    } else {
+      _scrollController.animateTo(
+        offset,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+    }
   }
 
   /// Opens the track options (no playback): saves the chosen level, adds
