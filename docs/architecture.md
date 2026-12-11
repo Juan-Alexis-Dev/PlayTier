@@ -200,6 +200,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `facet_counter.dart` | Counts genres/artists/albums in a list, ordered by frequency (filter lists, Genres/Artists pages). |
 | `weighted_shuffle.dart` | Builds a round: N copies per level, ≥1 track between copies, maximized spacing, drops impossible copies. Accepts a seeded `Random` for tests. |
 | `cover_encoder.dart` | JPEG/PNG → square JPEG (≤ 640 px) in base64, ≤ 256 KB for Spotify's playlist cover. |
+| `image_size_picker.dart` | Picks the Spotify image to download: the smallest ≥ 300 px for track lists (NFR-11). |
 | `playlist_name_generator.dart` | Provisional names from filters ("Rock + Pop · Artist X"). |
 | `lrc_parser.dart` | Parses LRC text into `LyricLine`s. |
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
@@ -224,7 +225,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `wikipedia/wikipedia_service.dart` | Artist summary through Wikidata or by title (English, then Spanish). |
 | `lrclib/lrclib_service.dart` | Lyrics lookup by track, artist, album, duration. |
 | `lrclib/lrclib_api_exception.dart` | LRCLIB error response (any status except 404). |
-| `local/app_database.dart` | drift database definition and migrations. |
+| `local/app_database.dart` | drift database definition and migrations (`schemaVersion` 3: v2 Discover match cache, v3 forgets `sync_state` so the 300 px covers replace the old ones). |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
 | `local/file_service.dart` | Pick/save JSON files (palettes, levels file): 1 MB limit, UTF-8 without BOM; pick JPEG/PNG images (playback cover, 20 MB limit). |
@@ -270,7 +271,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `playback_cover_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/playback_cover_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Playback cover, Palette, Lyrics, About. Library, Like levels and Playback cover have their own ViewModels. |
 
 ### `lib/shared/widgets/`
-Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
+Reusable UI: `level_stars.dart`, `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
 
 ### Outside `lib/`
 
@@ -296,6 +297,7 @@ Reusable UI: `level_stars.dart`, `cover_mosaic.dart`, `card_grid.dart`, `spotify
 | Android playback | `spotify_sdk` |
 | Files | `file_picker` |
 | Images (playback cover) | `image` (crop, resize, JPEG) |
+| Cover art cache (v1.1) | `cached_network_image` + `flutter_cache_manager` (`lib/shared/cover_cache.dart`: 30 days unused, max 3,000 files; sqflite index on Android, JSON on desktop) |
 
 **Decision (2026-11-20):** `http` + `app_links` replaced the earlier proposal of `dio` + `flutter_web_auth_2`, because the v0.0a spike proved them on Android, Linux and Windows.
 | Tests | `flutter_test`, `mocktail` |
