@@ -1,13 +1,9 @@
 /// An artist with its genres.
 ///
-/// Genres come from Spotify, or from Last.fm/MusicBrainz when Spotify
+/// Genres come from Spotify, or from MusicBrainz when Spotify
 /// has none (see `GenreRepository`). Empty until enrichment runs.
 class Artist {
-  const Artist({
-    required this.id,
-    required this.name,
-    this.genres = const [],
-  });
+  const Artist({required this.id, required this.name, this.genres = const []});
 
   /// Spotify artist id.
   final String id;
@@ -17,11 +13,7 @@ class Artist {
   /// Lower-case genre names.
   final List<String> genres;
 
-  Artist copyWith({
-    String? id,
-    String? name,
-    List<String>? genres,
-  }) {
+  Artist copyWith({String? id, String? name, List<String>? genres}) {
     return Artist(
       id: id ?? this.id,
       name: name ?? this.name,

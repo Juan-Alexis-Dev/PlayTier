@@ -71,10 +71,7 @@ class _PaletteTile extends StatelessWidget {
             enabled: !vm.fileBusy,
             onSelected: (action) => _run(context, action),
             itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: _Action.export,
-                child: Text('Export'),
-              ),
+              const PopupMenuItem(value: _Action.export, child: Text('Export')),
               if (imported)
                 const PopupMenuItem(
                   value: _Action.delete,
@@ -120,9 +117,7 @@ class _Swatch extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Color(palette.seed),
-        border: ring == null
-            ? null
-            : Border.all(color: Color(ring), width: 4),
+        border: ring == null ? null : Border.all(color: Color(ring), width: 4),
       ),
     );
   }

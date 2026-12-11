@@ -30,12 +30,12 @@ class SearchViewModel extends ChangeNotifier {
     this.targetName,
     Set<String> targetTrackIds = const {},
     this.debounce = const Duration(milliseconds: 600),
-  })  : assert(
-          targetPlaylistId == null || playlists != null,
-          'A target playlist needs the PlaylistRepository',
-        ),
-        _playlists = playlists,
-        _inTarget = {...targetTrackIds};
+  }) : assert(
+         targetPlaylistId == null || playlists != null,
+         'A target playlist needs the PlaylistRepository',
+       ),
+       _playlists = playlists,
+       _inTarget = {...targetTrackIds};
 
   final SearchRepository _search;
   final LibraryRepository _library;
@@ -158,8 +158,7 @@ class SearchViewModel extends ChangeNotifier {
     _loadingMore = true;
     notifyListeners();
 
-    final result =
-        await _search.search(_query.trim(), offset: _results.length);
+    final result = await _search.search(_query.trim(), offset: _results.length);
     if (_disposed || request != _request) return;
 
     _loadingMore = false;

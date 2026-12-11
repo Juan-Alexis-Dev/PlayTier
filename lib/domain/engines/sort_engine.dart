@@ -22,7 +22,14 @@ abstract final class SortEngine {
     final indexed = tracks.indexed.toList();
 
     indexed.sort((a, b) {
-      final result = _compare(a.$2, b.$2, option.field, sign, artistNames, levels);
+      final result = _compare(
+        a.$2,
+        b.$2,
+        option.field,
+        sign,
+        artistNames,
+        levels,
+      );
       return result != 0 ? result : a.$1.compareTo(b.$1);
     });
 
@@ -52,7 +59,10 @@ abstract final class SortEngine {
         return sign * _compareText(a.name, b.name);
       case SortField.artist:
         return sign *
-            _compareText(_firstArtist(a, artistNames), _firstArtist(b, artistNames));
+            _compareText(
+              _firstArtist(a, artistNames),
+              _firstArtist(b, artistNames),
+            );
       case SortField.album:
         return sign * _compareText(a.albumName, b.albumName);
       case SortField.duration:

@@ -26,20 +26,21 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<void> save(String id, String name, AppPlaylistKind kind, int day) =>
-      db.into(db.appPlaylists).insert(
-            AppPlaylistsCompanion.insert(
-              id: id,
-              name: name,
-              kind: kind,
-              createdAt: DateTime(2026, 11, day),
-            ),
-          );
+  Future<void> save(String id, String name, AppPlaylistKind kind, int day) => db
+      .into(db.appPlaylists)
+      .insert(
+        AppPlaylistsCompanion.insert(
+          id: id,
+          name: name,
+          kind: kind,
+          createdAt: DateTime(2026, 11, day),
+        ),
+      );
 
   T ok<T>(Result<T> result) => switch (result) {
-        Ok(:final value) => value,
-        Error(:final error) => throw error,
-      };
+    Ok(:final value) => value,
+    Error(:final error) => throw error,
+  };
 
   test('getPermanentPlaylists: only permanent ones, oldest first', () async {
     await save('p2', 'Second', AppPlaylistKind.permanent, 20);
@@ -53,16 +54,17 @@ void main() {
   });
 
   group('findInLibrary', () {
-    test('keeps playlists still in Spotify, with their current name',
-        () async {
-      when(() => api.getMyPlaylists()).thenAnswer(
-        (_) async => [dto('p1', 'Renamed'), dto('other', 'Other')],
-      );
+    test('keeps playlists still in Spotify, with their current name', () async {
+      when(
+        () => api.getMyPlaylists(),
+      ).thenAnswer((_) async => [dto('p1', 'Renamed'), dto('other', 'Other')]);
 
-      final found = ok(await repo.findInLibrary([
-        (id: 'p1', name: 'Old name'),
-        (id: 'deleted', name: 'Gone'),
-      ]));
+      final found = ok(
+        await repo.findInLibrary([
+          (id: 'p1', name: 'Old name'),
+          (id: 'deleted', name: 'Gone'),
+        ]),
+      );
 
       expect(found, [(id: 'p1', name: 'Renamed')]);
     });
@@ -86,19 +88,24 @@ void main() {
     await save('p1', 'Mine', AppPlaylistKind.permanent, 1);
     await save('pb', 'Playback', AppPlaylistKind.playback, 1);
 
-    final added = ok(await repo.addPermanentPlaylists([
-      (id: 'p1', name: 'From file'),
-      (id: 'pb', name: 'From file'),
-      (id: 'p2', name: 'New'),
-      (id: 'p2', name: 'New again'),
-    ]));
+    final added = ok(
+      await repo.addPermanentPlaylists([
+        (id: 'p1', name: 'From file'),
+        (id: 'pb', name: 'From file'),
+        (id: 'p2', name: 'New'),
+        (id: 'p2', name: 'New again'),
+      ]),
+    );
 
     expect(added, 1);
     final rows = await db.select(db.appPlaylists).get();
-    expect({for (final r in rows) r.id: (r.name, r.kind)}, {
-      'p1': ('Mine', AppPlaylistKind.permanent),
-      'pb': ('Playback', AppPlaylistKind.playback),
-      'p2': ('New', AppPlaylistKind.permanent),
-    });
+    expect(
+      {for (final r in rows) r.id: (r.name, r.kind)},
+      {
+        'p1': ('Mine', AppPlaylistKind.permanent),
+        'pb': ('Playback', AppPlaylistKind.playback),
+        'p2': ('New', AppPlaylistKind.permanent),
+      },
+    );
   });
 }

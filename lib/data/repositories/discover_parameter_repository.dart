@@ -13,16 +13,16 @@ import '../services/music_data/music_data_source.dart';
 /// - Genres: the genre list ([topTagCount] names, common ones first) is
 ///   read once per run and filtered here.
 ///
-/// External artists have no Spotify id: their id is `lastfm:<name>`
+/// External artists have no Spotify id: their id is `external:<name>`
 /// (kept as is: only the name is used).
 /// Discover only uses the artist name and the genre, so that is enough.
 class DiscoverParameterRepository {
   DiscoverParameterRepository({
-    required this._lastFm,
+    required this._musicData,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
-  final MusicDataSource? _lastFm;
+  final MusicDataSource? _musicData;
   final DateTime Function() _clock;
 
   static const cacheSize = 20;
@@ -36,7 +36,7 @@ class DiscoverParameterRepository {
   final _artistCache = <String, ({DateTime at, List<String> names})>{};
   Future<List<String>>? _topTags;
 
-  bool get isAvailable => _lastFm != null;
+  bool get isAvailable => _musicData != null;
 
   /// Artists, then genres, whose name matches [query]. Genres that start
   /// with the query come first. Empty without a music data source.
@@ -44,13 +44,13 @@ class DiscoverParameterRepository {
   /// Artists and genres are independent: if one request fails, the other
   /// is still returned (logged). Error only when both fail.
   Future<Result<List<DiscoverParameter>>> search(String query) async {
-    final lastFm = _lastFm;
+    final musicData = _musicData;
     final text = query.trim().toLowerCase();
-    if (lastFm == null || text.isEmpty) return const Result.ok([]);
+    if (musicData == null || text.isEmpty) return const Result.ok([]);
 
     // Both requests at once.
-    final artistsFuture = _guarded('artist search', _artists(lastFm, text));
-    final tagsFuture = _guarded('genre list', _tags(lastFm));
+    final artistsFuture = _guarded('artist search', _artists(musicData, text));
+    final tagsFuture = _guarded('genre list', _tags(musicData));
     final artists = await artistsFuture;
     final tags = await tagsFuture;
     if (artists == null && tags == null) {
@@ -70,7 +70,7 @@ class DiscoverParameterRepository {
     return Result.ok([
       for (final name in (artists ?? const <String>[]).take(maxArtists))
         DiscoverParameter.artist(
-          id: 'lastfm:${name.toLowerCase()}',
+          id: 'external:${name.toLowerCase()}',
           label: name,
         ),
       for (final genre in [...starts, ...contains].take(maxGenres))
@@ -91,14 +91,14 @@ class DiscoverParameterRepository {
     }
   }
 
-  Future<List<String>> _artists(MusicDataSource lastFm, String text) async {
+  Future<List<String>> _artists(MusicDataSource musicData, String text) async {
     final now = _clock();
     final cached = _artistCache.remove(text);
     if (cached != null && now.difference(cached.at) < cacheTtl) {
       _artistCache[text] = cached; // Most recent last.
       return cached.names;
     }
-    final names = await lastFm.searchArtists(text, limit: maxArtists);
+    final names = await musicData.searchArtists(text, limit: maxArtists);
     _artistCache[text] = (at: now, names: names);
     while (_artistCache.length > cacheSize) {
       _artistCache.remove(_artistCache.keys.first);
@@ -106,8 +106,8 @@ class DiscoverParameterRepository {
     return names;
   }
 
-  Future<List<String>> _tags(MusicDataSource lastFm) async {
-    final pending = _topTags ??= lastFm.getChartTopTags(limit: topTagCount);
+  Future<List<String>> _tags(MusicDataSource musicData) async {
+    final pending = _topTags ??= musicData.getChartTopTags(limit: topTagCount);
     try {
       return await pending;
     } on Object {

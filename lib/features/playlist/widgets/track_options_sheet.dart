@@ -94,8 +94,9 @@ class TrackOptionsSheet extends StatelessWidget {
                       ),
                       Text(
                         artists,
-                        style: text.bodyMedium
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                        style: text.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -122,8 +123,7 @@ class TrackOptionsSheet extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.queue_music),
               title: const Text('Add to queue'),
-              onTap: () =>
-                  Navigator.of(context).pop(const AddToQueueOption()),
+              onTap: () => Navigator.of(context).pop(const AddToQueueOption()),
             ),
             if (canRemove)
               ListTile(

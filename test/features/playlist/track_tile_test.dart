@@ -51,8 +51,9 @@ void main() {
     expect(find.byIcon(Icons.star), findsNothing);
   });
 
-  testWidgets('the More options button appears only with onMore',
-      (tester) async {
+  testWidgets('the More options button appears only with onMore', (
+    tester,
+  ) async {
     await pumpTile(tester);
     expect(find.byTooltip('More options'), findsNothing);
 

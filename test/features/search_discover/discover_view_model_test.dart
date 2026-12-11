@@ -49,15 +49,19 @@ void main() {
     library = MockLibrary();
     when(() => discover.isAvailable).thenReturn(true);
     // Library order: most tracks first.
-    when(library.watchArtistPlaylists).thenAnswer((_) => Stream.value([
-          vp('a1', 'Muse'),
-          vp('a2', 'Radiohead'),
-          vp('a3', 'Mumford & Sons'),
-        ]));
-    when(library.watchGenrePlaylists).thenAnswer((_) => Stream.value([
-          vp('rock', 'Rock'),
-          vp('alternative rock', 'Alternative Rock'),
-        ]));
+    when(library.watchArtistPlaylists).thenAnswer(
+      (_) => Stream.value([
+        vp('a1', 'Muse'),
+        vp('a2', 'Radiohead'),
+        vp('a3', 'Mumford & Sons'),
+      ]),
+    );
+    when(library.watchGenrePlaylists).thenAnswer(
+      (_) => Stream.value([
+        vp('rock', 'Rock'),
+        vp('alternative rock', 'Alternative Rock'),
+      ]),
+    );
     now = DateTime(2026, 11, 28, 23);
     vm = DiscoverViewModel(
       discover: discover,
@@ -83,7 +87,7 @@ void main() {
     expect(vm.canRun(DiscoverMode.custom), isFalse);
   });
 
-  test('nothing can run without Last.fm', () {
+  test('nothing can run without a music data source', () {
     when(() => discover.isAvailable).thenReturn(false);
 
     expect(vm.isAvailable, isFalse);
@@ -105,9 +109,7 @@ void main() {
   });
 
   test('an empty result returns null with a message', () async {
-    stubRun(() async => const Result.ok(
-          PlaylistDraft(name: 'x', tracks: []),
-        ));
+    stubRun(() async => const Result.ok(PlaylistDraft(name: 'x', tracks: [])));
 
     expect(await vm.run(DiscoverMode.fromArtists), isNull);
     expect(vm.errorMessage, DiscoverViewModel.emptyText);
@@ -155,9 +157,9 @@ void main() {
 
       // A run during the cooldown does nothing.
       expect(await vm.run(DiscoverMode.fromArtists), isNull);
-      verify(() => discover.newFromYourArtists(
-            maxTracks: any(named: 'maxTracks'),
-          )).called(1);
+      verify(
+        () => discover.newFromYourArtists(maxTracks: any(named: 'maxTracks')),
+      ).called(1);
     });
 
     test('the time left counts down and rounds up', () async {
@@ -183,11 +185,13 @@ void main() {
     });
 
     test('own parameters have one cooldown, whatever the chips', () async {
-      when(() => discover.fromOwnParameters(
-            artists: any(named: 'artists'),
-            genres: any(named: 'genres'),
-            maxTracks: any(named: 'maxTracks'),
-          )).thenAnswer((_) async => const Result.ok(draft));
+      when(
+        () => discover.fromOwnParameters(
+          artists: any(named: 'artists'),
+          genres: any(named: 'genres'),
+          maxTracks: any(named: 'maxTracks'),
+        ),
+      ).thenAnswer((_) async => const Result.ok(draft));
       vm.addParameter(const DiscoverParameter.artist(id: 'a1', label: 'Muse'));
       await vm.run(DiscoverMode.custom);
 
@@ -206,16 +210,16 @@ void main() {
     completer.complete(const Result.ok(draft));
     await first;
 
-    verify(() => discover.newFromYourArtists(
-          maxTracks: any(named: 'maxTracks'),
-        )).called(1);
+    verify(
+      () => discover.newFromYourArtists(maxTracks: any(named: 'maxTracks')),
+    ).called(1);
   });
 
   test('own parameters without chips does nothing', () async {
     expect(await vm.run(DiscoverMode.custom), isNull);
-    verifyNever(() => discover.newFromYourArtists(
-          maxTracks: any(named: 'maxTracks'),
-        ));
+    verifyNever(
+      () => discover.newFromYourArtists(maxTracks: any(named: 'maxTracks')),
+    );
   });
 
   test('fromGenres runs newFromYourGenres', () async {
@@ -223,14 +227,13 @@ void main() {
       name: 'New music from your genres',
       tracks: [track],
     );
-    when(() => discover.newFromYourGenres(
-          maxTracks: any(named: 'maxTracks'),
-        )).thenAnswer((_) async => const Result.ok(genresDraft));
+    when(() => discover.newFromYourGenres(maxTracks: any(named: 'maxTracks')))
+        .thenAnswer((_) async => const Result.ok(genresDraft));
 
     expect(await vm.run(DiscoverMode.fromGenres), genresDraft);
-    verifyNever(() => discover.newFromYourArtists(
-          maxTracks: any(named: 'maxTracks'),
-        ));
+    verifyNever(
+      () => discover.newFromYourArtists(maxTracks: any(named: 'maxTracks')),
+    );
   });
 
   test('youCouldLike runs musicYouCouldLike', () async {
@@ -238,9 +241,8 @@ void main() {
       name: 'Music you could like',
       tracks: [track],
     );
-    when(() => discover.musicYouCouldLike(
-          maxTracks: any(named: 'maxTracks'),
-        )).thenAnswer((_) async => const Result.ok(likeDraft));
+    when(() => discover.musicYouCouldLike(maxTracks: any(named: 'maxTracks')))
+        .thenAnswer((_) async => const Result.ok(likeDraft));
 
     expect(await vm.run(DiscoverMode.youCouldLike), likeDraft);
   });
@@ -292,15 +294,18 @@ void main() {
       expect(vm.canAddParameter, isTrue);
     });
 
-    test('runs with artist names and genres and renames the draft',
-        () async {
-      when(() => discover.fromOwnParameters(
-            artists: any(named: 'artists'),
-            genres: any(named: 'genres'),
-            maxTracks: any(named: 'maxTracks'),
-          )).thenAnswer((_) async => const Result.ok(
-            PlaylistDraft(name: 'Own parameters', tracks: [track]),
-          ));
+    test('runs with artist names and genres and renames the draft', () async {
+      when(
+        () => discover.fromOwnParameters(
+          artists: any(named: 'artists'),
+          genres: any(named: 'genres'),
+          maxTracks: any(named: 'maxTracks'),
+        ),
+      ).thenAnswer(
+        (_) async => const Result.ok(
+          PlaylistDraft(name: 'Own parameters', tracks: [track]),
+        ),
+      );
       vm.addParameter(muse);
       vm.addParameter(rock);
       expect(vm.canRun(DiscoverMode.custom), isTrue);
@@ -309,11 +314,13 @@ void main() {
 
       expect(result?.name, 'Rock · Muse');
       expect(result?.tracks, [track]);
-      verify(() => discover.fromOwnParameters(
-            artists: ['Muse'],
-            genres: ['rock'],
-            maxTracks: any(named: 'maxTracks'),
-          )).called(1);
+      verify(
+        () => discover.fromOwnParameters(
+          artists: ['Muse'],
+          genres: ['rock'],
+          maxTracks: any(named: 'maxTracks'),
+        ),
+      ).called(1);
     });
   });
 
@@ -323,7 +330,7 @@ void main() {
     late DiscoverViewModel online;
 
     const monLaferte = DiscoverParameter.artist(
-      id: 'lastfm:mon laferte',
+      id: 'external:mon laferte',
       label: 'Mon Laferte',
     );
 
@@ -334,7 +341,7 @@ void main() {
         (_) async => const Result.ok([
           monLaferte,
           // Already in the library: shown once.
-          DiscoverParameter.artist(id: 'lastfm:muse', label: 'Muse'),
+          DiscoverParameter.artist(id: 'external:muse', label: 'Muse'),
           DiscoverParameter.genre('cumbia'),
         ]),
       );
@@ -363,16 +370,13 @@ void main() {
       return result;
     }
 
-    test('library first, then Last.fm, then the text as a genre', () async {
+    test('library first, then the source, then the text as a genre', () async {
       final result = await search('mu');
 
-      expect([for (final p in result) p.label], [
-        'Muse',
-        'Mumford & Sons',
-        'Mon Laferte',
-        'cumbia',
-        'mu',
-      ]);
+      expect(
+        [for (final p in result) p.label],
+        ['Muse', 'Mumford & Sons', 'Mon Laferte', 'cumbia', 'mu'],
+      );
       expect(result[2].isArtist, isTrue);
       expect(result.last.isArtist, isFalse);
       verify(() => parameters.search('mu')).called(1);
@@ -386,7 +390,7 @@ void main() {
       verifyNever(() => parameters.search(any()));
     });
 
-    test('only the latest query asks Last.fm (debounce)', () async {
+    test('only the latest query asks the source (debounce)', () async {
       final first = online.searchSuggestions('mo');
       final second = online.searchSuggestions('mon');
       for (final wait in waits) {
@@ -409,7 +413,7 @@ void main() {
       expect([for (final p in result) p.label], isNot(contains('mon')));
     });
 
-    test('a Last.fm error still shows the library and the text', () async {
+    test('a music data error still shows the library and the text', () async {
       when(() => parameters.search(any()))
           .thenAnswer((_) async => Result.error(Exception('offline')));
 
@@ -421,15 +425,19 @@ void main() {
     test('an artist name is not offered again as a genre', () async {
       when(() => parameters.search(any())).thenAnswer(
         (_) async => const Result.ok([
-          DiscoverParameter.artist(id: 'lastfm:bad bunny', label: 'Bad Bunny'),
+          DiscoverParameter.artist(
+            id: 'external:bad bunny',
+            label: 'Bad Bunny',
+          ),
         ]),
       );
 
       final result = await search('bad bunny');
 
-      expect([for (final p in result) (p.label, p.isArtist)], [
-        ('Bad Bunny', true),
-      ]);
+      expect(
+        [for (final p in result) (p.label, p.isArtist)],
+        [('Bad Bunny', true)],
+      );
     });
 
     test('at most maxSuggestions', () async {

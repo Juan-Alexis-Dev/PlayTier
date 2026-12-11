@@ -3267,7 +3267,7 @@ class $DiscoverMatchesTable extends DiscoverMatches
 
 class DiscoverMatchRow extends DataClass
     implements Insertable<DiscoverMatchRow> {
-  /// Normalized `name|artist` of the Last.fm suggestion
+  /// Normalized `name|artist` of the music data suggestion
   /// (`DiscoverRepository.songKey`).
   final String key;
 

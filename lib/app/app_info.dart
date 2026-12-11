@@ -15,5 +15,6 @@ abstract final class AppInfo {
   /// [androidPackage] in their own Spotify app, so App Remote accepts the
   /// published APK. Get it with:
   /// `keytool -list -v -keystore <release.jks> -alias playtier`.
-  static const androidReleaseSha1 = '6A:2B:3B:2E:D1:5F:A2:13:B1:F6:A0:65:79:98:25:D6:AA:44:44:16';
+  static const androidReleaseSha1 =
+      '6A:2B:3B:2E:D1:5F:A2:13:B1:F6:A0:65:79:98:25:D6:AA:44:44:16';
 }

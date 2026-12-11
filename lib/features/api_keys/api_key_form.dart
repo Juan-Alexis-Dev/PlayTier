@@ -73,9 +73,7 @@ class _ApiKeyFormState extends State<ApiKeyForm> {
             Expanded(
               child: Text(info.title, style: theme.textTheme.headlineSmall),
             ),
-            Chip(
-              label: Text(widget.kind.isRequired ? 'Required' : 'Optional'),
-            ),
+            Chip(label: Text(widget.kind.isRequired ? 'Required' : 'Optional')),
           ],
         ),
         const SizedBox(height: 8),
@@ -191,9 +189,7 @@ class _StepTile extends StatelessWidget {
   Future<void> _copy(BuildContext context, CopyValue value) async {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: value.value));
-    messenger.showSnackBar(
-      SnackBar(content: Text('${value.label} copied')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text('${value.label} copied')));
   }
 
   @override

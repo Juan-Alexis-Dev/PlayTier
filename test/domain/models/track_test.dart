@@ -40,7 +40,10 @@ void main() {
     });
 
     test('artist list contents and order matter', () {
-      expect(track(artistIds: ['a1', 'a2']), isNot(track(artistIds: ['a2', 'a1'])));
+      expect(
+        track(artistIds: ['a1', 'a2']),
+        isNot(track(artistIds: ['a2', 'a1'])),
+      );
       expect(track(artistIds: ['a1']), isNot(track(artistIds: ['a1', 'a2'])));
     });
   });

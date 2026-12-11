@@ -54,28 +54,28 @@ class DiscoverSection extends StatelessWidget {
     // Without the token the cards stay visible: tapping one says what is
     // missing and how to add it.
     Widget card(DiscoverMode mode) => DiscoverCard(
-          mode: mode,
-          loading: vm.running == mode,
-          comingSoon: !vm.isReady(mode),
-          waitLeft: vm.cooldownLeft(mode),
-          onTap: !available && vm.isReady(mode)
-              ? () => _askForToken(context)
-              : vm.canRun(mode)
-                  ? () => _run(context, mode)
-                  : null,
-        );
+      mode: mode,
+      loading: vm.running == mode,
+      comingSoon: !vm.isReady(mode),
+      waitLeft: vm.cooldownLeft(mode),
+      onTap: !available && vm.isReady(mode)
+          ? () => _askForToken(context)
+          : vm.canRun(mode)
+          ? () => _run(context, mode)
+          : null,
+    );
 
     // Two rows of two cards with the same height (symmetric grid).
     Widget row(DiscoverMode a, DiscoverMode b) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: card(a)),
-              const SizedBox(width: 8),
-              Expanded(child: card(b)),
-            ],
-          ),
-        );
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: card(a)),
+          const SizedBox(width: 8),
+          Expanded(child: card(b)),
+        ],
+      ),
+    );
 
     const modes = DiscoverViewModel.cardModes;
     return Padding(
@@ -89,9 +89,7 @@ class DiscoverSection extends StatelessWidget {
             _MissingTokenBanner(onAdd: () => _askForToken(context)),
             const SizedBox(height: 12),
           ],
-          ParameterChipsInput(
-            onRun: () => _run(context, DiscoverMode.custom),
-          ),
+          ParameterChipsInput(onRun: () => _run(context, DiscoverMode.custom)),
           const SizedBox(height: 8),
           row(modes[0], modes[1]),
           const SizedBox(height: 8),
@@ -101,6 +99,7 @@ class DiscoverSection extends StatelessWidget {
     );
   }
 }
+
 /// Discover is off: says why, with a button to add the token.
 class _MissingTokenBanner extends StatelessWidget {
   const _MissingTokenBanner({required this.onAdd});

@@ -18,9 +18,10 @@ class LevelsRepository {
 
   /// Track id → like level. Tracks without a row are level 1.
   Stream<Map<String, int>> watchLevels() {
-    return _db.select(_db.trackLevels).watch().map(
-          (rows) => {for (final row in rows) row.trackId: row.level},
-        );
+    return _db
+        .select(_db.trackLevels)
+        .watch()
+        .map((rows) => {for (final row in rows) row.trackId: row.level});
   }
 
   /// Number of tracks with level 2–5 (the Liked page).
@@ -35,9 +36,9 @@ class LevelsRepository {
   /// Level of [trackId]. A track without a row is level 1.
   Future<Result<LikeLevel>> getLevel(String trackId) async {
     try {
-      final row = await (_db.select(_db.trackLevels)
-            ..where((t) => t.trackId.equals(trackId)))
-          .getSingleOrNull();
+      final row = await (_db.select(
+        _db.trackLevels,
+      )..where((t) => t.trackId.equals(trackId))).getSingleOrNull();
       return Result.ok(
         row == null ? LikeLevel.defaultLevel : LikeLevel(row.level),
       );
@@ -52,7 +53,9 @@ class LevelsRepository {
   /// the foreign key fails and an error is returned.
   Future<Result<void>> setLevel(String trackId, LikeLevel level) async {
     try {
-      await _db.into(_db.trackLevels).insertOnConflictUpdate(
+      await _db
+          .into(_db.trackLevels)
+          .insertOnConflictUpdate(
             TrackLevelsCompanion.insert(
               trackId: trackId,
               level: Value(level.value),
@@ -67,10 +70,12 @@ class LevelsRepository {
   /// Tracks at level 2–5 (what a levels file exports), by track id.
   Future<Result<Map<String, LikeLevel>>> getLikedLevels() async {
     try {
-      final rows = await (_db.select(_db.trackLevels)
-            ..where((t) => t.level.isBiggerOrEqualValue(2)))
-          .get();
-      return Result.ok({for (final row in rows) row.trackId: LikeLevel(row.level)});
+      final rows = await (_db.select(
+        _db.trackLevels,
+      )..where((t) => t.level.isBiggerOrEqualValue(2))).get();
+      return Result.ok({
+        for (final row in rows) row.trackId: LikeLevel(row.level),
+      });
     } on Exception catch (e) {
       return Result.error(e);
     }
@@ -99,9 +104,9 @@ class LevelsRepository {
     try {
       final applied = await _db.transaction(() async {
         final main = await _mainTrackIds();
-        await _db.update(_db.trackLevels).write(
-              const TrackLevelsCompanion(level: Value(1)),
-            );
+        await _db
+            .update(_db.trackLevels)
+            .write(const TrackLevelsCompanion(level: Value(1)));
         final rows = [
           for (final MapEntry(:key, :value) in levels.entries)
             if (main.contains(key))

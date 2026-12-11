@@ -96,7 +96,8 @@ Widget _page() {
       ),
       SliverToBoxAdapter(
         child: ErrorView(
-          message: 'Could not reach the server. Check your internet '
+          message:
+              'Could not reach the server. Check your internet '
               'connection and try again.',
           onRetry: noop,
           actionLabel: 'Open Spotify',
@@ -129,9 +130,8 @@ Future<void> _pump(
     MaterialApp(
       theme: AppTheme.fromPalette(palette),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(textScale),
-        ),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Scaffold(body: _page()),

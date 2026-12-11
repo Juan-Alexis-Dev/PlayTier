@@ -176,8 +176,9 @@ class _PlaylistsGrid extends StatelessWidget {
   }
 
   static String _subtitle(PlaylistSummary playlist) {
-    final kind =
-        playlist.type == PlaylistType.permanent ? 'PlayTier' : 'Spotify';
+    final kind = playlist.type == PlaylistType.permanent
+        ? 'PlayTier'
+        : 'Spotify';
     return playlist.trackCount > 0
         ? '$kind · ${playlist.trackCount} tracks'
         : kind;

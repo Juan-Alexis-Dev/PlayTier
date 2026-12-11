@@ -29,8 +29,8 @@ class SpotifyHttpClient extends http.BaseClient {
     this.requestTimeout = const Duration(seconds: 20),
     this.counter,
     Future<void> Function(Duration)? delay,
-  })  : _inner = inner ?? http.Client(),
-        _delay = delay ?? ((d) => Future<void>.delayed(d));
+  }) : _inner = inner ?? http.Client(),
+       _delay = delay ?? ((d) => Future<void>.delayed(d));
 
   final Future<String?> Function() _getAccessToken;
   final Future<String?> Function() _refreshAccessToken;
@@ -61,8 +61,9 @@ class SpotifyHttpClient extends http.BaseClient {
     var retries = 0;
 
     while (true) {
-      final response =
-          await _inner.send(_copy(request, token)).timeout(requestTimeout);
+      final response = await _inner
+          .send(_copy(request, token))
+          .timeout(requestTimeout);
       counter?.record(request.method, request.url, response.statusCode);
 
       if (response.statusCode == 401 && !refreshed) {

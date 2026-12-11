@@ -101,9 +101,7 @@ class _LevelBadge extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             '$level',
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
+            style: Theme.of(context).textTheme.labelLarge
                 ?.copyWith(color: colors.primary),
           ),
         ],

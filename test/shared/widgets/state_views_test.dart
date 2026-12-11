@@ -10,16 +10,16 @@ void main() {
   }
 
   group('ErrorView', () {
-    testWidgets('shows the message without buttons by default',
-        (tester) async {
+    testWidgets('shows the message without buttons by default', (tester) async {
       await pump(tester, const ErrorView(message: 'No connection.'));
 
       expect(find.text('No connection.'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
 
-    testWidgets('Retry and the second action call their callbacks',
-        (tester) async {
+    testWidgets('Retry and the second action call their callbacks', (
+      tester,
+    ) async {
       var retries = 0;
       var actions = 0;
       await pump(
@@ -39,8 +39,9 @@ void main() {
       expect(actions, 1);
     });
 
-    testWidgets('an action label without a callback shows no button',
-        (tester) async {
+    testWidgets('an action label without a callback shows no button', (
+      tester,
+    ) async {
       await pump(
         tester,
         const ErrorView(message: 'x', actionLabel: 'Open Spotify'),
@@ -77,8 +78,9 @@ void main() {
     });
   });
 
-  testWidgets('LoadingView shows a spinner and the optional message',
-      (tester) async {
+  testWidgets('LoadingView shows a spinner and the optional message', (
+    tester,
+  ) async {
     await pump(tester, const LoadingView(message: 'Syncing…'));
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);

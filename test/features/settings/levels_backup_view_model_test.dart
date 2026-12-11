@@ -19,16 +19,15 @@ LevelsImportPreview preview({
   int playlistsMissing = 0,
   bool playlistsChecked = true,
   DateTime? exportedAt,
-}) =>
-    (
-      backup: LevelsBackup(exportedAt: exportedAt),
-      tracksWithLevel: tracksWithLevel,
-      skippedTracks: skippedTracks,
-      playlistsToAdd: playlistsToAdd,
-      playlistsAlreadyKnown: playlistsAlreadyKnown,
-      playlistsMissing: playlistsMissing,
-      playlistsChecked: playlistsChecked,
-    );
+}) => (
+  backup: LevelsBackup(exportedAt: exportedAt),
+  tracksWithLevel: tracksWithLevel,
+  skippedTracks: skippedTracks,
+  playlistsToAdd: playlistsToAdd,
+  playlistsAlreadyKnown: playlistsAlreadyKnown,
+  playlistsMissing: playlistsMissing,
+  playlistsChecked: playlistsChecked,
+);
 
 void main() {
   late MockRepo repo;
@@ -46,8 +45,10 @@ void main() {
     test('reports where it was saved', () async {
       when(() => repo.exportToFile())
           .thenAnswer((_) async => const Result.ok('/home/me/l.json'));
-      expect(await vm.export(),
-          (failed: false, message: 'Saved to /home/me/l.json'));
+      expect(await vm.export(), (
+        failed: false,
+        message: 'Saved to /home/me/l.json',
+      ));
     });
 
     test('cancelled is null', () async {
@@ -57,14 +58,15 @@ void main() {
     });
 
     test('file errors show their message', () async {
-      when(() => repo.exportToFile()).thenAnswer((_) async =>
-          const Result.error(
-              FileServiceException(FileErrorKind.io, 'Could not save.')));
+      when(() => repo.exportToFile()).thenAnswer(
+        (_) async => const Result.error(
+          FileServiceException(FileErrorKind.io, 'Could not save.'),
+        ),
+      );
       expect(await vm.export(), (failed: true, message: 'Could not save.'));
     });
 
-    test('busy while the dialog is open; a second tap does nothing',
-        () async {
+    test('busy while the dialog is open; a second tap does nothing', () async {
       final answer = Completer<Result<String?>>();
       when(() => repo.exportToFile()).thenAnswer((_) => answer.future);
 
@@ -95,13 +97,17 @@ void main() {
     });
 
     test('an invalid file lists every error', () async {
-      when(() => repo.pickImport()).thenAnswer((_) async => const Result.error(
-            LevelsFileException(['"version" is required.', 'Bad levels.']),
-          ));
+      when(() => repo.pickImport()).thenAnswer(
+        (_) async => const Result.error(
+          LevelsFileException(['"version" is required.', 'Bad levels.']),
+        ),
+      );
       final picked = await vm.pickImport();
       expect(picked?.preview, isNull);
-      expect(picked?.outcome,
-          (failed: true, message: '"version" is required.\nBad levels.'));
+      expect(picked?.outcome, (
+        failed: true,
+        message: '"version" is required.\nBad levels.',
+      ));
     });
   });
 
@@ -109,12 +115,15 @@ void main() {
     test('success message with tracks and playlists', () async {
       when(() => repo.applyImport(any()))
           .thenAnswer((_) async => const Result.ok(120));
-      final outcome = await vm.apply(preview(playlistsToAdd: const [
-        (id: 'p1', name: 'A'),
-        (id: 'p2', name: 'B'),
-      ]));
-      expect(outcome,
-          (failed: false, message: 'Levels imported: 120 tracks. 2 playlists added.'));
+      final outcome = await vm.apply(
+        preview(
+          playlistsToAdd: const [(id: 'p1', name: 'A'), (id: 'p2', name: 'B')],
+        ),
+      );
+      expect(outcome, (
+        failed: false,
+        message: 'Levels imported: 120 tracks. 2 playlists added.',
+      ));
     });
 
     test('singular and no playlists', () async {
@@ -133,13 +142,15 @@ void main() {
 
   group('summaryLines', () {
     test('full summary', () {
-      final lines = LevelsBackupViewModel.summaryLines(preview(
-        exportedAt: DateTime(2026, 11, 30, 12),
-        skippedTracks: 3,
-        playlistsToAdd: const [(id: 'p1', name: 'Rock + Pop')],
-        playlistsAlreadyKnown: 2,
-        playlistsMissing: 1,
-      ));
+      final lines = LevelsBackupViewModel.summaryLines(
+        preview(
+          exportedAt: DateTime(2026, 11, 30, 12),
+          skippedTracks: 3,
+          playlistsToAdd: const [(id: 'p1', name: 'Rock + Pop')],
+          playlistsAlreadyKnown: 2,
+          playlistsMissing: 1,
+        ),
+      );
       expect(lines, [
         'File from 2026-11-30.',
         '120 tracks will get their level.',
@@ -152,11 +163,10 @@ void main() {
     });
 
     test('minimal summary leaves out empty lines', () {
-      expect(LevelsBackupViewModel.summaryLines(preview(tracksWithLevel: 1)),
-          [
-            '1 track will get their level.',
-            'Every other track goes back to level 1.',
-          ]);
+      expect(LevelsBackupViewModel.summaryLines(preview(tracksWithLevel: 1)), [
+        '1 track will get their level.',
+        'Every other track goes back to level 1.',
+      ]);
     });
 
     test('offline: playlists could not be checked', () {

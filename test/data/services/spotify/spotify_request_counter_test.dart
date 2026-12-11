@@ -21,10 +21,14 @@ void main() {
     });
 
     test('keeps paths without ids and drops the query', () {
-      expect(SpotifyRequestCounter.endpointOf(api('/v1/me/playlists')),
-          '/v1/me/playlists');
-      expect(SpotifyRequestCounter.endpointOf(api('/v1/me/player/devices')),
-          '/v1/me/player/devices');
+      expect(
+        SpotifyRequestCounter.endpointOf(api('/v1/me/playlists')),
+        '/v1/me/playlists',
+      );
+      expect(
+        SpotifyRequestCounter.endpointOf(api('/v1/me/player/devices')),
+        '/v1/me/player/devices',
+      );
       expect(
         SpotifyRequestCounter.endpointOf(
           api('/v1/search?q=track%3A%22x%22&type=track&limit=5'),

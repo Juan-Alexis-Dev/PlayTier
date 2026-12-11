@@ -54,29 +54,33 @@ class ApiKeyInfo {
   final String? missingWarning;
 
   static ApiKeyInfo of(ApiKind kind) => switch (kind) {
-        ApiKind.spotify => spotify,
-        ApiKind.listenBrainz => listenBrainz,
-      };
+    ApiKind.spotify => spotify,
+    ApiKind.listenBrainz => listenBrainz,
+  };
 
   static const spotify = ApiKeyInfo._(
     kind: ApiKind.spotify,
     title: 'Spotify Client ID',
     service: 'Spotify',
-    purpose: 'PlayTier logs in and controls Spotify through your own '
+    purpose:
+        'PlayTier logs in and controls Spotify through your own '
         'Spotify developer app. It is free and you only set it up once. '
         'A Spotify Premium account is required.',
-    effort: 'Extra setup: about 5 minutes in the Spotify Developer '
+    effort:
+        'Extra setup: about 5 minutes in the Spotify Developer '
         'Dashboard, then log in from PlayTier.',
     url: 'https://developer.spotify.com/dashboard',
     urlLabel: 'Open the Spotify Developer Dashboard',
     steps: [
       (
-        text: 'Log in to the Dashboard with your Spotify account and tap '
+        text:
+            'Log in to the Dashboard with your Spotify account and tap '
             '"Create app". Any name and description work (e.g. "PlayTier").',
         copy: [],
       ),
       (
-        text: 'In "Which API/SDKs are you planning to use?" check Web API '
+        text:
+            'In "Which API/SDKs are you planning to use?" check Web API '
             'and Android.',
         copy: [],
       ),
@@ -95,7 +99,8 @@ class ApiKeyInfo {
         ],
       ),
       (
-        text: 'Only if you use Android: in "Android packages" add the '
+        text:
+            'Only if you use Android: in "Android packages" add the '
             'package name and the SHA-1 of the PlayTier release:',
         copy: [
           (label: 'Package name', value: AppInfo.androidPackage),
@@ -103,13 +108,15 @@ class ApiKeyInfo {
         ],
       ),
       (
-        text: 'Save, open "User Management" and add the name and e-mail of '
+        text:
+            'Save, open "User Management" and add the name and e-mail of '
             'your Spotify account (and of anyone else who will use your '
             'app, up to 5 people).',
         copy: [],
       ),
       (
-        text: 'Copy the Client ID from "Basic Information" and paste it '
+        text:
+            'Copy the Client ID from "Basic Information" and paste it '
             'below. No Client Secret is needed.',
         copy: [],
       ),
@@ -123,28 +130,29 @@ class ApiKeyInfo {
     kind: ApiKind.listenBrainz,
     title: 'ListenBrainz token',
     service: 'ListenBrainz',
-    purpose: 'Discover uses ListenBrainz to find new music from your '
+    purpose:
+        'Discover uses ListenBrainz to find new music from your '
         'artists and genres, music you could like and music outside your '
         'usual taste.',
-    effort: 'Only log in: create a free account (or log in) and copy your '
+    effort:
+        'Only log in: create a free account (or log in) and copy your '
         'token. No other setup.',
     url: 'https://listenbrainz.org/settings/',
     urlLabel: 'Open ListenBrainz settings',
     steps: [
       (
-        text: 'Log in to listenbrainz.org (it uses a free MusicBrainz '
+        text:
+            'Log in to listenbrainz.org (it uses a free MusicBrainz '
             'account; create one if you have none).',
         copy: [],
       ),
-      (
-        text: 'Open Settings and copy your "User token".',
-        copy: [],
-      ),
+      (text: 'Open Settings and copy your "User token".', copy: []),
       (text: 'Paste it below.', copy: []),
     ],
     fieldLabel: 'User token',
     fieldHint: 'Paste your ListenBrainz user token',
-    missingWarning: 'Without a token, Discover is not available (New music '
+    missingWarning:
+        'Without a token, Discover is not available (New music '
         'from your artists, from your genres, Music you could like, Music '
         'to try and your own artists and genres). Everything else works, '
         'and you can add it later in Settings → API keys.',
@@ -153,11 +161,10 @@ class ApiKeyInfo {
 
 /// Text for a key that could not be saved.
 String apiKeyErrorText(Exception error) => switch (error) {
-      ApiKeyException(:final message) => message,
-      _ => describeError(error, fallback: 'Could not save the key. Try again.'),
-    };
+  ApiKeyException(:final message) => message,
+  _ => describeError(error, fallback: 'Could not save the key. Try again.'),
+};
 
 /// The key with all but its last 4 characters hidden.
-String maskKey(String key) => key.length <= 4
-    ? '••••'
-    : '${'•' * 8}${key.substring(key.length - 4)}';
+String maskKey(String key) =>
+    key.length <= 4 ? '••••' : '${'•' * 8}${key.substring(key.length - 4)}';

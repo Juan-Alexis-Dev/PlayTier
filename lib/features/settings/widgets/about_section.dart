@@ -30,11 +30,7 @@ class AboutSection extends StatelessWidget {
       use: 'Artist biographies (CC BY-SA)',
       url: 'https://www.wikipedia.org',
     ),
-    (
-      name: 'LRCLIB',
-      use: 'Synced lyrics',
-      url: 'https://lrclib.net',
-    ),
+    (name: 'LRCLIB', use: 'Synced lyrics', url: 'https://lrclib.net'),
   ];
 
   @override
@@ -47,7 +43,8 @@ class AboutSection extends StatelessWidget {
           applicationName: AppInfo.name,
           applicationIcon: AppLogo(size: 48),
           applicationVersion: AppInfo.version,
-          applicationLegalese: '${AppInfo.license}\n'
+          applicationLegalese:
+              '${AppInfo.license}\n'
               'Not affiliated with or endorsed by Spotify.',
           child: Text('About ${AppInfo.name} ${AppInfo.version}'),
         ),

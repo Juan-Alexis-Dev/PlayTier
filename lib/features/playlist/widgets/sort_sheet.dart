@@ -36,8 +36,8 @@ class SortSheet extends StatelessWidget {
   /// First direction when a field is picked: newest and highest first.
   static SortDirection _firstDirection(SortField field) =>
       field == SortField.dateAdded || field == SortField.likeLevel
-          ? SortDirection.descending
-          : SortDirection.ascending;
+      ? SortDirection.descending
+      : SortDirection.ascending;
 
   void _select(BuildContext context, SortOption? option) {
     onSelected(option);

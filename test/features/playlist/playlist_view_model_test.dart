@@ -26,14 +26,14 @@ class MockPlaylists extends Mock implements PlaylistRepository {}
 class MockSettings extends Mock implements SettingsRepository {}
 
 Track track(String id, String artist) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: [artist],
-      albumId: 'al1',
-      albumName: 'Album',
-      duration: const Duration(minutes: 3),
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: [artist],
+  albumId: 'al1',
+  albumName: 'Album',
+  duration: const Duration(minutes: 3),
+);
 
 void main() {
   late MockLibrary library;
@@ -76,24 +76,26 @@ void main() {
   /// Ids of the tracks passed to `playTracks` with [startIndex] and
   /// [name].
   List<String> playedIds({required String name, int startIndex = 0}) {
-    final captured = verify(
-      () => playback.playTracks(
-        captureAny(),
-        startIndex: startIndex,
-        name: name,
-      ),
-    ).captured.single as List<Track>;
+    final captured =
+        verify(
+              () => playback.playTracks(
+                captureAny(),
+                startIndex: startIndex,
+                name: name,
+              ),
+            ).captured.single
+            as List<Track>;
     return [for (final t in captured) t.id];
   }
 
   PlaylistViewModel permanent() => PlaylistViewModel(
-        playlistId: 'perm1',
-        library: library,
-        levels: levels,
-        playback: playback,
-        playlists: playlists,
-        settings: settings,
-      );
+    playlistId: 'perm1',
+    library: library,
+    levels: levels,
+    playback: playback,
+    playlists: playlists,
+    settings: settings,
+  );
 
   group('permanent playlist', () {
     setUp(() {
@@ -107,8 +109,7 @@ void main() {
       );
     });
 
-    test('loads name, cover and tracks from Spotify, not the cache',
-        () async {
+    test('loads name, cover and tracks from Spotify, not the cache', () async {
       final vm = permanent();
       await vm.init();
 
@@ -276,11 +277,11 @@ void main() {
       vm.setFilters(FilterCriteria(artistIds: {'b'}));
       await vm.shuffle();
 
-      final shuffled = verify(
-        () => playback.playShuffled(captureAny(), name: 'Road trip'),
-      )
-          .captured
-          .single as List<Track>;
+      final shuffled =
+          verify(() => playback.playShuffled(captureAny(), name: 'Road trip'))
+                  .captured
+                  .single
+              as List<Track>;
       expect(shuffled.map((t) => t.id), ['2']);
       expect(vm.starting, isFalse);
       expect(vm.errorMessage, isNull);
@@ -334,8 +335,7 @@ void main() {
       verify(() => playlists.getPlaylistContent('perm1')).called(1);
     });
 
-    test('permanent: an error keeps the list and returns a message',
-        () async {
+    test('permanent: an error keeps the list and returns a message', () async {
       when(() => playlists.removeTrack(any(), any()))
           .thenAnswer((_) async => Result.error(Exception('offline')));
       final vm = permanent();
@@ -380,9 +380,8 @@ void main() {
       when(() => library.syncIfChanged())
           .thenAnswer((_) async => const Result.ok(false));
       // l1 has no row (level 1), l2 is level 1, l3 is 2, l4 is 5.
-      when(levels.watchLevels).thenAnswer(
-        (_) => Stream.value(const {'l2': 1, 'l3': 2, 'l4': 5}),
-      );
+      when(levels.watchLevels)
+          .thenAnswer((_) => Stream.value(const {'l2': 1, 'l3': 2, 'l4': 5}));
       when(() => playlists.writePlaybackPlaylist(any()))
           .thenAnswer((_) async => const Result.ok('spotify:playlist:pb'));
     });
@@ -431,8 +430,7 @@ void main() {
       expect(vm.shownLevels, PlaylistViewModel.likedLevels);
     });
 
-    test('Play writes the visible list (there is no Liked playlist)',
-        () async {
+    test('Play writes the visible list (there is no Liked playlist)', () async {
       final vm = await liked();
       await vm.play();
 
@@ -440,8 +438,7 @@ void main() {
       verifyNever(settings.getMainPlaylistId);
     });
 
-    test('Shuffle uses the shown tracks (weights come from levels)',
-        () async {
+    test('Shuffle uses the shown tracks (weights come from levels)', () async {
       when(() => playback.playShuffled(any(), name: any(named: 'name')))
           .thenAnswer((_) async => const Result.ok(null));
       final vm = await liked();
@@ -449,20 +446,24 @@ void main() {
 
       await vm.shuffle();
 
-      final shuffled = verify(
-        () => playback.playShuffled(captureAny(), name: 'Liked'),
-      ).captured.single as List<Track>;
+      final shuffled =
+          verify(() => playback.playShuffled(captureAny(), name: 'Liked'))
+                  .captured
+                  .single
+              as List<Track>;
       expect(shuffled.map((t) => t.id), ['l4']);
     });
 
-    test('levelOf is the level, or null when not in the main playlist',
-        () async {
-      final vm = await liked();
+    test(
+      'levelOf is the level, or null when not in the main playlist',
+      () async {
+        final vm = await liked();
 
-      expect(vm.levelOf(tracks[3]), 5);
-      expect(vm.levelOf(tracks[1]), 1);
-      expect(vm.levelOf(tracks[0]), isNull);
-    });
+        expect(vm.levelOf(tracks[3]), 5);
+        expect(vm.levelOf(tracks[1]), 1);
+        expect(vm.levelOf(tracks[0]), isNull);
+      },
+    );
 
     test('setLevel saves the level without playing', () async {
       when(() => levels.setLevel(any(), any()))
@@ -488,9 +489,8 @@ void main() {
 
     test('a failed addToQueue returns the playback message', () async {
       when(() => playback.addToQueue(tracks[0])).thenAnswer(
-        (_) async => const Result.error(
-          PlaybackException(PlaybackErrorKind.noDevice),
-        ),
+        (_) async =>
+            const Result.error(PlaybackException(PlaybackErrorKind.noDevice)),
       );
       final vm = await liked();
 
@@ -540,15 +540,15 @@ void main() {
 
   group('genre and artist playlists', () {
     Track multi(String id, List<String> artists, {String? cover}) => Track(
-          id: id,
-          uri: 'spotify:track:$id',
-          name: id,
-          artistIds: artists,
-          albumId: 'al1',
-          albumName: 'Album',
-          duration: const Duration(minutes: 3),
-          coverUrl: cover,
-        );
+      id: id,
+      uri: 'spotify:track:$id',
+      name: id,
+      artistIds: artists,
+      albumId: 'al1',
+      albumName: 'Album',
+      duration: const Duration(minutes: 3),
+      coverUrl: cover,
+    );
 
     final tracks = [
       multi('t1', ['a'], cover: 'c1'),
@@ -560,9 +560,8 @@ void main() {
     setUp(() {
       genres = StreamController<Map<String, List<String>>>.broadcast();
       when(library.watchTracks).thenAnswer((_) => Stream.value(tracks));
-      when(library.watchArtistNames).thenAnswer(
-        (_) => Stream.value(const {'a': 'Muse', 'b': 'Blur'}),
-      );
+      when(library.watchArtistNames)
+          .thenAnswer((_) => Stream.value(const {'a': 'Muse', 'b': 'Blur'}));
       when(library.watchArtistGenres).thenAnswer((_) => genres.stream);
       when(() => library.syncIfChanged())
           .thenAnswer((_) async => const Result.ok(false));

@@ -21,11 +21,11 @@ class MockPlaylists extends Mock implements PlaylistRepository {}
 class MockGenres extends Mock implements GenreRepository {}
 
 PlaylistSummary playlist(String id, String name) => PlaylistSummary(
-      id: id,
-      name: name,
-      trackCount: 10,
-      type: PlaylistType.spotify,
-    );
+  id: id,
+  name: name,
+  trackCount: 10,
+  type: PlaylistType.spotify,
+);
 
 void main() {
   late MockAuth auth;
@@ -51,13 +51,14 @@ void main() {
         .thenAnswer((_) async => (name: 'Everything', coverUrl: null));
     when(settings.getHomePlaylistsOption)
         .thenAnswer((_) async => HomePlaylistsOption.appOnly);
-    when(() => settings.setHomePlaylistsOption(any()))
-        .thenAnswer((_) async {});
+    when(() => settings.setHomePlaylistsOption(any())).thenAnswer((_) async {});
     when(() => settings.setMainPlaylistId(any())).thenAnswer((_) async {});
-    when(() => settings.setMainPlaylistInfo(
-          name: any(named: 'name'),
-          coverUrl: any(named: 'coverUrl'),
-        )).thenAnswer((_) async {});
+    when(
+      () => settings.setMainPlaylistInfo(
+        name: any(named: 'name'),
+        coverUrl: any(named: 'coverUrl'),
+      ),
+    ).thenAnswer((_) async {});
     when(library.getLastSyncedAt).thenAnswer((_) async => synced);
     when(() => library.syncIfChanged(force: any(named: 'force')))
         .thenAnswer((_) async => const Result.ok(true));
@@ -106,16 +107,19 @@ void main() {
     await vm.setHomeOption(HomePlaylistsOption.includeSpotify);
 
     expect(vm.homeOption, HomePlaylistsOption.includeSpotify);
-    verify(() => settings
-        .setHomePlaylistsOption(HomePlaylistsOption.includeSpotify)).called(1);
+    verify(
+      () => settings.setHomePlaylistsOption(HomePlaylistsOption.includeSpotify),
+    ).called(1);
   });
 
   test('loadChoices hides the playback playlist; null on error', () async {
-    when(playlists.getOwnedSpotifyPlaylists).thenAnswer((_) async => Result.ok([
-          playlist('m1', 'Everything'),
-          playlist('pb', PlaylistRepository.playbackPlaylistName),
-          playlist('p2', 'Rock'),
-        ]));
+    when(playlists.getOwnedSpotifyPlaylists).thenAnswer(
+      (_) async => Result.ok([
+        playlist('m1', 'Everything'),
+        playlist('pb', PlaylistRepository.playbackPlaylistName),
+        playlist('p2', 'Rock'),
+      ]),
+    );
     final choices = await vm.loadChoices();
     expect(choices?.map((p) => p.id), ['m1', 'p2']);
     expect(vm.loadingChoices, isFalse);

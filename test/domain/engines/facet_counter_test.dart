@@ -7,16 +7,15 @@ Track track(
   List<String> artists = const ['a1'],
   String albumId = 'al1',
   String? albumName,
-}) =>
-    Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: artists,
-      albumId: albumId,
-      albumName: albumName ?? albumId,
-      duration: const Duration(minutes: 3),
-    );
+}) => Track(
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: artists,
+  albumId: albumId,
+  albumName: albumName ?? albumId,
+  duration: const Duration(minutes: 3),
+);
 
 List<String> values(List<FacetCount> facets) =>
     facets.map((f) => f.value).toList();
@@ -53,7 +52,9 @@ void main() {
     });
 
     test('a track counts once per genre even if two artists share it', () {
-      final tracks = [track('1', artists: ['rockArtist', 'mixArtist'])];
+      final tracks = [
+        track('1', artists: ['rockArtist', 'mixArtist']),
+      ];
       expect(FacetCounter.genres(tracks, genres), [
         (value: 'pop', count: 1),
         (value: 'rock', count: 1),
@@ -61,7 +62,9 @@ void main() {
     });
 
     test('artists without genres add nothing', () {
-      final tracks = [track('1', artists: ['unknown'])];
+      final tracks = [
+        track('1', artists: ['unknown']),
+      ];
       expect(FacetCounter.genres(tracks, genres), isEmpty);
     });
   });
@@ -81,7 +84,9 @@ void main() {
     });
 
     test('repeated artist id in one track counts once', () {
-      final tracks = [track('1', artists: ['a', 'a'])];
+      final tracks = [
+        track('1', artists: ['a', 'a']),
+      ];
       expect(FacetCounter.artists(tracks), [(value: 'a', count: 1)]);
     });
 

@@ -28,8 +28,8 @@ class DeviceSheet extends StatefulWidget {
 }
 
 class _DeviceSheetState extends State<DeviceSheet> {
-  late Future<({List<PlaybackDevice> devices, String? error})> _load =
-      widget.vm.loadDevices();
+  late Future<({List<PlaybackDevice> devices, String? error})> _load = widget.vm
+      .loadDevices();
 
   void _reload() {
     // setState must not return the Future, so the body is a block.
@@ -65,9 +65,7 @@ class _DeviceSheetState extends State<DeviceSheet> {
               padding: const EdgeInsets.fromLTRB(24, 0, 8, 8),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text('Play on', style: text.titleMedium),
-                  ),
+                  Expanded(child: Text('Play on', style: text.titleMedium)),
                   IconButton(
                     tooltip: 'Refresh',
                     onPressed: _reload,
@@ -93,7 +91,8 @@ class _DeviceSheetState extends State<DeviceSheet> {
                 if (data.devices.isEmpty) {
                   return const EmptyState(
                     icon: Icons.devices_other,
-                    message: 'No devices found. Open Spotify on the device '
+                    message:
+                        'No devices found. Open Spotify on the device '
                         'you want to use and refresh.',
                     actionLabel: 'Open Spotify',
                     onAction: openSpotify,
@@ -127,13 +126,13 @@ class _DeviceTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   static IconData _icon(String type) => switch (type) {
-        'Computer' => Icons.computer,
-        'Smartphone' => Icons.smartphone,
-        'Tablet' => Icons.tablet,
-        'Speaker' => Icons.speaker,
-        'TV' => Icons.tv,
-        _ => Icons.devices_other,
-      };
+    'Computer' => Icons.computer,
+    'Smartphone' => Icons.smartphone,
+    'Tablet' => Icons.tablet,
+    'Speaker' => Icons.speaker,
+    'TV' => Icons.tv,
+    _ => Icons.devices_other,
+  };
 
   @override
   Widget build(BuildContext context) {

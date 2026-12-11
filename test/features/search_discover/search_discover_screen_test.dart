@@ -21,18 +21,18 @@ class MockLibrary extends Mock implements LibraryRepository {}
 class MockDiscover extends Mock implements DiscoverRepository {}
 
 SearchResult result(String id, {bool inMain = false}) => SearchResult(
-      track: Track(
-        id: id,
-        uri: 'spotify:track:$id',
-        name: 'Song $id',
-        artistIds: const ['a1', 'a2'],
-        albumId: 'al1',
-        albumName: 'Album',
-        duration: const Duration(minutes: 3, seconds: 5),
-      ),
-      artistNames: const ['Muse', 'Guest'],
-      inMain: inMain,
-    );
+  track: Track(
+    id: id,
+    uri: 'spotify:track:$id',
+    name: 'Song $id',
+    artistIds: const ['a1', 'a2'],
+    albumId: 'al1',
+    albumName: 'Album',
+    duration: const Duration(minutes: 3, seconds: 5),
+  ),
+  artistNames: const ['Muse', 'Guest'],
+  inMain: inMain,
+);
 
 /// Fallback for `any(named: 'track')` in `addToMain` mocks.
 const fallbackTrack = Track(
@@ -117,8 +117,9 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('without the ListenBrainz token Discover asks for it',
-      (tester) async {
+  testWidgets('without the ListenBrainz token Discover asks for it', (
+    tester,
+  ) async {
     // Taller screen: the banner pushes the cards below 600 px.
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
@@ -137,11 +138,10 @@ void main() {
   });
 
   testWidgets('a mode with no new tracks shows a message', (tester) async {
-    when(() => discover.newFromYourArtists(
-          maxTracks: any(named: 'maxTracks'),
-        )).thenAnswer(
-      (_) async => const Result.ok(PlaylistDraft(name: 'x', tracks: [])),
-    );
+    when(() => discover.newFromYourArtists(maxTracks: any(named: 'maxTracks')))
+        .thenAnswer(
+          (_) async => const Result.ok(PlaylistDraft(name: 'x', tracks: [])),
+        );
     await pumpScreen(tester);
 
     // The own-parameters card pushes the grid down.
@@ -167,8 +167,7 @@ void main() {
     expect(find.text('Song t1'), findsOneWidget);
   });
 
-  testWidgets('shows results with "Add" or the in-main check',
-      (tester) async {
+  testWidgets('shows results with "Add" or the in-main check', (tester) async {
     when(() => search.search('muse', offset: 0)).thenAnswer(
       (_) async => Result.ok([result('t1', inMain: true), result('t2')]),
     );
@@ -183,27 +182,29 @@ void main() {
     expect(find.byTooltip('Add to main playlist'), findsOneWidget);
   });
 
-  testWidgets('tapping "Add" adds the track and shows a check',
-      (tester) async {
+  testWidgets('tapping "Add" adds the track and shows a check', (tester) async {
     when(() => search.search('muse', offset: 0))
         .thenAnswer((_) async => Result.ok([result('t2')]));
-    when(() => library.addToMain(
-          any(),
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        ))
-        .thenAnswer((_) async => const Result.ok(null));
+    when(
+      () => library.addToMain(
+        any(),
+        track: any(named: 'track'),
+        artistNames: any(named: 'artistNames'),
+      ),
+    ).thenAnswer((_) async => const Result.ok(null));
     await pumpScreen(tester);
     await type(tester, 'muse');
 
     await tester.tap(find.byTooltip('Add to main playlist'));
     await tester.pumpAndSettle();
 
-    verify(() => library.addToMain(
-          'spotify:track:t2',
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        )).called(1);
+    verify(
+      () => library.addToMain(
+        'spotify:track:t2',
+        track: any(named: 'track'),
+        artistNames: any(named: 'artistNames'),
+      ),
+    ).called(1);
     expect(find.byTooltip('In main playlist'), findsOneWidget);
     expect(find.textContaining('Added "Song t2"'), findsOneWidget);
   });
@@ -232,13 +233,16 @@ void main() {
     verify(() => search.search('muse', offset: 0)).called(2);
   });
 
-  testWidgets('own parameters: pick a suggestion as a chip and run',
-      (tester) async {
-    when(() => discover.fromOwnParameters(
-          artists: any(named: 'artists'),
-          genres: any(named: 'genres'),
-          maxTracks: any(named: 'maxTracks'),
-        )).thenAnswer(
+  testWidgets('own parameters: pick a suggestion as a chip and run', (
+    tester,
+  ) async {
+    when(
+      () => discover.fromOwnParameters(
+        artists: any(named: 'artists'),
+        genres: any(named: 'genres'),
+        maxTracks: any(named: 'maxTracks'),
+      ),
+    ).thenAnswer(
       (_) async => const Result.ok(PlaylistDraft(name: 'x', tracks: [])),
     );
     await pumpScreen(tester);
@@ -265,11 +269,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    verify(() => discover.fromOwnParameters(
-          artists: ['Muse'],
-          genres: const [],
-          maxTracks: any(named: 'maxTracks'),
-        )).called(1);
+    verify(
+      () => discover.fromOwnParameters(
+        artists: ['Muse'],
+        genres: const [],
+        maxTracks: any(named: 'maxTracks'),
+      ),
+    ).called(1);
     expect(find.text(DiscoverViewModel.emptyText), findsOneWidget);
   });
 

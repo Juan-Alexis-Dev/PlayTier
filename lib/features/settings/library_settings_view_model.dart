@@ -86,9 +86,9 @@ class LibrarySettingsViewModel extends ChangeNotifier {
     _notify();
     return switch (result) {
       Ok(:final value) => [
-          for (final p in value)
-            if (p.name != PlaylistRepository.playbackPlaylistName) p,
-        ],
+        for (final p in value)
+          if (p.name != PlaylistRepository.playbackPlaylistName) p,
+      ],
       Error() => null,
     };
   }

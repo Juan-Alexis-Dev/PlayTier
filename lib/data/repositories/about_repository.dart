@@ -12,16 +12,17 @@ import '../services/local/app_database.dart';
 /// what the library knows (genres, release date).
 ///
 /// Uses no Spotify call. Results are cached in memory for the session,
-/// misses included, so reopening the sheet costs nothing. When Last.fm
+/// misses included, so reopening the sheet costs nothing. When the source
 /// fails (offline, rate limit) the local data is still returned and the
 /// result is not cached, so the next open tries again.
 class AboutRepository {
-  AboutRepository({required this._db, this._lastFm});
+  AboutRepository({required this._db, this._musicData});
 
   final AppDatabase _db;
 
-  /// Null when there is no Last.fm API key: only local data is returned.
-  final MusicDataSource? _lastFm;
+  /// Null when no music data source is configured: only local data is
+  /// returned.
+  final MusicDataSource? _musicData;
 
   /// Track id → info, for this session.
   final Map<String, TrackAbout> _cache = {};
@@ -33,10 +34,9 @@ class AboutRepository {
 
     try {
       final local = await _local(state.trackId);
-      final artist =
-          state.artistNames.isEmpty ? null : state.artistNames.first;
-      final lastFm = _lastFm;
-      if (lastFm == null || artist == null) {
+      final artist = state.artistNames.isEmpty ? null : state.artistNames.first;
+      final musicData = _musicData;
+      if (musicData == null || artist == null) {
         final about = TrackAbout(
           artistName: artist,
           genres: local.genres,
@@ -57,8 +57,8 @@ class AboutRepository {
       }
 
       final (trackInfo, artistInfo) = await (
-        safe(() => lastFm.getTrackInfo(artist, state.trackName)),
-        safe(() => lastFm.getArtistInfo(artist)),
+        safe(() => musicData.getTrackInfo(artist, state.trackName)),
+        safe(() => musicData.getArtistInfo(artist)),
       ).wait;
 
       final tags = [...?trackInfo?.tags, ...?artistInfo?.tags];
@@ -68,14 +68,13 @@ class AboutRepository {
         artistBio: artistInfo?.bio,
         genres: local.genres.isNotEmpty
             ? local.genres
-            : GenreCleaner.clean(
-                [for (final tag in tags) (name: tag, count: 0)],
-                artistName: artist,
-              ),
+            : GenreCleaner.clean([
+                for (final tag in tags) (name: tag, count: 0),
+              ], artistName: artist),
         releaseDate: local.releaseDate,
         // The page of the text shown: the track's if it has a description,
         // else the artist's (e.g. Wikipedia), else any.
-        lastFmUrl: trackInfo?.summary != null
+        moreInfoUrl: trackInfo?.summary != null
             ? trackInfo?.url
             : artistInfo?.url ?? trackInfo?.url,
       );
@@ -91,19 +90,20 @@ class AboutRepository {
   Future<({List<String> genres, String? releaseDate})> _local(
     String trackId,
   ) async {
-    final track = await (_db.select(_db.tracks)
-          ..where((t) => t.id.equals(trackId)))
-        .getSingleOrNull();
+    final track = await (_db.select(
+      _db.tracks,
+    )..where((t) => t.id.equals(trackId))).getSingleOrNull();
     if (track == null) return (genres: const <String>[], releaseDate: null);
 
-    final query = _db.select(_db.artistGenres).join([
-      innerJoin(
-        _db.trackArtists,
-        _db.trackArtists.artistId.equalsExp(_db.artistGenres.artistId),
-      ),
-    ])
-      ..where(_db.trackArtists.trackId.equals(trackId))
-      ..orderBy([OrderingTerm.asc(_db.trackArtists.position)]);
+    final query =
+        _db.select(_db.artistGenres).join([
+            innerJoin(
+              _db.trackArtists,
+              _db.trackArtists.artistId.equalsExp(_db.artistGenres.artistId),
+            ),
+          ])
+          ..where(_db.trackArtists.trackId.equals(trackId))
+          ..orderBy([OrderingTerm.asc(_db.trackArtists.position)]);
     final rows = await query.get();
     final genres = <String>{
       for (final row in rows) row.readTable(_db.artistGenres).genre,

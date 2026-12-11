@@ -1,18 +1,8 @@
 /// Field used to sort a list of tracks (FR-5.4).
-enum SortField {
-  dateAdded,
-  title,
-  artist,
-  album,
-  duration,
-  likeLevel,
-}
+enum SortField { dateAdded, title, artist, album, duration, likeLevel }
 
 /// Sort direction.
-enum SortDirection {
-  ascending,
-  descending,
-}
+enum SortDirection { ascending, descending }
 
 /// How a list of tracks is sorted: a [SortField] plus a [SortDirection].
 ///
@@ -21,8 +11,10 @@ class SortOption {
   const SortOption(this.field, this.direction);
 
   /// Default order: newest added first, like Spotify.
-  static const SortOption defaultOption =
-      SortOption(SortField.dateAdded, SortDirection.descending);
+  static const SortOption defaultOption = SortOption(
+    SortField.dateAdded,
+    SortDirection.descending,
+  );
 
   final SortField field;
   final SortDirection direction;
@@ -31,9 +23,9 @@ class SortOption {
 
   /// Same field, opposite direction (for the "tap again to reverse" menu).
   SortOption get reversed => SortOption(
-        field,
-        isAscending ? SortDirection.descending : SortDirection.ascending,
-      );
+    field,
+    isAscending ? SortDirection.descending : SortDirection.ascending,
+  );
 
   SortOption copyWith({SortField? field, SortDirection? direction}) {
     return SortOption(field ?? this.field, direction ?? this.direction);

@@ -46,15 +46,16 @@ class LevelsBackup {
 
   @override
   int get hashCode => Object.hash(
-        exportedAt,
-        Object.hashAllUnordered(
-          levels.entries.map((e) => Object.hash(e.key, e.value)),
-        ),
-        Object.hashAll(permanentPlaylists),
-      );
+    exportedAt,
+    Object.hashAllUnordered(
+      levels.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAll(permanentPlaylists),
+  );
 
   @override
-  String toString() => 'LevelsBackup(${levels.length} levels, '
+  String toString() =>
+      'LevelsBackup(${levels.length} levels, '
       '${permanentPlaylists.length} playlists, exportedAt: $exportedAt)';
 }
 

@@ -37,8 +37,8 @@ class AppRemotePlaybackService implements PlaybackService {
     this._api, {
     DateTime Function()? clock,
     String Function()? clientId,
-  })  : _clock = clock ?? DateTime.now,
-        _clientId = clientId ?? (() => _config.spotifyClientId);
+  }) : _clock = clock ?? DateTime.now,
+       _clientId = clientId ?? (() => _config.spotifyClientId);
 
   final AppConfig _config;
 
@@ -107,21 +107,20 @@ class AppRemotePlaybackService implements PlaybackService {
 
   @override
   Future<void> seek(Duration position) => _run(
-        () => sdk.SpotifySdk.seekTo(
-          positionedMilliseconds: position.inMilliseconds,
-        ),
-      );
+    () =>
+        sdk.SpotifySdk.seekTo(positionedMilliseconds: position.inMilliseconds),
+  );
 
   @override
   Future<void> setRepeat(RepeatMode mode) => _run(
-        () => sdk.SpotifySdk.setRepeatMode(
-          repeatMode: switch (mode) {
-            RepeatMode.off => sdk.SpotifyRepeatMode.off,
-            RepeatMode.context => sdk.SpotifyRepeatMode.context,
-            RepeatMode.track => sdk.SpotifyRepeatMode.track,
-          },
-        ),
-      );
+    () => sdk.SpotifySdk.setRepeatMode(
+      repeatMode: switch (mode) {
+        RepeatMode.off => sdk.SpotifyRepeatMode.off,
+        RepeatMode.context => sdk.SpotifyRepeatMode.context,
+        RepeatMode.track => sdk.SpotifyRepeatMode.track,
+      },
+    ),
+  );
 
   @override
   Future<List<PlaybackDevice>> getDevices() async {
@@ -152,8 +151,7 @@ class AppRemotePlaybackService implements PlaybackService {
       var hadConnection = false;
       if (_connected && _connecting == null) {
         try {
-          player =
-              await sdk.SpotifySdk.getPlayerState().timeout(_stateTimeout);
+          player = await sdk.SpotifySdk.getPlayerState().timeout(_stateTimeout);
         } on Exception catch (e) {
           _log('resync: connection lost ($e)');
           _onDisconnected();
@@ -167,8 +165,9 @@ class AppRemotePlaybackService implements PlaybackService {
         } else {
           // A dead connection can stay open in the SDK: close it first.
           if (hadConnection) await _disconnectQuietly();
-          final attempt = _quietConnect =
-              _connect(timeout: _quietConnectTimeout);
+          final attempt = _quietConnect = _connect(
+            timeout: _quietConnectTimeout,
+          );
           try {
             await attempt;
           } finally {
@@ -281,14 +280,11 @@ class AppRemotePlaybackService implements PlaybackService {
     // Closing Spotify (swiping it away) ends the connection without a
     // player state: without this the app kept "playing" the old track.
     await _statusSub?.cancel();
-    _statusSub = sdk.SpotifySdk.subscribeConnectionStatus().listen(
-      (status) {
-        if (!status.connected) {
-          _onDisconnected('status: ${status.message ?? status.errorCode}');
-        }
-      },
-      onError: (Object e) => _onDisconnected('status stream: $e'),
-    );
+    _statusSub = sdk.SpotifySdk.subscribeConnectionStatus().listen((status) {
+      if (!status.connected) {
+        _onDisconnected('status: ${status.message ?? status.errorCode}');
+      }
+    }, onError: (Object e) => _onDisconnected('status stream: $e'));
   }
 
   /// The connection is gone: forget it and tell listeners nothing is

@@ -8,15 +8,8 @@ import 'package:playtier/data/services/musicbrainz/musicbrainz_service.dart';
 
 /// Records every request (with the time it arrived) and answers with
 /// [body] and [status].
-({
-  MusicBrainzService api,
-  List<http.Request> requests,
-  List<DateTime> times,
-}) fakeApi(
-  Object body, {
-  int status = 200,
-  Duration minInterval = Duration.zero,
-}) {
+({MusicBrainzService api, List<http.Request> requests, List<DateTime> times})
+fakeApi(Object body, {int status = 200, Duration minInterval = Duration.zero}) {
   final requests = <http.Request>[];
   final times = <DateTime>[];
   final client = MockClient((request) async {
@@ -71,7 +64,10 @@ void main() {
     test('relations without an artist return null', () async {
       final fake = fakeApi({
         'relations': [
-          {'type': 'free streaming', 'release': {'id': 'r1'}},
+          {
+            'type': 'free streaming',
+            'release': {'id': 'r1'},
+          },
         ],
       });
       expect(await fake.api.findArtistBySpotifyId('sp1'), isNull);
@@ -149,8 +145,13 @@ void main() {
       final fake = fakeApi('Service Unavailable', status: 503);
       await expectLater(
         fake.api.getArtistGenres(_mbid),
-        throwsA(isA<MusicBrainzApiException>()
-            .having((e) => e.statusCode, 'statusCode', 503)),
+        throwsA(
+          isA<MusicBrainzApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            503,
+          ),
+        ),
       );
       // First try + 3 retries.
       expect(fake.requests, hasLength(4));
@@ -225,10 +226,10 @@ void main() {
 
       final result = await fake.api.searchArtists('bad bun', limit: 5);
 
-      expect([for (final a in result) (a.name, a.score)], [
-        ('Bad Bunny', 100),
-        ('Bad Bunny & Friends', 61),
-      ]);
+      expect(
+        [for (final a in result) (a.name, a.score)],
+        [('Bad Bunny', 100), ('Bad Bunny & Friends', 61)],
+      );
       final query = fake.requests.single.url.queryParameters;
       expect(fake.requests.single.url.path, '/ws/2/artist');
       expect(query['query'], 'bad bun*');
@@ -278,8 +279,7 @@ void main() {
       expect(await fake.api.searchRecording('Muse', 'Uprising'), isNull);
     });
 
-    test('getArtistAbout reads genres and the Wikidata link at once',
-        () async {
+    test('getArtistAbout reads genres and the Wikidata link at once', () async {
       final fake = fakeApi({
         'genres': [
           {'name': 'alternative rock', 'count': 12},

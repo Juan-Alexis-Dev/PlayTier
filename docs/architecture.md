@@ -94,10 +94,9 @@
 ```
 DiscoverRepository / DiscoverParameterRepository / AboutRepository
         └──► MusicDataSource (interface)
-                 ├── OpenMusicService   (default: MusicBrainz + ListenBrainz + Wikipedia, free)
-                 └── LastFmService      (kept; needs a Last.fm Pro key since 2026-12-01)
+                 └── OpenMusicService   (MusicBrainz + ListenBrainz + Wikipedia, free)
 ```
-`OpenMusicService` caches artist ids (name → MusicBrainz id) for the session; MusicBrainz is queued at 1 request/s. ListenBrainz needs `LISTENBRAINZ_TOKEN`; without it `app/dependencies.dart` passes no source to `DiscoverRepository` and Discover shows how to add the token.
+`OpenMusicService` caches artist ids (name → MusicBrainz id) for the session; MusicBrainz is queued at 1 request/s. `LastFmService` was removed in v1.1 (Last.fm API keys need a Pro account since 2026-12-01). ListenBrainz needs `LISTENBRAINZ_TOKEN`; without it `app/dependencies.dart` passes no source to `DiscoverRepository` and Discover shows how to add the token.
 
 ### 4.4c Starting playback (v0.8)
 `PlaybackRepository.playList / playTracks / playShuffled` run one at a time (the newest request wins). After writing the playback playlist, `_startChecked` watches the player state for the expected first track and starts the playlist again (≤ 2 times) if Spotify still plays the old content. After each write, `PlaybackCoverRepository.ensureUploaded()` uploads the cover once.
@@ -185,7 +184,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |
 | `playback_state.dart` | Current track, position, playing/paused, device, context. |
-| `track_about.dart` | What the About sheet shows: descriptions (Wikipedia biography), genres, release date, link (field still named `lastFmUrl`). |
+| `track_about.dart` | What the About sheet shows: descriptions (Wikipedia biography), genres, release date, link (`moreInfoUrl`). |
 | `lyrics.dart` | `Lyrics` with a list of `LyricLine` (time, text) or plain text. |
 | `palette.dart` | Name, seed, overrides. |
 | `levels_backup.dart` | Levels file content: levels by track id, permanent playlists, export date. |
@@ -220,7 +219,6 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `playback/connect_playback_service.dart` | Desktop implementation (Web API + polling + interpolation). |
 | `music_data/music_data_source.dart` | `MusicDataSource` interface (12 methods: tags, top/tag/similar tracks, similar artists, charts, artist search, track/artist info). |
 | `music_data/open_music_service.dart` | Free implementation: MusicBrainz + ListenBrainz + Wikipedia; artist id cache; common genres list. |
-| `lastfm/lastfm_service.dart` | Last.fm implementation of `MusicDataSource` (not used: Pro key needed since 2026-12-01). |
 | `musicbrainz/musicbrainz_service.dart` | Artist lookup and search, genres, Wikidata link, recording search, genre list; 1 request/s queue. |
 | `listenbrainz/listenbrainz_service.dart` | Top recordings of an artist, tag recordings, LB Radio (similar artists), recording names, sitewide charts; `Authorization: Token`. |
 | `wikipedia/wikipedia_service.dart` | Artist summary through Wikidata or by title (English, then Spanish). |

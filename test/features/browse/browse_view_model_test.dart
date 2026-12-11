@@ -40,11 +40,7 @@ void main() {
   });
 
   test('query filters by name, ignoring case and accents', () async {
-    source.add([
-      item('Rock en español'),
-      item('Pop'),
-      item('Café Tacvba'),
-    ]);
+    source.add([item('Rock en español'), item('Pop'), item('Café Tacvba')]);
     await pump();
 
     vm.setQuery('ESPANOL');

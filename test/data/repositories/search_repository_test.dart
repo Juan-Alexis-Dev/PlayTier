@@ -13,19 +13,19 @@ import 'package:playtier/domain/models/search_result.dart';
 class MockSpotify extends Mock implements SpotifyApiService {}
 
 SpotifyPlaylistItemDto dto(String id) => SpotifyPlaylistItemDto(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: 'Song $id',
-      durationMs: 180000,
-      albumId: 'al1',
-      albumName: 'Album',
-      releaseDate: '2021-03-04',
-      coverUrl: 'https://img/$id',
-      artists: const [
-        SpotifyArtistDto(id: 'a1', name: 'Muse'),
-        SpotifyArtistDto(id: 'a2', name: 'Guest'),
-      ],
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: 'Song $id',
+  durationMs: 180000,
+  albumId: 'al1',
+  albumName: 'Album',
+  releaseDate: '2021-03-04',
+  coverUrl: 'https://img/$id',
+  artists: const [
+    SpotifyArtistDto(id: 'a1', name: 'Muse'),
+    SpotifyArtistDto(id: 'a2', name: 'Guest'),
+  ],
+);
 
 void main() {
   late AppDatabase db;
@@ -38,7 +38,9 @@ void main() {
     repo = SearchRepository(api: api, db: db);
 
     // 't1' is already in the main playlist.
-    await db.into(db.tracks).insert(
+    await db
+        .into(db.tracks)
+        .insert(
           TracksCompanion.insert(
             id: 't1',
             uri: 'spotify:track:t1',
@@ -123,18 +125,20 @@ void main() {
           .thenAnswer((_) async => [dto('t1'), dto('t2')]);
     });
 
-    int calls() => verify(
-          () => api.searchTracks(any(), offset: any(named: 'offset')),
-        ).callCount;
+    int calls() =>
+        verify(() => api.searchTracks(any(), offset: any(named: 'offset')))
+            .callCount;
 
-    test('a repeated search makes no request (case and spaces ignored)',
-        () async {
-      await cached.search('Muse');
-      final again = okValue(await cached.search('  muse '));
+    test(
+      'a repeated search makes no request (case and spaces ignored)',
+      () async {
+        await cached.search('Muse');
+        final again = okValue(await cached.search('  muse '));
 
-      expect(again.map((r) => r.track.id), ['t1', 't2']);
-      expect(calls(), 1);
-    });
+        expect(again.map((r) => r.track.id), ['t1', 't2']);
+        expect(calls(), 1);
+      },
+    );
 
     test('each page is cached on its own', () async {
       await cached.search('muse');
@@ -164,26 +168,30 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('the "already in main" flag is read again from the database',
-        () async {
-      expect(okValue(await cached.search('muse'))[1].inMain, isFalse);
+    test(
+      'the "already in main" flag is read again from the database',
+      () async {
+        expect(okValue(await cached.search('muse'))[1].inMain, isFalse);
 
-      // 't2' is added to the main playlist after the first search.
-      await db.into(db.tracks).insert(
-            TracksCompanion.insert(
-              id: 't2',
-              uri: 'spotify:track:t2',
-              name: 'Song t2',
-              albumId: 'al1',
-              albumName: 'Album',
-              durationMs: 180000,
-              position: 1,
-            ),
-          );
+        // 't2' is added to the main playlist after the first search.
+        await db
+            .into(db.tracks)
+            .insert(
+              TracksCompanion.insert(
+                id: 't2',
+                uri: 'spotify:track:t2',
+                name: 'Song t2',
+                albumId: 'al1',
+                albumName: 'Album',
+                durationMs: 180000,
+                position: 1,
+              ),
+            );
 
-      expect(okValue(await cached.search('muse'))[1].inMain, isTrue);
-      expect(calls(), 1);
-    });
+        expect(okValue(await cached.search('muse'))[1].inMain, isTrue);
+        expect(calls(), 1);
+      },
+    );
 
     test('errors are not cached', () async {
       when(() => api.searchTracks(any(), offset: any(named: 'offset')))

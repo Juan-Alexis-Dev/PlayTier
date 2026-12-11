@@ -22,16 +22,10 @@ enum DiscoverMode {
   ),
 
   /// FR-10.4
-  toTry(
-    'Music to try',
-    'Popular music outside your usual genres.',
-  ),
+  toTry('Music to try', 'Popular music outside your usual genres.'),
 
   /// FR-10.5: modes 1/2 with artists or genres picked by the user.
-  custom(
-    'Own parameters',
-    'Pick artists or genres to discover from.',
-  );
+  custom('Own parameters', 'Pick artists or genres to discover from.');
 
   const DiscoverMode(this.title, this.description);
 

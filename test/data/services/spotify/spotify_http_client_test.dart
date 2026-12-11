@@ -133,8 +133,7 @@ void main() {
     expect(client.get(uri), throwsA(isA<TimeoutException>()));
   });
 
-  test('counts every request that reaches Spotify, retries included',
-      () async {
+  test('counts every request that reaches Spotify, retries included', () async {
     final counter = SpotifyRequestCounter();
     var calls = 0;
     final client = SpotifyHttpClient(
