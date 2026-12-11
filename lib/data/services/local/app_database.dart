@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'playtier'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -44,6 +44,11 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       // Version 2 (v0.6.1): Discover match cache (FR-10.9).
       if (from < 2) await m.createTable(discoverMatches);
+      // Version 3 (v1.1): track covers are now the 300 px image (NFR-11).
+      // Forgetting the synced snapshot makes the next launch download the
+      // main playlist once, which rewrites every `cover_url`. Tracks and
+      // levels are kept (the sync upserts them).
+      if (from < 3) await delete(syncState).go();
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys (and cascades) unless enabled.
