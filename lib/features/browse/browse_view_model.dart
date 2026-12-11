@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../domain/engines/text_folder.dart';
 import '../../domain/engines/virtual_playlists.dart';
 
 /// One card of the Browse grid (a genre or an artist virtual playlist).
@@ -59,12 +60,12 @@ class BrowseViewModel extends ChangeNotifier {
   }
 
   void _applyQuery() {
-    final needle = _fold(_query.trim());
+    final needle = TextFolder.fold(_query.trim());
     _items = needle.isEmpty
         ? _all
         : [
             for (final item in _all)
-              if (_fold(item.name).contains(needle)) item,
+              if (TextFolder.fold(item.name).contains(needle)) item,
           ];
     notifyListeners();
   }
@@ -74,44 +75,4 @@ class BrowseViewModel extends ChangeNotifier {
     _sub?.cancel();
     super.dispose();
   }
-}
-
-const _accents = {
-  'á': 'a',
-  'à': 'a',
-  'â': 'a',
-  'ä': 'a',
-  'ã': 'a',
-  'å': 'a',
-  'é': 'e',
-  'è': 'e',
-  'ê': 'e',
-  'ë': 'e',
-  'í': 'i',
-  'ì': 'i',
-  'î': 'i',
-  'ï': 'i',
-  'ó': 'o',
-  'ò': 'o',
-  'ô': 'o',
-  'ö': 'o',
-  'õ': 'o',
-  'ø': 'o',
-  'ú': 'u',
-  'ù': 'u',
-  'û': 'u',
-  'ü': 'u',
-  'ñ': 'n',
-  'ç': 'c',
-  'ý': 'y',
-  'ÿ': 'y',
-};
-
-/// Lower-case without accents, for search.
-String _fold(String text) {
-  final buffer = StringBuffer();
-  for (final char in text.toLowerCase().split('')) {
-    buffer.write(_accents[char] ?? char);
-  }
-  return buffer.toString();
 }

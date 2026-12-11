@@ -1,11 +1,16 @@
 import '../models/filter_criteria.dart';
 import '../models/track.dart';
 
-/// Applies a [FilterCriteria] to a list of tracks (FR-5.2).
-
-/// Values of the same type are combined with OR (Rock OR Pop) and different
-/// types with AND ((Rock OR Pop) AND artist X). A type with no values is
-/// ignored. Pure Dart, no I/O.
+/// Applies a [FilterCriteria] to a list of tracks (FR-5.2). Pure Dart, no
+/// I/O.
+///
+/// - Genres, artists and albums choose **which music**: a track passes if
+///   it has any of the chosen genres **or** artists **or** albums
+///   (bolero OR artist X → every bolero track plus every track of X).
+/// - Like level, release year and date added **narrow** that music: a
+///   track must also pass each of them (AND).
+/// - Values of one type are always combined with OR. A type with no
+///   values is ignored.
 abstract final class FilterEngine {
   /// Returns the tracks of [tracks] that match [criteria], keeping their
   /// original order.
@@ -36,17 +41,19 @@ abstract final class FilterEngine {
     Map<String, List<String>> genresByArtist,
     Map<String, int> levels,
   ) {
-    if (c.genres.isNotEmpty &&
-        !track.artistIds.any(
-          (id) => (genresByArtist[id] ?? const []).any(c.genres.contains),
-        )) {
-      return false;
-    }
-    if (c.artistIds.isNotEmpty && !track.artistIds.any(c.artistIds.contains)) {
-      return false;
-    }
-    if (c.albumIds.isNotEmpty && !c.albumIds.contains(track.albumId)) {
-      return false;
+    final choosesMusic =
+        c.genres.isNotEmpty || c.artistIds.isNotEmpty || c.albumIds.isNotEmpty;
+    if (choosesMusic) {
+      final inGenres =
+          c.genres.isNotEmpty &&
+          track.artistIds.any(
+            (id) => (genresByArtist[id] ?? const []).any(c.genres.contains),
+          );
+      final byArtists =
+          c.artistIds.isNotEmpty && track.artistIds.any(c.artistIds.contains);
+      final inAlbums =
+          c.albumIds.isNotEmpty && c.albumIds.contains(track.albumId);
+      if (!inGenres && !byArtists && !inAlbums) return false;
     }
     if (c.levels.isNotEmpty && !c.levels.contains(levels[track.id] ?? 1)) {
       return false;

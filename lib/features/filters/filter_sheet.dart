@@ -7,6 +7,10 @@ import 'filter_view_model.dart';
 
 /// Multi-filter panel (FR-5). Open it with [FilterSheet.show]; it returns
 /// the chosen [FilterCriteria], or null if the user closed it.
+///
+/// The search field on top finds genres, artists and albums at once
+/// (FR-5.7); while it has text, only the matching values are shown,
+/// grouped by type.
 class FilterSheet extends StatelessWidget {
   const FilterSheet({super.key});
 
@@ -31,6 +35,7 @@ class FilterSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<FilterViewModel>();
     final criteria = vm.criteria;
+    final searching = vm.isSearching;
     final theme = Theme.of(context);
 
     return DraggableScrollableSheet(
@@ -52,65 +57,86 @@ class FilterSheet extends StatelessWidget {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: _SearchField(onChanged: vm.setQuery),
+          ),
           Expanded(
             child: ListView(
               controller: scrollController,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                if (vm.genres.isNotEmpty)
+                if (vm.shownGenres.isNotEmpty)
                   _Section(
                     title: 'Genres',
                     child: _FacetChips(
-                      facets: vm.genres,
+                      facets: vm.shownGenres,
                       selected: criteria.genres,
                       label: (genre) => genre,
                       onToggle: vm.toggleGenre,
+                      collapsible: !searching,
                     ),
                   ),
-                if (vm.artists.isNotEmpty)
+                if (vm.shownArtists.isNotEmpty)
                   _Section(
                     title: 'Artists',
                     child: _FacetChips(
-                      facets: vm.artists,
+                      facets: vm.shownArtists,
                       selected: criteria.artistIds,
                       label: (id) => vm.artistNames[id] ?? id,
                       onToggle: vm.toggleArtist,
+                      collapsible: !searching,
                     ),
                   ),
-                if (vm.albums.isNotEmpty)
+                if (vm.shownAlbums.isNotEmpty)
                   _Section(
                     title: 'Albums',
                     child: _FacetChips(
-                      facets: vm.albums,
+                      facets: vm.shownAlbums,
                       selected: criteria.albumIds,
                       label: (id) => vm.albumNames[id] ?? id,
                       onToggle: vm.toggleAlbum,
+                      collapsible: !searching,
                     ),
                   ),
-                _Section(
-                  title: 'Like level',
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      for (var level = 1; level <= 5; level++)
-                        FilterChip(
-                          label: Text('$level'),
-                          avatar: const Icon(Icons.star, size: 18),
-                          selected: criteria.levels.contains(level),
-                          onSelected: (_) => vm.toggleLevel(level),
-                        ),
-                    ],
+                if (searching &&
+                    vm.shownGenres.isEmpty &&
+                    vm.shownArtists.isEmpty &&
+                    vm.shownAlbums.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24),
+                    child: Text(
+                      'No genre, artist or album matches "${vm.query.trim()}".',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-                if (vm.minYear != null && vm.minYear! < vm.maxYear!)
+                // While searching, only the matching values are shown.
+                if (!searching) ...[
                   _Section(
-                    title: 'Release year',
-                    child: _YearRange(vm: vm),
+                    title: 'Like level',
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (var level = 1; level <= 5; level++)
+                          FilterChip(
+                            label: Text('$level'),
+                            avatar: const Icon(Icons.star, size: 18),
+                            selected: criteria.levels.contains(level),
+                            onSelected: (_) => vm.toggleLevel(level),
+                          ),
+                      ],
+                    ),
                   ),
-                _Section(
-                  title: 'Date added',
-                  child: _AddedRange(vm: vm),
-                ),
+                  if (vm.minYear != null && vm.minYear! < vm.maxYear!)
+                    _Section(
+                      title: 'Release year',
+                      child: _YearRange(vm: vm),
+                    ),
+                  _Section(
+                    title: 'Date added',
+                    child: _AddedRange(vm: vm),
+                  ),
+                ],
               ],
             ),
           ),
@@ -161,20 +187,72 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// Search field of the sheet, with a button to clear it.
+class _SearchField extends StatefulWidget {
+  const _SearchField({required this.onChanged});
+
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      onChanged: (text) {
+        setState(() {}); // Shows or hides the clear button.
+        widget.onChanged(text);
+      },
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        isDense: true,
+        prefixIcon: const Icon(Icons.search),
+        hintText: 'Search genres, artists, albums',
+        border: const OutlineInputBorder(),
+        suffixIcon: _controller.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _controller.clear();
+                  setState(() {});
+                  widget.onChanged('');
+                },
+              ),
+      ),
+    );
+  }
+}
+
 /// Chips for one filter type. Shows the most frequent values first and
-/// hides the rest behind "Show all".
+/// hides the rest behind "Show all", unless [collapsible] is false (search
+/// results show every match).
 class _FacetChips extends StatefulWidget {
   const _FacetChips({
     required this.facets,
     required this.selected,
     required this.label,
     required this.onToggle,
+    this.collapsible = true,
   });
 
   final List<FacetCount> facets;
   final Set<String> selected;
   final String Function(String value) label;
   final void Function(String value) onToggle;
+  final bool collapsible;
 
   @override
   State<_FacetChips> createState() => _FacetChipsState();
@@ -187,7 +265,7 @@ class _FacetChipsState extends State<_FacetChips> {
   @override
   Widget build(BuildContext context) {
     final facets = widget.facets;
-    final canCollapse = facets.length > _collapsedCount;
+    final canCollapse = widget.collapsible && facets.length > _collapsedCount;
     final visible = _expanded || !canCollapse
         ? facets
         : [

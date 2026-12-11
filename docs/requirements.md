@@ -101,7 +101,7 @@ Levels file format (draft):
 
 ### FR-5 Filters & sorting
 - FR-5.1 Filter types: genre, artist, album, like level, release year, date added.
-- FR-5.2 Multiple filters can be active at once. Same type → **OR** (Rock OR Pop). Different types → **AND** ((Rock OR Pop) AND artist X).
+- FR-5.2 Multiple filters can be active at once. Values of one type are combined with **OR** (Rock OR Pop). **Genres, artists and albums add up** (OR also between these types: bolero OR artist X gives every bolero track plus every track of X). **Like level, release year and date added narrow** that result (AND): (Rock OR artist X) AND level 3. *(Until v1.1 every type was combined with AND.)*
 - FR-5.3 Filter value lists are ordered by frequency in the current list (most common genre/artist first).
 - FR-5.4 Sort options, applied to the filtered result: date added (newest/oldest), title, artist, album, duration, like level.
 - FR-5.5 A filtered result can be played (temporary) or saved (permanent) via FR-8.
@@ -407,3 +407,4 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-10 | Home screen widget (only the stars of the current track) and level notification are **Android only**: Linux has no standard home screen widgets and Windows 11 widgets need packaging the app does not use. The notification adds level actions, not playback controls, because Spotify already shows its own (FR-21, FR-22). |
 | 2026-12-10 | The Statistics page idea is folded into the new Home (top genres and artists, FR-5 data, 0 calls). |
 | 2026-12-10 | FR-5.6 saves only the **sort order** per playlist: the author's request named sort fields (name, date added) and left New subplaylist out, which is where filters are chosen. |
+| 2026-12-10 | FR-5.2 changed at the author's request: choosing genres and artists together gave only the tracks with both (often none). Genres, artists and albums now add up (OR); level, year and date added still narrow (AND). The provisional playlist name joins the first group with ` + `. |

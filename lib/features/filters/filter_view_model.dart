@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/engines/facet_counter.dart';
+import '../../domain/engines/facet_search.dart';
 import '../../domain/engines/filter_engine.dart';
 import '../../domain/models/filter_criteria.dart';
 import '../../domain/models/track.dart';
@@ -9,7 +10,8 @@ import '../../domain/models/track.dart';
 ///
 /// Works on the tracks it receives (no repositories). Value lists are
 /// counted once, from the full list, and ordered by frequency (FR-5.3).
-/// [matchCount] updates live while the user picks values.
+/// [matchCount] updates live while the user picks values. [setQuery]
+/// searches the genres, artists and albums at once (FR-5.7).
 class FilterViewModel extends ChangeNotifier {
   FilterViewModel({
     required List<Track> tracks,
@@ -36,6 +38,10 @@ class FilterViewModel extends ChangeNotifier {
   final Map<String, int> _levels;
   FilterCriteria _criteria;
   int _matchCount = 0;
+  String _query = '';
+  late List<FacetCount> _shownGenres = genres;
+  late List<FacetCount> _shownArtists = artists;
+  late List<FacetCount> _shownAlbums = albums;
 
   /// Values with their track counts, most frequent first.
   final List<FacetCount> genres;
@@ -51,6 +57,39 @@ class FilterViewModel extends ChangeNotifier {
   late final int? maxYear;
 
   FilterCriteria get criteria => _criteria;
+
+  /// Text typed in the search field.
+  String get query => _query;
+
+  /// True while the search field has text: only the matching genres,
+  /// artists and albums are shown.
+  bool get isSearching => _query.trim().isNotEmpty;
+
+  /// [genres], [artists] and [albums] that match [query] (all of them
+  /// without a query), most frequent first.
+  List<FacetCount> get shownGenres => _shownGenres;
+  List<FacetCount> get shownArtists => _shownArtists;
+  List<FacetCount> get shownAlbums => _shownAlbums;
+
+  /// Searches genres, artist names and album names, ignoring case and
+  /// accents. Local only (0 API calls). Selected values stay selected
+  /// even when the search hides them.
+  void setQuery(String query) {
+    if (query == _query) return;
+    _query = query;
+    _shownGenres = FacetSearch.filter(genres, query);
+    _shownArtists = FacetSearch.filter(
+      artists,
+      query,
+      label: (id) => artistNames[id] ?? id,
+    );
+    _shownAlbums = FacetSearch.filter(
+      albums,
+      query,
+      label: (id) => albumNames[id] ?? id,
+    );
+    notifyListeners();
+  }
 
   /// Tracks that pass the current criteria.
   int get matchCount => _matchCount;

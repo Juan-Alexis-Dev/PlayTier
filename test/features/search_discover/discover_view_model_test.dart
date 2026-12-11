@@ -312,7 +312,8 @@ void main() {
 
       final result = await vm.run(DiscoverMode.custom);
 
-      expect(result?.name, 'Rock · Muse');
+      // Genres and artists add up (FR-5.2), so the name joins them with +.
+      expect(result?.name, 'Rock + Muse');
       expect(result?.tracks, [track]);
       verify(
         () => discover.fromOwnParameters(
