@@ -208,6 +208,8 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
 | `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
 | `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version, levels 1–5, permanent playlists). |
+| `text_folder.dart` | Lower case without accents for searching ("sia" → "Sía"); used by Browse and the filter search. |
+| `facet_search.dart` | Filter values whose label contains the query, most frequent first (FR-5.7). |
 | `queue_locator.dart` | Finds the playing track in the queue from the last position: same, next, previous, forward, then from the start (FR-18.3, FR-18.4). |
 | `play_queue_codec.dart` | Saves the queue round as JSON (FR-18.2). |
 

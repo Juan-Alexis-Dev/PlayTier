@@ -1,11 +1,12 @@
 import '../models/filter_criteria.dart';
 
 /// Builds a provisional, editable playlist name from the active filters
-/// (FR-8.1), e.g. `Rock + Pop · Artist X · 1990–1999`. Pure Dart, no I/O.
+/// (FR-8.1), e.g. `Rock + Pop + Artist X · 1990–1999`. Pure Dart, no I/O.
 ///
 /// Rules:
-/// - One part per filter type, in this order: genres, artists, albums,
-///   levels, release year, date added. Parts are joined with ` · `.
+/// - Genres, artists and albums add up (FR-5.2), so they form one part
+///   joined with ` + `. Then one part each for levels, release year and
+///   date added, which narrow it. Parts are joined with ` · `.
 /// - Ranges: `1990–1999`, `From 1990`, `Until 1999`; dates as
 ///   `Added 2025-01-05 – 2025-02-10`, `Added since …`, `Added until …`.
 /// - Values of one type are joined with ` + `, in the order they were
@@ -25,10 +26,13 @@ abstract final class PlaylistNameGenerator {
     Map<String, String> artistNames = const {},
     Map<String, String> albumNames = const {},
   }) {
-    final parts = [
+    final music = [
       _join(criteria.genres.map(_titleCase)),
       _join(criteria.artistIds.map((id) => artistNames[id]).nonNulls),
       _join(criteria.albumIds.map((id) => albumNames[id]).nonNulls),
+    ].nonNulls;
+    final parts = [
+      if (music.isNotEmpty) music.join(' + '),
       _levels(criteria.levels),
       _range(criteria.yearFrom?.toString(), criteria.yearTo?.toString()),
       _added(criteria),

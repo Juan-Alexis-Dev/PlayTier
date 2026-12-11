@@ -28,7 +28,7 @@ void main() {
     );
   });
 
-  test('types are joined with · in a fixed order', () {
+  test('genres, artists and albums add up with +; the rest with ·', () {
     final criteria = FilterCriteria(
       levels: {5},
       artistIds: {'a1'},
@@ -37,7 +37,7 @@ void main() {
     );
     expect(
       name(criteria, artists: {'a1': 'Artist X'}, albums: {'al1': 'Nevermind'}),
-      'Rock + Pop · Artist X · Nevermind · Level 5',
+      'Rock + Pop + Artist X + Nevermind · Level 5',
     );
   });
 

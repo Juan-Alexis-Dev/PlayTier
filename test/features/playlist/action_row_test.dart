@@ -37,7 +37,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Shuffle mode'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Shuffle: every song once'));
+    // Tap the menu item itself, not its text: the text's center can fall
+    // outside the item's hit area.
+    await tester.tap(
+      find.widgetWithText(
+        CheckedPopupMenuItem<ShuffleMode>,
+        'Shuffle: every song once',
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(picked, ShuffleMode.normal);

@@ -1,8 +1,9 @@
 /// Filters selected by the user for a list of tracks (FR-5.1, FR-5.2).
 ///
-/// Immutable. Values of the same type are combined with OR and different
-/// types with AND; an empty set or a null bound means "no filter" for that
-/// type. The logic itself lives in `FilterEngine`.
+/// Immutable. Genres, artists and albums add up (OR, also between these
+/// types); levels, release year and date added narrow the result (AND).
+/// An empty set or a null bound means "no filter" for that type. The logic
+/// itself lives in `FilterEngine`.
 class FilterCriteria {
   FilterCriteria({
     Set<String> genres = const {},

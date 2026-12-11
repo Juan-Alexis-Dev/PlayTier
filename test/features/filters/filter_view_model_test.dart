@@ -72,8 +72,9 @@ void main() {
     expect(vm.criteria.genres, {'rock'});
     expect(vm.matchCount, 2);
 
-    vm.toggleArtist('pop'); // rock AND artist pop → nothing
-    expect(vm.matchCount, 0);
+    // Genre rock OR artist pop: the 2 rock tracks plus the pop one.
+    vm.toggleArtist('pop');
+    expect(vm.matchCount, 3);
 
     vm.toggleArtist('pop');
     vm.toggleGenre('rock');
@@ -114,5 +115,53 @@ void main() {
     )..clear();
     expect(vm.criteria, FilterCriteria.empty);
     expect(vm.matchCount, 3);
+  });
+
+  group('search (FR-5.7)', () {
+    test('without a query every value is shown', () {
+      final vm = create();
+      expect(vm.isSearching, isFalse);
+      expect(vm.shownGenres, vm.genres);
+      expect(vm.shownArtists, vm.artists);
+      expect(vm.shownAlbums, vm.albums);
+    });
+
+    test('one query searches genres, artist names and album names', () {
+      final vm = create()..setQuery('ROCK');
+
+      expect(vm.isSearching, isTrue);
+      expect(vm.shownGenres.map((f) => f.value), ['rock']);
+      // By name ("Rock Band"), not by id.
+      expect(vm.shownArtists.map((f) => f.value), ['rock']);
+      expect(vm.shownAlbums, isEmpty);
+
+      vm.setQuery('album al2');
+      expect(vm.shownGenres, isEmpty);
+      expect(vm.shownAlbums.map((f) => f.value), ['al2']);
+    });
+
+    test('selected values stay selected while the search hides them', () {
+      final vm = create()
+        ..toggleGenre('pop')
+        ..setQuery('rock');
+
+      expect(vm.shownGenres.map((f) => f.value), ['rock']);
+      expect(vm.criteria.genres, {'pop'});
+      expect(vm.matchCount, 1);
+    });
+
+    test('clearing the query shows everything again and notifies', () {
+      final vm = create()..setQuery('star');
+      var notified = 0;
+      vm.addListener(() => notified++);
+
+      vm.setQuery('');
+      expect(vm.isSearching, isFalse);
+      expect(vm.shownArtists, vm.artists);
+      expect(notified, 1);
+
+      vm.setQuery(''); // Same text: nothing to do.
+      expect(notified, 1);
+    });
   });
 }

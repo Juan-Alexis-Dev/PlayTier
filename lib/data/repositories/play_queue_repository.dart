@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../../domain/engines/play_queue_codec.dart';
@@ -323,10 +322,7 @@ class PlayQueueRepository {
           id: t.id,
           uri: t.uri,
           name: t.name,
-          artists: [
-            for (final id in t.artistIds)
-              if (names[id] case final name?) name,
-          ].join(', '),
+          artists: [for (final id in t.artistIds) ?names[id]].join(', '),
           duration: t.duration,
           coverUrl: t.coverUrl,
         ),
