@@ -271,7 +271,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `playback_cover_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/playback_cover_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Playback cover, Palette, Lyrics, About. Library, Like levels and Playback cover have their own ViewModels. |
 
 ### `lib/shared/widgets/`
-Reusable UI: `level_stars.dart`, `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
+Reusable UI: `level_stars.dart`, `now_playing_indicator.dart` (equalizer bars of the playing track, FR-11.11), `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
 
 ### Outside `lib/`
 
