@@ -15,6 +15,7 @@ import '../../domain/models/filter_criteria.dart';
 import '../../domain/models/like_level.dart';
 import '../../domain/models/playlist_draft.dart';
 import '../../domain/models/result.dart';
+import '../../domain/models/shuffle_mode.dart';
 import '../../domain/models/sort_option.dart';
 import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
@@ -80,6 +81,7 @@ class PlaylistViewModel extends ChangeNotifier {
   Map<String, int> _levelsById = const {};
   FilterCriteria _criteria = FilterCriteria.empty;
   SortOption? _sort;
+  ShuffleMode _shuffleMode = ShuffleMode.byLevels;
   Set<int> _shownLevels = likedLevels;
 
   late String _name = isLiked
@@ -112,6 +114,10 @@ class PlaylistViewModel extends ChangeNotifier {
 
   FilterCriteria get criteria => _criteria;
   SortOption? get sort => _sort;
+
+  /// Mode of the Shuffle button: the last one used, in any playlist
+  /// (FR-4.8).
+  ShuffleMode get shuffleMode => _shuffleMode;
 
   bool get isMain =>
       playlistId == null && !isLiked && genre == null && artistId == null;
@@ -252,6 +258,8 @@ class PlaylistViewModel extends ChangeNotifier {
         _refresh();
       }),
     ]);
+    _shuffleMode = await _settings.getShuffleMode();
+    notifyListeners();
     if (isMain) await _loadInfo();
     await sync();
   }
@@ -359,11 +367,24 @@ class PlaylistViewModel extends ChangeNotifier {
     return _start(() => _playback.playTracks(queue, name: name));
   }
 
-  /// Weighted shuffle of what is shown (FR-4.1): every visible track
-  /// plays as many times as its like level, in a new order on every tap.
-  /// The sort order does not matter.
-  Future<void> shuffle() =>
-      _start(() => _playback.playShuffled(_tracks, name: name));
+  /// Shuffle of what is shown (FR-4.1) in [shuffleMode]: normal plays
+  /// every visible track once per round; by levels plays it as many times
+  /// as its like level. A new order on every tap; the sort order does not
+  /// matter.
+  Future<void> shuffle() => _start(
+    () => _playback.playShuffled(_tracks, name: name, mode: _shuffleMode),
+  );
+
+  /// Chooses the Shuffle mode, remembers it for every playlist and
+  /// shuffles at once (FR-4.8).
+  Future<void> shuffleWith(ShuffleMode mode) async {
+    if (mode != _shuffleMode) {
+      _shuffleMode = mode;
+      notifyListeners();
+      await _settings.setShuffleMode(mode);
+    }
+    await shuffle();
+  }
 
   /// Runs a Play/Shuffle request. Taps are not blocked while one is
   /// starting: `PlaybackRepository` lets the newest one win.

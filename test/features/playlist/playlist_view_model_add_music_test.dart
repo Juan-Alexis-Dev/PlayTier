@@ -7,6 +7,7 @@ import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/shuffle_mode.dart';
 import 'package:playtier/domain/models/track.dart';
 import 'package:playtier/features/playlist/playlist_view_model.dart';
 
@@ -34,11 +35,14 @@ void main() {
   late MockLibrary library;
   late MockLevels levels;
   late MockPlaylists playlists;
+  late MockSettings settings;
 
   setUp(() {
     library = MockLibrary();
     levels = MockLevels();
     playlists = MockPlaylists();
+    settings = MockSettings();
+    when(settings.getShuffleMode).thenAnswer((_) async => ShuffleMode.byLevels);
     when(library.watchArtistGenres).thenAnswer((_) => Stream.value(const {}));
     when(levels.watchLevels).thenAnswer((_) => Stream.value(const {}));
     when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
@@ -59,7 +63,7 @@ void main() {
         levels: levels,
         playback: MockPlayback(),
         playlists: playlists,
-        settings: MockSettings(),
+        settings: settings,
       );
 
   test('a permanent playlist can add music', () {
