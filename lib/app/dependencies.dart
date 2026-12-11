@@ -19,6 +19,7 @@ import '../data/repositories/levels_backup_repository.dart';
 import '../data/repositories/levels_repository.dart';
 import '../data/repositories/lyrics_repository.dart';
 import '../data/repositories/library_repository.dart';
+import '../data/repositories/play_queue_repository.dart';
 import '../data/repositories/playback_cover_repository.dart';
 import '../data/repositories/playback_repository.dart';
 import '../data/repositories/playlist_repository.dart';
@@ -186,11 +187,19 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     loadDefault: () async =>
         (await rootBundle.load(defaultPlaybackCoverAsset)).buffer.asUint8List(),
   );
+  // Queue sheet (FR-18): follows the player, saved in `settings`.
+  final playQueueRepository = PlayQueueRepository(
+    db: database,
+    states: playbackService.state,
+    loggedIn: authRepository.isLoggedIn,
+  );
+  await playQueueRepository.load();
   final playbackRepository = PlaybackRepository(
     playbackService,
     playlists: playlistRepository,
     levels: levelsRepository,
     cover: playbackCoverRepository,
+    playQueue: playQueueRepository,
   );
 
   // App-wide ViewModels
@@ -226,6 +235,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: levelsRepository),
     Provider.value(value: levelsBackupRepository),
     Provider.value(value: playbackRepository),
+    Provider.value(value: playQueueRepository),
     Provider.value(value: playbackCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),

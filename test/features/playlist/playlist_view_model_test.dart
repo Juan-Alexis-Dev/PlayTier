@@ -62,6 +62,7 @@ void main() {
         any(),
         startIndex: any(named: 'startIndex'),
         name: any(named: 'name'),
+        tracks: any(named: 'tracks'),
       ),
     ).thenAnswer((_) async => const Result.ok(null));
     when(
@@ -129,7 +130,11 @@ void main() {
       await vm.play();
 
       verify(
-        () => playback.playList('spotify:playlist:perm1', name: 'Road trip'),
+        () => playback.playList(
+          'spotify:playlist:perm1',
+          name: 'Road trip',
+          tracks: any(named: 'tracks'),
+        ),
       ).called(1);
       verifyNever(() => playlists.writePlaybackPlaylist(any()));
       verifyNever(settings.getMainPlaylistId);
@@ -147,6 +152,7 @@ void main() {
           any(),
           startIndex: any(named: 'startIndex'),
           name: any(named: 'name'),
+          tracks: any(named: 'tracks'),
         ),
       );
     });
@@ -177,7 +183,11 @@ void main() {
       await vm.play();
 
       verify(
-        () => playback.playList('spotify:playlist:perm1', name: 'Road trip'),
+        () => playback.playList(
+          'spotify:playlist:perm1',
+          name: 'Road trip',
+          tracks: any(named: 'tracks'),
+        ),
       ).called(1);
       first.complete(const Result.ok(null));
       await Future<void>.delayed(Duration.zero);
@@ -204,6 +214,7 @@ void main() {
           any(),
           startIndex: any(named: 'startIndex'),
           name: any(named: 'name'),
+          tracks: any(named: 'tracks'),
         ),
       );
     });
@@ -488,7 +499,13 @@ void main() {
       expect(await vm.setLevel(tracks[2], 4), isNull);
 
       verify(() => levels.setLevel('l3', LikeLevel(4))).called(1);
-      verifyNever(() => playback.playList(any(), name: any(named: 'name')));
+      verifyNever(
+        () => playback.playList(
+          any(),
+          name: any(named: 'name'),
+          tracks: any(named: 'tracks'),
+        ),
+      );
     });
 
     test('addToQueue adds the track without playing', () async {
@@ -499,7 +516,13 @@ void main() {
       expect(await vm.addToQueue(tracks[2]), isNull);
 
       verify(() => playback.addToQueue(tracks[2])).called(1);
-      verifyNever(() => playback.playList(any(), name: any(named: 'name')));
+      verifyNever(
+        () => playback.playList(
+          any(),
+          name: any(named: 'name'),
+          tracks: any(named: 'tracks'),
+        ),
+      );
     });
 
     test('a failed addToQueue returns the playback message', () async {

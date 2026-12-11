@@ -184,6 +184,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |
 | `playback_state.dart` | Current track, position, playing/paused, device, context. |
+| `queue_item.dart`, `play_queue.dart` | Play queue (FR-18): round items with artist names, position, "Add to queue" tracks, lost position, whether a tap can jump. |
 | `track_about.dart` | What the About sheet shows: descriptions (Wikipedia biography), genres, release date, link (`moreInfoUrl`). |
 | `lyrics.dart` | `Lyrics` with a list of `LyricLine` (time, text) or plain text. |
 | `palette.dart` | Name, seed, overrides. |
@@ -206,6 +207,8 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
 | `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
 | `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version, levels 1–5, permanent playlists). |
+| `queue_locator.dart` | Finds the playing track in the queue from the last position: same, next, previous, forward, then from the start (FR-18.3, FR-18.4). |
+| `play_queue_codec.dart` | Saves the queue round as JSON (FR-18.2). |
 
 ### `lib/data/services/` — one per external system
 
@@ -245,7 +248,8 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `levels_backup_repository.dart` | Levels file (FR-3.5): export to a file; import in two steps (preview summary → apply). |
 | `levels_file_exception.dart` | Refused levels file, with every error for the UI. |
 | `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist, remove a track from a playlist; permanent playlists for the levels file (list, check in Spotify, add). |
-| `playback_repository.dart` | Wraps `PlaybackService`; play list / play tracks / play shuffled, one at a time with start check; round regeneration; add to queue (shuffle keeps going); position stream. |
+| `playback_repository.dart` | Wraps `PlaybackService`; play list / play tracks / play shuffled, one at a time with start check; round regeneration; add to queue (shuffle keeps going); jump to a queue position; position stream. Tells `PlayQueueRepository` what it starts. |
+| `play_queue_repository.dart` | Queue sheet data (FR-18): what PlayTier started, followed with the player state (0 calls, only while logged in), saved in `settings` (`play_queue`, `play_queue_cursor`, `play_queue_queued`). |
 | `playback_cover_repository.dart` | Cover of the playback playlist: default asset or imported image (`CoverEncoder`), uploaded once per playlist/cover. |
 | `discover_parameter_repository.dart` | Own-parameter suggestions outside the library: artist search (cache 20 queries × 10 min) + genre list. |
 | `search_repository.dart` | Spotify search + "already in main" flag. |
@@ -266,7 +270,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `preview/` | `preview_screen.dart`, `preview_view_model.dart` | Name, image, removable tracks, Temporary/Permanent. |
 | `browse/` | `browse_screen.dart`, `browse_view_model.dart` | Genres and Artists (same screen, parameter decides content). |
 | `search_discover/` | `search_discover_screen.dart`, `search_view_model.dart`, `discover_view_model.dart`, `widgets/discover_card.dart`, `widgets/parameter_chips_input.dart` | |
-| `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart` | `PlayerViewModel` is app-wide. |
+| `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart`, `queue_sheet.dart`, `queue_view_model.dart` | `PlayerViewModel` is app-wide. The Queue sheet opens from Now Playing and the mini-player. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
 | `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `playback_cover_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/playback_cover_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Playback cover, Palette, Lyrics, About. Library, Like levels and Playback cover have their own ViewModels. |
 

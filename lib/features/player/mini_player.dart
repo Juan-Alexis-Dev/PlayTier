@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../app/router.dart';
 import '../../shared/widgets/cover_image.dart';
 import 'player_view_model.dart';
+import 'queue_sheet.dart';
 
 /// Bar with the current track and basic controls, shown above the
 /// navigation bar (phone) or below the whole layout (desktop).
@@ -57,6 +58,11 @@ class MiniPlayer extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Queue',
+                    onPressed: () => QueueSheet.show(context),
+                    icon: const Icon(Icons.queue_music),
                   ),
                   IconButton(
                     tooltip: 'Previous',
