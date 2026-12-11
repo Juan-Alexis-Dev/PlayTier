@@ -5,6 +5,7 @@ import '../../app/theme/preset_palettes.dart';
 import '../../domain/models/api_kind.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../shared/widgets/app_logo.dart';
+import '../../shared/widgets/cover_image.dart';
 import '../api_keys/api_key_form.dart';
 import '../api_keys/api_key_info.dart';
 import 'onboarding_view_model.dart';
@@ -286,26 +287,7 @@ class _Cover extends StatelessWidget {
   final String? url;
 
   @override
-  Widget build(BuildContext context) {
-    final placeholder = Container(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.music_note),
-    );
-    final coverUrl = url;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox.square(
-        dimension: 48,
-        child: coverUrl == null
-            ? placeholder
-            : Image.network(
-                coverUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-              ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CoverImage(url);
 }
 
 class _HomePlaylistsStep extends StatelessWidget {

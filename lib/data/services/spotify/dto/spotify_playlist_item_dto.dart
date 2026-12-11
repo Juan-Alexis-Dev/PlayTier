@@ -1,3 +1,4 @@
+import '../../../../domain/engines/image_size_picker.dart';
 import 'spotify_artist_dto.dart';
 
 /// One track of `GET /playlists/{id}/items`, with its `added_at`.
@@ -45,7 +46,6 @@ class SpotifyPlaylistItemDto {
     if (id is! String) return null;
 
     final album = item['album'] as Map<String, dynamic>? ?? const {};
-    final images = album['images'] as List<dynamic>? ?? const [];
 
     return SpotifyPlaylistItemDto(
       id: id,
@@ -55,9 +55,8 @@ class SpotifyPlaylistItemDto {
       albumId: album['id'] as String? ?? '',
       albumName: album['name'] as String? ?? '',
       releaseDate: album['release_date'] as String?,
-      coverUrl: images.isEmpty
-          ? null
-          : (images.first as Map<String, dynamic>)['url'] as String?,
+      // Lists show small covers: not the 640 px one (NFR-11).
+      coverUrl: ImageSizePicker.pick(_images(album['images'])),
       addedAt: addedAt,
       artists: [
         for (final artist in item['artists'] as List<dynamic>? ?? const [])
@@ -81,3 +80,12 @@ class SpotifyPlaylistItemDto {
   final String? coverUrl;
   final DateTime? addedAt;
 }
+
+/// The `images` array of an album as [ImageOption]s; entries without a
+/// URL are skipped.
+List<ImageOption> _images(Object? json) => [
+  if (json is List)
+    for (final image in json)
+      if (image is Map<String, dynamic> && image['url'] is String)
+        (url: image['url'] as String, width: (image['width'] as num?)?.toInt()),
+];
