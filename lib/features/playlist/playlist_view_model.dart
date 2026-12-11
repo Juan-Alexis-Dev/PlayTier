@@ -235,6 +235,8 @@ class PlaylistViewModel extends ChangeNotifier {
   /// Permanent: reads the playlist from Spotify. Genres and levels always
   /// come from the database.
   Future<void> init() async {
+    // Before the tracks arrive, so the list never shows unsorted first.
+    await _loadSort();
     if (_fromDatabase) {
       _subscriptions.addAll([
         _library.watchTracks().listen((tracks) {
@@ -302,10 +304,38 @@ class PlaylistViewModel extends ChangeNotifier {
     _refresh();
   }
 
-  /// Null goes back to the playlist's own order.
+  /// Null goes back to the playlist's own order. Remembered for this
+  /// playlist (FR-5.6); filters are not (they belong to New subplaylist).
   void setSort(SortOption? sort) {
     _sort = sort;
     _refresh();
+    unawaited(_saveSort());
+  }
+
+  /// Key of this playlist's saved sort order. The main playlist keeps one
+  /// even if another playlist becomes the main one.
+  String get _sortKey {
+    if (playlistId case final id?) return 'playlist:$id';
+    if (isLiked) return 'liked';
+    if (genre case final genre?) return 'genre:$genre';
+    if (artistId case final id?) return 'artist:$id';
+    return 'main';
+  }
+
+  Future<void> _loadSort() async {
+    try {
+      _sort = await _settings.getPlaylistSort(_sortKey);
+    } on Exception {
+      // Unreadable: the playlist's own order.
+    }
+  }
+
+  Future<void> _saveSort() async {
+    try {
+      await _settings.setPlaylistSort(_sortKey, _sort);
+    } on Exception {
+      // Only the next launch loses it; the list is already sorted.
+    }
   }
 
   /// Main: syncs only if the playlist changed in Spotify; the database

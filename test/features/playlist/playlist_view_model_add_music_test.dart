@@ -43,6 +43,7 @@ void main() {
     playlists = MockPlaylists();
     settings = MockSettings();
     when(settings.getShuffleMode).thenAnswer((_) async => ShuffleMode.byLevels);
+    when(() => settings.getPlaylistSort(any())).thenAnswer((_) async => null);
     when(library.watchArtistGenres).thenAnswer((_) => Stream.value(const {}));
     when(levels.watchLevels).thenAnswer((_) => Stream.value(const {}));
     when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
