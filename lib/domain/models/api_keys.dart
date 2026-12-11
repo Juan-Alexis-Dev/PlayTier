@@ -11,9 +11,9 @@ class ApiKeys {
   bool get hasListenBrainzToken => listenBrainzToken.isNotEmpty;
 
   String valueOf(ApiKind kind) => switch (kind) {
-        ApiKind.spotify => spotifyClientId,
-        ApiKind.listenBrainz => listenBrainzToken,
-      };
+    ApiKind.spotify => spotifyClientId,
+    ApiKind.listenBrainz => listenBrainzToken,
+  };
 
   bool has(ApiKind kind) => valueOf(kind).isNotEmpty;
 

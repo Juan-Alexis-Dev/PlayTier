@@ -17,8 +17,8 @@ typedef ArtistInfo = ({String? bio, List<String> tags, String? url});
 /// the About sheet.
 ///
 /// Implemented by `OpenMusicService` (MusicBrainz, ListenBrainz and
-/// Wikipedia, free; the default since v0.8) and by `LastFmService`, which
-/// needs a key from a Last.fm Pro account since 2026-12-01. Every list
+/// Wikipedia, free; since v0.8 it replaced Last.fm, whose API keys need a
+/// Pro account since 2026-12-01). Every list
 /// keeps the source's order (rank or match, best first). Methods return
 /// empty lists or null when the source does not know the artist/track.
 abstract interface class MusicDataSource {
@@ -29,13 +29,19 @@ abstract interface class MusicDataSource {
   Future<List<String>> getSimilarTags(String tag);
 
   /// Most popular tracks of an artist.
-  Future<List<MusicTrack>> getArtistTopTracks(String artistName, {int limit = 50});
+  Future<List<MusicTrack>> getArtistTopTracks(
+    String artistName, {
+    int limit = 50,
+  });
 
   /// Most popular tracks of a tag/genre.
   Future<List<MusicTrack>> getTagTopTracks(String tag, {int limit = 50});
 
   /// Artists similar to [artistName], most similar first.
-  Future<List<SimilarArtist>> getSimilarArtists(String artistName, {int limit = 50});
+  Future<List<SimilarArtist>> getSimilarArtists(
+    String artistName, {
+    int limit = 50,
+  });
 
   /// Tracks similar to a track, most similar first.
   Future<List<MusicTrack>> getSimilarTracks(

@@ -21,8 +21,9 @@ class SpotifyTokens {
     return SpotifyTokens(
       accessToken: json['access_token'] as String,
       refreshToken: refreshToken,
-      expiresAt: (now ?? DateTime.now())
-          .add(Duration(seconds: json['expires_in'] as int)),
+      expiresAt: (now ?? DateTime.now()).add(
+        Duration(seconds: json['expires_in'] as int),
+      ),
     );
   }
 
@@ -40,12 +41,13 @@ class SpotifyTokens {
   final DateTime expiresAt;
 
   /// True if the access token expires within the next minute.
-  bool isExpired([DateTime? now]) => !(now ?? DateTime.now())
-      .isBefore(expiresAt.subtract(const Duration(minutes: 1)));
+  bool isExpired([DateTime? now]) => !(now ?? DateTime.now()).isBefore(
+    expiresAt.subtract(const Duration(minutes: 1)),
+  );
 
   Map<String, dynamic> toJson() => {
-        'accessToken': accessToken,
-        'refreshToken': refreshToken,
-        'expiresAt': expiresAt.toIso8601String(),
-      };
+    'accessToken': accessToken,
+    'refreshToken': refreshToken,
+    'expiresAt': expiresAt.toIso8601String(),
+  };
 }

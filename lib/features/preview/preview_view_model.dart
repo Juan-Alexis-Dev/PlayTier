@@ -24,9 +24,9 @@ class PreviewViewModel extends ChangeNotifier {
     required this._library,
     required this._playback,
     required this._playlists,
-  })  : _name = draft.name,
-        _tracks = List.of(draft.tracks),
-        _draftArtistNames = draft.artistNames;
+  }) : _name = draft.name,
+       _tracks = List.of(draft.tracks),
+       _draftArtistNames = draft.artistNames;
 
   final LibraryRepository _library;
   final PlaybackRepository _playback;
@@ -53,10 +53,10 @@ class PreviewViewModel extends ChangeNotifier {
   PreviewOutcome? get outcome => _outcome;
 
   PlaylistDraft get draft => PlaylistDraft(
-        name: _name,
-        tracks: List.unmodifiable(_tracks),
-        artistNames: _draftArtistNames,
-      );
+    name: _name,
+    tracks: List.unmodifiable(_tracks),
+    artistNames: _draftArtistNames,
+  );
 
   bool get canFinish => !_busy && _tracks.isNotEmpty;
 
@@ -97,33 +97,32 @@ class PreviewViewModel extends ChangeNotifier {
 
   /// Temporary: writes the list to the playback playlist and plays it.
   Future<void> playTemporary() => _finish(() async {
-        final played = await _playback.playTracks(
-          List.of(_tracks),
-          name: nameToSave,
-        );
-        if (played case Error(:final error)) {
-          return playbackErrorMessage(error);
-        }
-        _outcome = PreviewOutcome.played;
-        return null;
-      });
+    final played = await _playback.playTracks(
+      List.of(_tracks),
+      name: nameToSave,
+    );
+    if (played case Error(:final error)) {
+      return playbackErrorMessage(error);
+    }
+    _outcome = PreviewOutcome.played;
+    return null;
+  });
 
   /// Permanent: creates a real, private playlist in Spotify. The tracks
   /// are not added to the main playlist (FR-10.7).
   Future<void> savePermanent() => _finish(() async {
-        final created = await _playlists.createPermanent(
-          nameToSave,
-          [for (final t in _tracks) t.uri],
-        );
-        if (created case Error(:final error)) {
-          return describeError(
-            error,
-            fallback: 'Could not create the playlist in Spotify.',
-          );
-        }
-        _outcome = PreviewOutcome.saved;
-        return null;
-      });
+    final created = await _playlists.createPermanent(nameToSave, [
+      for (final t in _tracks) t.uri,
+    ]);
+    if (created case Error(:final error)) {
+      return describeError(
+        error,
+        fallback: 'Could not create the playlist in Spotify.',
+      );
+    }
+    _outcome = PreviewOutcome.saved;
+    return null;
+  });
 
   /// Runs [action], which returns an error message or null on success.
   Future<void> _finish(Future<String?> Function() action) async {

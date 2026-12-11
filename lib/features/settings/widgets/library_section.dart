@@ -55,9 +55,7 @@ class _Tiles extends StatelessWidget {
         SwitchListTile(
           secondary: const Icon(Icons.library_music_outlined),
           title: const Text('Show my other Spotify playlists in Home'),
-          subtitle: const Text(
-            'Off: only playlists created with PlayTier',
-          ),
+          subtitle: const Text('Off: only playlists created with PlayTier'),
           value: vm.homeOption == HomePlaylistsOption.includeSpotify,
           onChanged: (on) => vm.setHomeOption(
             on

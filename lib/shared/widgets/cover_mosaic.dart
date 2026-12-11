@@ -30,9 +30,8 @@ class CoverMosaic extends StatelessWidget {
     if (!size.isFinite) {
       // The 2×2 tiles need a real size: take it from the parent.
       return LayoutBuilder(
-        builder: (context, constraints) => _mosaic(
-          constraints.biggest.shortestSide,
-        ),
+        builder: (context, constraints) =>
+            _mosaic(constraints.biggest.shortestSide),
       );
     }
     return _mosaic(size);
@@ -51,7 +50,11 @@ class CoverMosaic extends StatelessWidget {
               Row(
                 children: [
                   for (var col = 0; col < 2; col++)
-                    CoverImage(urls[row * 2 + col], size: half, borderRadius: 0),
+                    CoverImage(
+                      urls[row * 2 + col],
+                      size: half,
+                      borderRadius: 0,
+                    ),
                 ],
               ),
           ],

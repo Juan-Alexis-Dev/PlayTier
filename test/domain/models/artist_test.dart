@@ -18,6 +18,9 @@ void main() {
   test('copyWith keeps the other fields', () {
     const a = Artist(id: 'a1', name: 'A', genres: ['rock']);
 
-    expect(a.copyWith(name: 'B'), const Artist(id: 'a1', name: 'B', genres: ['rock']));
+    expect(
+      a.copyWith(name: 'B'),
+      const Artist(id: 'a1', name: 'B', genres: ['rock']),
+    );
   });
 }

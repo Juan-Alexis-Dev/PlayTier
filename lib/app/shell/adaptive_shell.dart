@@ -22,7 +22,7 @@ class AdaptiveShell extends StatelessWidget {
     (
       icon: Icons.settings_outlined,
       selected: Icons.settings,
-      label: 'Settings'
+      label: 'Settings',
     ),
   ];
 

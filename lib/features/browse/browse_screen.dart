@@ -109,8 +109,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
               borderRadius: 0,
             ),
             title: item.name,
-            subtitle:
-                item.trackCount == 1 ? '1 track' : '${item.trackCount} tracks',
+            subtitle: item.trackCount == 1
+                ? '1 track'
+                : '${item.trackCount} tracks',
             onTap: onOpen == null ? null : () => onOpen(item),
           );
         },
@@ -126,7 +127,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
     if (vm.totalCount == 0) {
       return EmptyState(
         icon: icon,
-        message: 'No $noun yet. They appear after syncing your main '
+        message:
+            'No $noun yet. They appear after syncing your main '
             'playlist from Home.',
       );
     }

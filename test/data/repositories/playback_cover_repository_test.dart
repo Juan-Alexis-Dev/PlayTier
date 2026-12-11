@@ -23,7 +23,10 @@ class MockPlaylists extends Mock implements PlaylistRepository {}
 /// an imported image [9, 9, 9] → "CQkJ".
 Future<String> fakeEncode(Uint8List bytes) async {
   if (bytes.first == 0) throw const FormatException('not an image');
-  return switch (bytes.first) { 1 => 'AQID', _ => 'CQkJ' };
+  return switch (bytes.first) {
+    1 => 'AQID',
+    _ => 'CQkJ',
+  };
 }
 
 void main() {
@@ -35,16 +38,16 @@ void main() {
   late int defaultLoads;
 
   PlaybackCoverRepository create() => PlaybackCoverRepository(
-        api: api,
-        settings: settings,
-        files: files,
-        playlists: playlists,
-        loadDefault: () async {
-          defaultLoads++;
-          return Uint8List.fromList([1, 2, 3]);
-        },
-        encode: fakeEncode,
-      );
+    api: api,
+    settings: settings,
+    files: files,
+    playlists: playlists,
+    loadDefault: () async {
+      defaultLoads++;
+      return Uint8List.fromList([1, 2, 3]);
+    },
+    encode: fakeEncode,
+  );
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -93,22 +96,24 @@ void main() {
       expect(defaultLoads, 0);
     });
 
-    test('a failed upload is not retried in the same run, only later',
-        () async {
-      when(() => api.uploadPlaylistCover(any(), any()))
-          .thenThrow(const SpotifyApiException(500, 'error'));
-      final repo = create();
+    test(
+      'a failed upload is not retried in the same run, only later',
+      () async {
+        when(() => api.uploadPlaylistCover(any(), any()))
+            .thenThrow(const SpotifyApiException(500, 'error'));
+        final repo = create();
 
-      await repo.ensureUploaded('pb');
-      await repo.ensureUploaded('pb');
-      verify(() => api.uploadPlaylistCover(any(), any())).called(1);
-      expect(await settings.getPlaybackCoverUploaded(), isNull);
+        await repo.ensureUploaded('pb');
+        await repo.ensureUploaded('pb');
+        verify(() => api.uploadPlaylistCover(any(), any())).called(1);
+        expect(await settings.getPlaybackCoverUploaded(), isNull);
 
-      when(() => api.uploadPlaylistCover(any(), any()))
-          .thenAnswer((_) async {});
-      await create().ensureUploaded('pb');
-      verify(() => api.uploadPlaylistCover('pb', 'AQID')).called(1);
-    });
+        when(() => api.uploadPlaylistCover(any(), any()))
+            .thenAnswer((_) async {});
+        await create().ensureUploaded('pb');
+        verify(() => api.uploadPlaylistCover('pb', 'AQID')).called(1);
+      },
+    );
   });
 
   group('importCover', () {
@@ -121,8 +126,7 @@ void main() {
       verifyNever(() => api.uploadPlaylistCover(any(), any()));
     });
 
-    test('saves the image and uploads it to the playback playlist',
-        () async {
+    test('saves the image and uploads it to the playback playlist', () async {
       when(() => files.pickImage(title: any(named: 'title'))).thenAnswer(
         (_) async => (name: 'me.png', bytes: Uint8List.fromList([9, 9, 9])),
       );
@@ -186,17 +190,19 @@ void main() {
     });
   });
 
-  test('useDefault removes the imported cover and uploads the default',
-      () async {
-    await settings.setPlaybackCover('CQkJ');
-    final repo = create();
+  test(
+    'useDefault removes the imported cover and uploads the default',
+    () async {
+      await settings.setPlaybackCover('CQkJ');
+      final repo = create();
 
-    expect(await repo.useDefault(), isA<Ok<void>>());
+      expect(await repo.useDefault(), isA<Ok<void>>());
 
-    expect(await settings.getPlaybackCover(), isNull);
-    expect(await repo.hasCustomCover(), isFalse);
-    verify(() => api.uploadPlaylistCover('pb', 'AQID')).called(1);
-  });
+      expect(await settings.getPlaybackCover(), isNull);
+      expect(await repo.hasCustomCover(), isFalse);
+      verify(() => api.uploadPlaylistCover('pb', 'AQID')).called(1);
+    },
+  );
 
   test('currentCoverBytes decodes the current cover', () async {
     expect(await create().currentCoverBytes(), [1, 2, 3]);

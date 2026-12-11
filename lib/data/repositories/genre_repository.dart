@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../../domain/engines/genre_cleaner.dart';
 import '../../domain/models/result.dart';
-import '../services/music_data/music_data_source.dart';
 import '../services/local/app_database.dart';
 import '../services/local/tables.dart';
 import '../services/musicbrainz/musicbrainz_api_exception.dart';
@@ -12,7 +11,7 @@ import '../services/spotify/spotify_api_service.dart';
 /// Genres found for one artist and where they came from.
 typedef _Found = ({List<String> genres, GenreSource source});
 
-/// Genre enrichment (FR-2.5): Spotify → Last.fm → MusicBrainz.
+/// Genre enrichment (FR-2.5): Spotify → MusicBrainz.
 ///
 /// The cache is the database: an artist with `genresFetchedAt` set is
 /// never queried again, even when no source had genres for it. Artists
@@ -23,18 +22,11 @@ class GenreRepository {
     required this._db,
     required this._spotify,
     required this._musicBrainz,
-    this._lastFm,
   });
 
   final AppDatabase _db;
   final SpotifyApiService _spotify;
   final MusicBrainzService _musicBrainz;
-
-  /// Null when there is no Last.fm API key: that step is skipped.
-  final MusicDataSource? _lastFm;
-
-  /// Last.fm tags below this weight (0–100) are noise.
-  static const lastFmMinCount = 10;
 
   Future<Result<int>>? _running;
 
@@ -52,9 +44,9 @@ class GenreRepository {
 
   Future<Result<int>> _enrichMissing() async {
     try {
-      final pending = await (_db.select(_db.artists)
-            ..where((a) => a.genresFetchedAt.isNull()))
-          .get();
+      final pending = await (_db.select(
+        _db.artists,
+      )..where((a) => a.genresFetchedAt.isNull())).get();
       var done = 0;
       for (final artist in pending) {
         try {
@@ -84,17 +76,8 @@ class GenreRepository {
       return (genres: spotifyGenres, source: GenreSource.spotify);
     }
 
-    final lastFm = _lastFm;
-    if (lastFm != null) {
-      final tags = GenreCleaner.clean(
-        await lastFm.getArtistTopTags(artistName),
-        artistName: artistName,
-        minCount: lastFmMinCount,
-      );
-      if (tags.isNotEmpty) return (genres: tags, source: GenreSource.lastFm);
-    }
-
-    final musicBrainzId = await _musicBrainz.findArtistBySpotifyId(artistId) ??
+    final musicBrainzId =
+        await _musicBrainz.findArtistBySpotifyId(artistId) ??
         await _musicBrainz.searchArtist(artistName);
     if (musicBrainzId != null) {
       final genres = GenreCleaner.clean(
@@ -112,28 +95,24 @@ class GenreRepository {
   /// that a sync removed meanwhile.
   Future<void> _save(String artistId, _Found? found) {
     return _db.transaction(() async {
-      final updated = await (_db.update(_db.artists)
-            ..where((a) => a.id.equals(artistId)))
-          .write(ArtistsCompanion(genresFetchedAt: Value(DateTime.now())));
+      final updated =
+          await (_db.update(_db.artists)..where((a) => a.id.equals(artistId)))
+              .write(ArtistsCompanion(genresFetchedAt: Value(DateTime.now())));
       if (updated == 0) return;
 
-      await (_db.delete(_db.artistGenres)
-            ..where((g) => g.artistId.equals(artistId)))
-          .go();
+      await (_db.delete(
+        _db.artistGenres,
+      )..where((g) => g.artistId.equals(artistId))).go();
       if (found == null) return;
       await _db.batch((b) {
-        b.insertAll(
-          _db.artistGenres,
-          [
-            for (final genre in found.genres)
-              ArtistGenresCompanion.insert(
-                artistId: artistId,
-                genre: genre,
-                source: found.source,
-              ),
-          ],
-          mode: InsertMode.insertOrIgnore,
-        );
+        b.insertAll(_db.artistGenres, [
+          for (final genre in found.genres)
+            ArtistGenresCompanion.insert(
+              artistId: artistId,
+              genre: genre,
+              source: found.source,
+            ),
+        ], mode: InsertMode.insertOrIgnore);
       });
     });
   }

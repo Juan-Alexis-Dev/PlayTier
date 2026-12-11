@@ -35,8 +35,7 @@ class PlaylistScreen extends StatelessWidget {
     // Nothing to show and the last load failed: the error fills the page
     // instead of an "empty playlist" message.
     final failedEmpty = tracks.isEmpty && vm.totalCount == 0 && error != null;
-    final showMore =
-        MediaQuery.sizeOf(context).width >= _moreButtonBreakpoint;
+    final showMore = MediaQuery.sizeOf(context).width >= _moreButtonBreakpoint;
 
     return Scaffold(
       appBar: AppBar(
@@ -68,8 +67,8 @@ class PlaylistScreen extends StatelessWidget {
                 label: vm.genre != null
                     ? 'Genre'
                     : vm.artistId != null
-                        ? 'Artist'
-                        : 'Playlist',
+                    ? 'Artist'
+                    : 'Playlist',
                 trackCount: tracks.length,
                 totalDuration: vm.totalDuration,
               ),
@@ -82,10 +81,10 @@ class PlaylistScreen extends StatelessWidget {
                 onSort: vm.totalCount == 0
                     ? null
                     : () => SortSheet.show(
-                          context,
-                          current: vm.sort,
-                          onSelected: vm.setSort,
-                        ),
+                        context,
+                        current: vm.sort,
+                        onSelected: vm.setSort,
+                      ),
                 onNewSubplaylist: vm.totalCount == 0
                     ? null
                     : () => _openFilters(context, vm),
@@ -115,9 +114,9 @@ class PlaylistScreen extends StatelessWidget {
                   onCreatePlaylist: tracks.isEmpty
                       ? null
                       : () => context.push(
-                            AppRoutes.preview,
-                            extra: vm.createDraft(),
-                          ),
+                          AppRoutes.preview,
+                          extra: vm.createDraft(),
+                        ),
                 ),
               ),
             if (error != null && !failedEmpty)
@@ -138,8 +137,8 @@ class PlaylistScreen extends StatelessWidget {
                   child: !vm.loaded || vm.syncing
                       ? const LoadingView()
                       : failedEmpty
-                          ? ErrorView(message: error, onRetry: vm.sync)
-                          : _emptyState(context, vm),
+                      ? ErrorView(message: error, onRetry: vm.sync)
+                      : _emptyState(context, vm),
                 ),
               )
             else
@@ -153,8 +152,9 @@ class PlaylistScreen extends StatelessWidget {
                     level: vm.levelOf(track),
                     onTap: () => vm.playFrom(index),
                     onLongPress: () => _showOptions(context, vm, track),
-                    onMore:
-                        showMore ? () => _showOptions(context, vm, track) : null,
+                    onMore: showMore
+                        ? () => _showOptions(context, vm, track)
+                        : null,
                   );
                 },
               ),
@@ -201,10 +201,7 @@ class PlaylistScreen extends StatelessWidget {
 
   /// Removing from the main playlist also deletes the like level and
   /// takes the track out of Genres and Artists (FR-2.4): ask first.
-  Future<bool> _confirmRemoveFromMain(
-    BuildContext context,
-    Track track,
-  ) async {
+  Future<bool> _confirmRemoveFromMain(BuildContext context, Track track) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -249,14 +246,16 @@ class PlaylistScreen extends StatelessWidget {
     if (vm.isLiked) {
       return const EmptyState(
         icon: Icons.star_border,
-        message: 'No liked tracks yet. Give a track 2 or more stars in Now '
+        message:
+            'No liked tracks yet. Give a track 2 or more stars in Now '
             'Playing or from its options.',
       );
     }
     if (vm.genre != null || vm.artistId != null) {
       return const EmptyState(
         icon: Icons.music_off,
-        message: 'No tracks left here. They were removed from the main '
+        message:
+            'No tracks left here. They were removed from the main '
             'playlist.',
       );
     }

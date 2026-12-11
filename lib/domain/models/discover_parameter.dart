@@ -13,12 +13,12 @@ class DiscoverParameter {
   });
 
   const DiscoverParameter.artist({required this.id, required this.label})
-      : kind = DiscoverParameterKind.artist;
+    : kind = DiscoverParameterKind.artist;
 
   const DiscoverParameter.genre(String genre)
-      : kind = DiscoverParameterKind.genre,
-        id = genre,
-        label = genre;
+    : kind = DiscoverParameterKind.genre,
+      id = genre,
+      label = genre;
 
   final DiscoverParameterKind kind;
   final String id;

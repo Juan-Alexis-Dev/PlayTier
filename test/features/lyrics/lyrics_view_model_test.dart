@@ -26,22 +26,21 @@ class FakePlayer extends ChangeNotifier implements PlayerViewModel {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final start = DateTime(2026, 1, 1, 12);
 
 PlaybackState playing(String id, {bool isPlaying = true}) => PlaybackState(
-      trackUri: 'spotify:track:$id',
-      trackName: 'Song $id',
-      artistNames: const ['Muse'],
-      albumName: 'Album',
-      duration: const Duration(minutes: 4),
-      position: Duration.zero,
-      isPlaying: isPlaying,
-      updatedAt: start,
-    );
+  trackUri: 'spotify:track:$id',
+  trackName: 'Song $id',
+  artistNames: const ['Muse'],
+  albumName: 'Album',
+  duration: const Duration(minutes: 4),
+  position: Duration.zero,
+  isPlaying: isPlaying,
+  updatedAt: start,
+);
 
 const synced = Lyrics.synced([
   LyricLine(Duration(seconds: 1), 'one'),
@@ -64,7 +63,8 @@ void main() {
     repo = MockLyrics();
     player = FakePlayer();
     now = start;
-    when(() => repo.get(any())).thenAnswer((_) async => const Result.ok(synced));
+    when(() => repo.get(any()))
+        .thenAnswer((_) async => const Result.ok(synced));
   });
   tearDown(() {
     vm.dispose();
@@ -96,10 +96,17 @@ void main() {
 
     expect(vm.loading, isFalse);
     expect(vm.lyrics, synced);
-    verify(() => repo.get(any(
-          that: isA<PlaybackState>()
-              .having((s) => s.trackUri, 'uri', 'spotify:track:t1'),
-        ))).called(1);
+    verify(
+      () => repo.get(
+        any(
+          that: isA<PlaybackState>().having(
+            (s) => s.trackUri,
+            'uri',
+            'spotify:track:t1',
+          ),
+        ),
+      ),
+    ).called(1);
   });
 
   test('current line follows the interpolated position', () async {
@@ -187,7 +194,8 @@ void main() {
     expect(vm.error, isNotNull);
     expect(vm.lyrics, isNull);
 
-    when(() => repo.get(any())).thenAnswer((_) async => const Result.ok(synced));
+    when(() => repo.get(any()))
+        .thenAnswer((_) async => const Result.ok(synced));
     await vm.retry();
 
     expect(vm.error, isNull);

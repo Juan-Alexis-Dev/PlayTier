@@ -24,10 +24,10 @@ enum OnboardingStep {
 
   /// The API this step asks for, or null.
   ApiKind? get api => switch (this) {
-        OnboardingStep.spotifyApi => ApiKind.spotify,
-        OnboardingStep.listenBrainzApi => ApiKind.listenBrainz,
-        _ => null,
-      };
+    OnboardingStep.spotifyApi => ApiKind.spotify,
+    OnboardingStep.listenBrainzApi => ApiKind.listenBrainz,
+    _ => null,
+  };
 }
 
 /// State of the onboarding flow. Choices are saved only on [finish].
@@ -71,13 +71,12 @@ class OnboardingViewModel extends ChangeNotifier {
   bool get canGoBack => _step.index > OnboardingStep.mainPlaylist.index;
 
   bool get canGoNext => switch (_step) {
-        OnboardingStep.spotifyApi ||
-        OnboardingStep.listenBrainzApi ||
-        OnboardingStep.login =>
-          false,
-        OnboardingStep.mainPlaylist => _mainPlaylistId != null,
-        OnboardingStep.homePlaylists || OnboardingStep.palette => true,
-      };
+    OnboardingStep.spotifyApi ||
+    OnboardingStep.listenBrainzApi ||
+    OnboardingStep.login => false,
+    OnboardingStep.mainPlaylist => _mainPlaylistId != null,
+    OnboardingStep.homePlaylists || OnboardingStep.palette => true,
+  };
 
   /// First launch: one screen per API, then login. Returning users (logged
   /// out, keys saved) go straight to login; an existing session skips it.
@@ -138,8 +137,10 @@ class OnboardingViewModel extends ChangeNotifier {
         _setBusy(false);
         await loadPlaylists();
       case Error(:final error):
-        _errorMessage =
-            describeError(error, fallback: 'Login failed. Please try again.');
+        _errorMessage = describeError(
+          error,
+          fallback: 'Login failed. Please try again.',
+        );
         _setBusy(false);
     }
   }
@@ -151,12 +152,15 @@ class OnboardingViewModel extends ChangeNotifier {
       case Ok(:final value):
         _playlistOptions = value;
         if (value.isEmpty) {
-          _errorMessage = 'You have no playlists of your own. '
+          _errorMessage =
+              'You have no playlists of your own. '
               'Create one in Spotify and retry.';
         }
       case Error(:final error):
-        _errorMessage =
-            describeError(error, fallback: 'Could not load your playlists.');
+        _errorMessage = describeError(
+          error,
+          fallback: 'Could not load your playlists.',
+        );
     }
     _setBusy(false);
   }

@@ -66,8 +66,9 @@ void main() {
     expect((chosen! as SetLevelOption).level, 4);
   });
 
-  testWidgets('outside the main playlist: no level, queue still works',
-      (tester) async {
+  testWidgets('outside the main playlist: no level, queue still works', (
+    tester,
+  ) async {
     await openSheet(tester, level: null);
 
     expect(find.textContaining('Not in your main playlist'), findsOneWidget);
@@ -82,8 +83,9 @@ void main() {
     expect(find.text('Remove from playlist'), findsNothing);
   });
 
-  testWidgets('"Remove from playlist" closes with RemoveOption',
-      (tester) async {
+  testWidgets('"Remove from playlist" closes with RemoveOption', (
+    tester,
+  ) async {
     await openSheet(tester, canRemove: true);
     await tester.tap(find.text('Remove from playlist'));
     await tester.pumpAndSettle();

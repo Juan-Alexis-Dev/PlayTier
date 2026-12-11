@@ -145,8 +145,9 @@ class PlaybackRepository {
       if (tracks.isEmpty) return const Result.ok(null);
       final index = startIndex.clamp(0, tracks.length - 1);
 
-      final written = await _playlists
-          .writePlaybackPlaylist([for (final t in tracks) t.uri]);
+      final written = await _playlists.writePlaybackPlaylist([
+        for (final t in tracks) t.uri,
+      ]);
       // Not a `final` assigned inside a switch: captured by the closure
       // below, that crashed the AOT compiler (release builds, Dart 3.14).
       if (written case Error(:final error)) return Result.error(error);
@@ -174,8 +175,9 @@ class PlaybackRepository {
         final round = await _nextRound(tracks);
         if (isStale()) return const Result.ok(null);
 
-        final written = await _playlists
-            .writePlaybackPlaylist([for (final t in round) t.uri]);
+        final written = await _playlists.writePlaybackPlaylist([
+          for (final t in round) t.uri,
+        ]);
         // Same shape as playTracks (AOT compiler crash).
         if (written case Error(:final error)) return Result.error(error);
         final contextUri = (written as Ok<String>).value;
@@ -396,8 +398,9 @@ class PlaybackRepository {
       final round = await _nextRound(tracks, avoidFirst: _queue.last.id);
       if (_queue.length + round.length > maxPlaylistItems) return;
 
-      final result = await _playlists
-          .appendToPlaybackPlaylist([for (final t in round) t.uri]);
+      final result = await _playlists.appendToPlaybackPlaylist([
+        for (final t in round) t.uri,
+      ]);
       if (result is Ok && session == _sessionId) _queue.addAll(round);
       // On error nothing is added; the next player state retries.
     } on Exception {

@@ -59,9 +59,10 @@ class AppRoutes {
 
   /// Genre virtual playlist. The genre goes in the query: names can have
   /// spaces, accents or "/".
-  static String genrePlaylist(String genre) =>
-      Uri(path: '$genres/playlist', queryParameters: {'genre': genre})
-          .toString();
+  static String genrePlaylist(String genre) => Uri(
+    path: '$genres/playlist',
+    queryParameters: {'genre': genre},
+  ).toString();
 
   static const artists = '/artists';
 
@@ -117,8 +118,10 @@ GoRouter createRouter({
       ),
       GoRoute(
         path: '/api-key/:kind',
-        redirect: (context, state) => ApiKind.values
-                .any((kind) => kind.name == state.pathParameters['kind'])
+        redirect: (context, state) =>
+            ApiKind.values.any(
+              (kind) => kind.name == state.pathParameters['kind'],
+            )
             ? null
             : AppRoutes.settings,
         builder: (context, state) => ChangeNotifierProvider(
@@ -137,10 +140,9 @@ GoRouter createRouter({
       GoRoute(
         path: AppRoutes.lyrics,
         builder: (context, state) => ChangeNotifierProvider(
-          create: (context) => LyricsViewModel(
-            lyrics: context.read(),
-            player: context.read(),
-          )..init(),
+          create: (context) =>
+              LyricsViewModel(lyrics: context.read(), player: context.read())
+                ..init(),
           child: const LyricsScreen(),
         ),
       ),
@@ -148,183 +150,193 @@ GoRouter createRouter({
         builder: (context, state, navigationShell) =>
             AdaptiveShell(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.home,
-              builder: (context, state) => ChangeNotifierProvider(
-                create: (context) => HomeViewModel(
-                  library: context.read(),
-                  genres: context.read(),
-                  levels: context.read(),
-                  playlists: context.read(),
-                  settings: context.read(),
-                )..init(),
-                child: const HomeScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => ChangeNotifierProvider(
+                  create: (context) => HomeViewModel(
+                    library: context.read(),
+                    genres: context.read(),
+                    levels: context.read(),
+                    playlists: context.read(),
+                    settings: context.read(),
+                  )..init(),
+                  child: const HomeScreen(),
+                ),
+                routes: [
+                  // Inside the Home branch so the tabs stay visible.
+                  GoRoute(
+                    path: 'main',
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (context) => PlaylistViewModel(
+                        library: context.read(),
+                        levels: context.read(),
+                        playback: context.read(),
+                        playlists: context.read(),
+                        settings: context.read(),
+                      )..init(),
+                      child: const PlaylistScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'liked',
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (context) => PlaylistViewModel(
+                        isLiked: true,
+                        library: context.read(),
+                        levels: context.read(),
+                        playback: context.read(),
+                        playlists: context.read(),
+                        settings: context.read(),
+                      )..init(),
+                      child: const PlaylistScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'playlist/:id',
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (context) => PlaylistViewModel(
+                        playlistId: state.pathParameters['id'],
+                        library: context.read(),
+                        levels: context.read(),
+                        playback: context.read(),
+                        playlists: context.read(),
+                        settings: context.read(),
+                      )..init(),
+                      child: const PlaylistScreen(),
+                    ),
+                  ),
+                  _previewRoute(fallback: AppRoutes.home),
+                  GoRoute(
+                    path: 'add-music',
+                    // No target (e.g. a restored route): back to Home.
+                    redirect: (context, state) =>
+                        state.extra is AddMusicTarget ? null : AppRoutes.home,
+                    builder: (context, state) {
+                      final target = state.extra! as AddMusicTarget;
+                      return ChangeNotifierProvider(
+                        create: (context) => SearchViewModel(
+                          search: context.read(),
+                          library: context.read(),
+                          playlists: context.read(),
+                          targetPlaylistId: target.playlistId,
+                          targetName: target.name,
+                          targetTrackIds: target.trackIds,
+                        ),
+                        child: AddMusicScreen(target: target),
+                      );
+                    },
+                  ),
+                ],
               ),
-              routes: [
-                // Inside the Home branch so the tabs stay visible.
-                GoRoute(
-                  path: 'main',
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (context) => PlaylistViewModel(
-                      library: context.read(),
-                      levels: context.read(),
-                      playback: context.read(),
-                      playlists: context.read(),
-                      settings: context.read(),
-                    )..init(),
-                    child: const PlaylistScreen(),
-                  ),
-                ),
-                GoRoute(
-                  path: 'liked',
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (context) => PlaylistViewModel(
-                      isLiked: true,
-                      library: context.read(),
-                      levels: context.read(),
-                      playback: context.read(),
-                      playlists: context.read(),
-                      settings: context.read(),
-                    )..init(),
-                    child: const PlaylistScreen(),
-                  ),
-                ),
-                GoRoute(
-                  path: 'playlist/:id',
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (context) => PlaylistViewModel(
-                      playlistId: state.pathParameters['id'],
-                      library: context.read(),
-                      levels: context.read(),
-                      playback: context.read(),
-                      playlists: context.read(),
-                      settings: context.read(),
-                    )..init(),
-                    child: const PlaylistScreen(),
-                  ),
-                ),
-                _previewRoute(fallback: AppRoutes.home),
-                GoRoute(
-                  path: 'add-music',
-                  // No target (e.g. a restored route): back to Home.
-                  redirect: (context, state) =>
-                      state.extra is AddMusicTarget ? null : AppRoutes.home,
-                  builder: (context, state) {
-                    final target = state.extra! as AddMusicTarget;
-                    return ChangeNotifierProvider(
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.search,
+                builder: (context, state) => MultiProvider(
+                  providers: [
+                    ChangeNotifierProvider(
                       create: (context) => SearchViewModel(
                         search: context.read(),
                         library: context.read(),
-                        playlists: context.read(),
-                        targetPlaylistId: target.playlistId,
-                        targetName: target.name,
-                        targetTrackIds: target.trackIds,
                       ),
-                      child: AddMusicScreen(target: target),
-                    );
-                  },
+                    ),
+                    ChangeNotifierProvider(
+                      create: (context) => DiscoverViewModel(
+                        discover: context.read(),
+                        library: context.read(),
+                        parameters: context.read<DiscoverParameterRepository>(),
+                      )..init(),
+                    ),
+                  ],
+                  child: const SearchDiscoverScreen(),
                 ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.search,
-              builder: (context, state) => MultiProvider(
-                providers: [
-                  ChangeNotifierProvider(
-                    create: (context) => SearchViewModel(
-                      search: context.read(),
-                      library: context.read(),
+                routes: [_previewRoute(fallback: AppRoutes.search)],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.genres,
+                builder: (context, state) => ChangeNotifierProvider(
+                  create: (context) => BrowseViewModel(
+                    context.read<LibraryRepository>().watchGenrePlaylists(),
+                  )..init(),
+                  child: BrowseScreen(
+                    kind: BrowseKind.genres,
+                    onOpen: (item) =>
+                        context.go(AppRoutes.genrePlaylist(item.id)),
+                  ),
+                ),
+                routes: [
+                  // Inside the Genres branch so the tabs stay visible.
+                  GoRoute(
+                    path: 'playlist',
+                    redirect: (context, state) =>
+                        state.uri.queryParameters['genre'] == null
+                        ? AppRoutes.genres
+                        : null,
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (context) => PlaylistViewModel(
+                        genre: state.uri.queryParameters['genre'],
+                        library: context.read(),
+                        levels: context.read(),
+                        playback: context.read(),
+                        playlists: context.read(),
+                        settings: context.read(),
+                      )..init(),
+                      child: const PlaylistScreen(),
                     ),
                   ),
-                  ChangeNotifierProvider(
-                    create: (context) => DiscoverViewModel(
-                      discover: context.read(),
-                      library: context.read(),
-                      parameters: context.read<DiscoverParameterRepository>(),
-                    )..init(),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.artists,
+                builder: (context, state) => ChangeNotifierProvider(
+                  create: (context) => BrowseViewModel(
+                    context.read<LibraryRepository>().watchArtistPlaylists(),
+                  )..init(),
+                  child: BrowseScreen(
+                    kind: BrowseKind.artists,
+                    onOpen: (item) =>
+                        context.go(AppRoutes.artistPlaylist(item.id)),
+                  ),
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => ChangeNotifierProvider(
+                      create: (context) => PlaylistViewModel(
+                        artistId: state.pathParameters['id'],
+                        library: context.read(),
+                        levels: context.read(),
+                        playback: context.read(),
+                        playlists: context.read(),
+                        settings: context.read(),
+                      )..init(),
+                      child: const PlaylistScreen(),
+                    ),
                   ),
                 ],
-                child: const SearchDiscoverScreen(),
               ),
-              routes: [_previewRoute(fallback: AppRoutes.search)],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.genres,
-              builder: (context, state) => ChangeNotifierProvider(
-                create: (context) => BrowseViewModel(
-                  context.read<LibraryRepository>().watchGenrePlaylists(),
-                )..init(),
-                child: BrowseScreen(
-                  kind: BrowseKind.genres,
-                  onOpen: (item) =>
-                      context.go(AppRoutes.genrePlaylist(item.id)),
-                ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
               ),
-              routes: [
-                // Inside the Genres branch so the tabs stay visible.
-                GoRoute(
-                  path: 'playlist',
-                  redirect: (context, state) =>
-                      state.uri.queryParameters['genre'] == null
-                          ? AppRoutes.genres
-                          : null,
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (context) => PlaylistViewModel(
-                      genre: state.uri.queryParameters['genre'],
-                      library: context.read(),
-                      levels: context.read(),
-                      playback: context.read(),
-                      playlists: context.read(),
-                      settings: context.read(),
-                    )..init(),
-                    child: const PlaylistScreen(),
-                  ),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.artists,
-              builder: (context, state) => ChangeNotifierProvider(
-                create: (context) => BrowseViewModel(
-                  context.read<LibraryRepository>().watchArtistPlaylists(),
-                )..init(),
-                child: BrowseScreen(
-                  kind: BrowseKind.artists,
-                  onOpen: (item) =>
-                      context.go(AppRoutes.artistPlaylist(item.id)),
-                ),
-              ),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (context) => PlaylistViewModel(
-                      artistId: state.pathParameters['id'],
-                      library: context.read(),
-                      levels: context.read(),
-                      playback: context.read(),
-                      playlists: context.read(),
-                      settings: context.read(),
-                    )..init(),
-                    child: const PlaylistScreen(),
-                  ),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.settings,
-              builder: (context, state) => const SettingsScreen(),
-            ),
-          ]),
+            ],
+          ),
         ],
       ),
     ],
@@ -335,16 +347,15 @@ GoRouter createRouter({
 /// (filters) and under Search (Discover); without a draft (e.g. a
 /// restored route) it redirects to [fallback].
 GoRoute _previewRoute({required String fallback}) => GoRoute(
-      path: 'preview',
-      redirect: (context, state) =>
-          state.extra is PlaylistDraft ? null : fallback,
-      builder: (context, state) => ChangeNotifierProvider(
-        create: (context) => PreviewViewModel(
-          draft: state.extra! as PlaylistDraft,
-          library: context.read(),
-          playback: context.read(),
-          playlists: context.read(),
-        )..init(),
-        child: const PreviewScreen(),
-      ),
-    );
+  path: 'preview',
+  redirect: (context, state) => state.extra is PlaylistDraft ? null : fallback,
+  builder: (context, state) => ChangeNotifierProvider(
+    create: (context) => PreviewViewModel(
+      draft: state.extra! as PlaylistDraft,
+      library: context.read(),
+      playback: context.read(),
+      playlists: context.read(),
+    )..init(),
+    child: const PreviewScreen(),
+  ),
+);

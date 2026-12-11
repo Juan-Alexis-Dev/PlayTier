@@ -19,16 +19,16 @@ class ApiKeysRepository {
     required this._listenBrainz,
     String defaultSpotifyClientId = '',
     String defaultListenBrainzToken = '',
-  })  : _defaults = ApiKeys(
-          spotifyClientId: defaultSpotifyClientId,
-          listenBrainzToken: defaultListenBrainzToken,
-        ),
-        _keys = ValueNotifier(
-          ApiKeys(
-            spotifyClientId: defaultSpotifyClientId,
-            listenBrainzToken: defaultListenBrainzToken,
-          ),
-        );
+  }) : _defaults = ApiKeys(
+         spotifyClientId: defaultSpotifyClientId,
+         listenBrainzToken: defaultListenBrainzToken,
+       ),
+       _keys = ValueNotifier(
+         ApiKeys(
+           spotifyClientId: defaultSpotifyClientId,
+           listenBrainzToken: defaultListenBrainzToken,
+         ),
+       );
 
   static const spotifyStorageKey = 'api_keys.spotify_client_id';
   static const listenBrainzStorageKey = 'api_keys.listenbrainz_token';

@@ -14,12 +14,16 @@ class Palette {
 
   /// Display name, also used as the palette key.
   final String name;
+
   /// Seed color for `ColorScheme.fromSeed` (dark).
   final int seed;
+
   /// Optional override for the scaffold background.
   final int? background;
+
   /// Optional override for the surface color.
   final int? surface;
+
   /// Optional color for the current lyric line.
   final int? lyricsHighlight;
 

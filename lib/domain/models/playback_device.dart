@@ -31,5 +31,6 @@ class PlaybackDevice {
   int get hashCode => Object.hash(id, name, type, isActive);
 
   @override
-  String toString() => 'PlaybackDevice($name, $type${isActive ? ', active' : ''})';
+  String toString() =>
+      'PlaybackDevice($name, $type${isActive ? ', active' : ''})';
 }

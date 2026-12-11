@@ -9,36 +9,45 @@ Track track(
   String album = 'al1',
   String? releaseDate,
   DateTime? addedAt,
-}) =>
-    Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: artists,
-      albumId: album,
-      albumName: 'Album $album',
-      duration: const Duration(minutes: 3),
-      releaseDate: releaseDate,
-      addedAt: addedAt,
-    );
+}) => Track(
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: artists,
+  albumId: album,
+  albumName: 'Album $album',
+  duration: const Duration(minutes: 3),
+  releaseDate: releaseDate,
+  addedAt: addedAt,
+);
 
 void main() {
   final tracks = [
-    track('1', artists: ['rock'], releaseDate: '1990', addedAt: DateTime(2025, 1, 10)),
-    track('2', artists: ['rock'], releaseDate: '2000', addedAt: DateTime(2025, 2, 10)),
+    track(
+      '1',
+      artists: ['rock'],
+      releaseDate: '1990',
+      addedAt: DateTime(2025, 1, 10),
+    ),
+    track(
+      '2',
+      artists: ['rock'],
+      releaseDate: '2000',
+      addedAt: DateTime(2025, 2, 10),
+    ),
     track('3', artists: ['pop'], album: 'al2', releaseDate: '2010'),
   ];
 
   FilterViewModel create({FilterCriteria? initial}) => FilterViewModel(
-        tracks: tracks,
-        genresByArtist: const {
-          'rock': ['rock'],
-          'pop': ['pop'],
-        },
-        artistNames: const {'rock': 'Rock Band', 'pop': 'Pop Star'},
-        levels: const {'3': 4},
-        initial: initial,
-      );
+    tracks: tracks,
+    genresByArtist: const {
+      'rock': ['rock'],
+      'pop': ['pop'],
+    },
+    artistNames: const {'rock': 'Rock Band', 'pop': 'Pop Star'},
+    levels: const {'3': 4},
+    initial: initial,
+  );
 
   test('facets are ordered by frequency and labels are available', () {
     final vm = create();
@@ -100,8 +109,9 @@ void main() {
   });
 
   test('clear removes every filter', () {
-    final vm = create(initial: FilterCriteria(genres: {'pop'}, levels: {4}))
-      ..clear();
+    final vm = create(
+      initial: FilterCriteria(genres: {'pop'}, levels: {4}),
+    )..clear();
     expect(vm.criteria, FilterCriteria.empty);
     expect(vm.matchCount, 3);
   });

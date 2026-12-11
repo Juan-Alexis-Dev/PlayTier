@@ -15,14 +15,13 @@ Map<String, dynamic> device(
   String type = 'Computer',
   bool active = false,
   bool restricted = false,
-}) =>
-    {
-      'id': id,
-      'name': 'Device $id',
-      'type': type,
-      'is_active': active,
-      'is_restricted': restricted,
-    };
+}) => {
+  'id': id,
+  'name': 'Device $id',
+  'type': type,
+  'is_active': active,
+  'is_restricted': restricted,
+};
 
 /// Fake Web API: answers `/devices` with [devices], records every request.
 class FakeSpotify {
@@ -45,10 +44,8 @@ class FakeSpotify {
     return http.Response('', 204);
   });
 
-  ConnectPlaybackService service() => ConnectPlaybackService(
-        SpotifyApiService(client),
-        delay: (_) async {},
-      );
+  ConnectPlaybackService service() =>
+      ConnectPlaybackService(SpotifyApiService(client), delay: (_) async {});
 
   http.Request get play =>
       requests.firstWhere((r) => r.url.path.endsWith('/me/player/play'));
@@ -56,26 +53,29 @@ class FakeSpotify {
 
 void main() {
   group('playContext', () {
-    test('plays on the active device with offset, then turns shuffle off',
-        () async {
-      final fake = FakeSpotify([
-        device('pc'),
-        device('phone', type: 'Smartphone', active: true),
-      ]);
-      await fake.service().playContext('spotify:playlist:p1', startIndex: 3);
+    test(
+      'plays on the active device with offset, then turns shuffle off',
+      () async {
+        final fake = FakeSpotify([
+          device('pc'),
+          device('phone', type: 'Smartphone', active: true),
+        ]);
+        await fake.service().playContext('spotify:playlist:p1', startIndex: 3);
 
-      expect(fake.play.method, 'PUT');
-      expect(fake.play.url.queryParameters['device_id'], 'phone');
-      expect(jsonDecode(fake.play.body), {
-        'context_uri': 'spotify:playlist:p1',
-        'offset': {'position': 3},
-      });
+        expect(fake.play.method, 'PUT');
+        expect(fake.play.url.queryParameters['device_id'], 'phone');
+        expect(jsonDecode(fake.play.body), {
+          'context_uri': 'spotify:playlist:p1',
+          'offset': {'position': 3},
+        });
 
-      final shuffle = fake.requests
-          .firstWhere((r) => r.url.path.endsWith('/me/player/shuffle'));
-      expect(shuffle.url.queryParameters['state'], 'false');
-      expect(shuffle.url.queryParameters['device_id'], 'phone');
-    });
+        final shuffle = fake.requests.firstWhere(
+          (r) => r.url.path.endsWith('/me/player/shuffle'),
+        );
+        expect(shuffle.url.queryParameters['state'], 'false');
+        expect(shuffle.url.queryParameters['device_id'], 'phone');
+      },
+    );
 
     test('without an active device, prefers a computer', () async {
       final fake = FakeSpotify([
@@ -100,8 +100,11 @@ void main() {
       await expectLater(
         fake.service().playContext('spotify:playlist:p1'),
         throwsA(
-          isA<PlaybackException>()
-              .having((e) => e.kind, 'kind', PlaybackErrorKind.noDevice),
+          isA<PlaybackException>().having(
+            (e) => e.kind,
+            'kind',
+            PlaybackErrorKind.noDevice,
+          ),
         ),
       );
     });
@@ -111,8 +114,11 @@ void main() {
       await expectLater(
         fake.service().playContext('spotify:playlist:p1'),
         throwsA(
-          isA<PlaybackException>()
-              .having((e) => e.kind, 'kind', PlaybackErrorKind.rejected),
+          isA<PlaybackException>().having(
+            (e) => e.kind,
+            'kind',
+            PlaybackErrorKind.rejected,
+          ),
         ),
       );
     });
@@ -127,15 +133,15 @@ void main() {
     await service.setRepeat(RepeatMode.context);
 
     final calls = [
-      for (final r in fake.requests) '${r.method} ${r.url.path.split('/').last}',
+      for (final r in fake.requests)
+        '${r.method} ${r.url.path.split('/').last}',
     ];
     expect(calls, ['PUT pause', 'POST next', 'PUT seek', 'PUT repeat']);
     expect(fake.requests[2].url.queryParameters['position_ms'], '42000');
     expect(fake.requests[3].url.queryParameters['state'], 'context');
   });
 
-  test('addToQueue posts the track uri, without a confirmation poll',
-      () async {
+  test('addToQueue posts the track uri, without a confirmation poll', () async {
     final fake = FakeSpotify([]);
     final service = fake.service();
 
@@ -158,8 +164,11 @@ void main() {
     await expectLater(
       service.addToQueue('spotify:track:abc'),
       throwsA(
-        isA<PlaybackException>()
-            .having((e) => e.kind, 'kind', PlaybackErrorKind.noDevice),
+        isA<PlaybackException>().having(
+          (e) => e.kind,
+          'kind',
+          PlaybackErrorKind.noDevice,
+        ),
       ),
     );
   });
@@ -169,9 +178,10 @@ void main() {
 
     test('null player or no track gives null', () {
       expect(ConnectPlaybackService.toState(null, now), isNull);
-      final noTrack = SpotifyPlayerDto.fromJson(
-        {'is_playing': true, 'item': null},
-      );
+      final noTrack = SpotifyPlayerDto.fromJson({
+        'is_playing': true,
+        'item': null,
+      });
       expect(ConnectPlaybackService.toState(noTrack, now), isNull);
     });
 
@@ -258,24 +268,23 @@ void main() {
       required bool isPlaying,
       Duration position = const Duration(minutes: 1),
       Duration duration = const Duration(minutes: 4),
-    }) =>
-        PlaybackState(
-          trackUri: 'spotify:track:t1',
-          trackName: 'Song',
-          artistNames: const ['Muse'],
-          albumName: 'Album',
-          duration: duration,
-          position: position,
-          isPlaying: isPlaying,
-          updatedAt: now,
-        );
+    }) => PlaybackState(
+      trackUri: 'spotify:track:t1',
+      trackName: 'Song',
+      artistNames: const ['Muse'],
+      albumName: 'Album',
+      duration: duration,
+      position: position,
+      isPlaying: isPlaying,
+      updatedAt: now,
+    );
 
     Duration delay(PlaybackState? s) => ConnectPlaybackService.nextPollDelay(
-          s,
-          now,
-          playing: playing,
-          idle: idle,
-        );
+      s,
+      now,
+      playing: playing,
+      idle: idle,
+    );
 
     test('nothing playing or paused waits the idle interval', () {
       expect(delay(null), idle);

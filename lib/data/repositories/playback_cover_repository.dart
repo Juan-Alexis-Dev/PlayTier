@@ -151,8 +151,8 @@ class PlaybackCoverRepository {
     return switch (id) {
       Ok(:final value) => _upload(value),
       Error() => const Result.error(
-          CoverException(CoverErrorKind.uploadFailed),
-        ),
+        CoverException(CoverErrorKind.uploadFailed),
+      ),
     };
   }
 

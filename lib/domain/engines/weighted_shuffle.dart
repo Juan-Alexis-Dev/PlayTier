@@ -53,8 +53,7 @@ abstract final class WeightedShuffle {
     final round = <Track>[];
     _Slot? last;
     if (avoidFirst != null) {
-      final previous =
-          slots.where((s) => s.track.id == avoidFirst).firstOrNull;
+      final previous = slots.where((s) => s.track.id == avoidFirst).firstOrNull;
       // Only if its copies still fit with another track placed first.
       if (previous != null && previous.left <= total - previous.left) {
         last = previous;
@@ -63,8 +62,9 @@ abstract final class WeightedShuffle {
     final queue = _SlotQueue()..addAll(slots);
     var remaining = total;
     while (remaining > 0) {
-      final fromQueue =
-          remaining >= _forcedZone ? queue.removeFirstExcept(last) : null;
+      final fromQueue = remaining >= _forcedZone
+          ? queue.removeFirstExcept(last)
+          : null;
       final next = fromQueue ?? _pickNext(slots, last, remaining);
       round.add(next.track);
       next.left--;
@@ -109,10 +109,10 @@ abstract final class WeightedShuffle {
 /// Mutable bookkeeping for one track while a round is being built.
 class _Slot {
   _Slot(this.track, this.copies, int total, Random rng)
-      : left = copies,
-        _gap = total / copies,
-        _offset = rng.nextDouble(),
-        _tieBreak = rng.nextDouble();
+    : left = copies,
+      _gap = total / copies,
+      _offset = rng.nextDouble(),
+      _tieBreak = rng.nextDouble();
 
   final Track track;
   final int copies;
@@ -133,6 +133,7 @@ class _Slot {
     return _tieBreak < other._tieBreak;
   }
 }
+
 /// Min-heap of slots ordered by [_Slot.isBefore] (the most overdue first).
 class _SlotQueue {
   final _heap = <_Slot>[];

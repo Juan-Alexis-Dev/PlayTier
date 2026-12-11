@@ -31,7 +31,7 @@ class SearchRepository {
   static const cacheMaxAge = Duration(minutes: 10);
 
   /// `query|offset` → Spotify's answer, least recently used first.
-    final _cache =
+  final _cache =
       <String, ({DateTime at, List<SpotifyPlaylistItemDto> items})>{};
 
   /// Searches Spotify for tracks matching [query].
@@ -94,14 +94,14 @@ class SearchRepository {
   }
 
   static Track _toTrack(SpotifyPlaylistItemDto item) => Track(
-        id: item.id,
-        uri: item.uri,
-        name: item.name,
-        artistIds: [for (final a in item.artists) a.id],
-        albumId: item.albumId,
-        albumName: item.albumName,
-        duration: Duration(milliseconds: item.durationMs),
-        releaseDate: item.releaseDate,
-        coverUrl: item.coverUrl,
-      );
+    id: item.id,
+    uri: item.uri,
+    name: item.name,
+    artistIds: [for (final a in item.artists) a.id],
+    albumId: item.albumId,
+    albumName: item.albumName,
+    duration: Duration(milliseconds: item.durationMs),
+    releaseDate: item.releaseDate,
+    coverUrl: item.coverUrl,
+  );
 }

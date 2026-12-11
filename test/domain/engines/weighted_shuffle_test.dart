@@ -5,14 +5,14 @@ import 'package:playtier/domain/engines/weighted_shuffle.dart';
 import 'package:playtier/domain/models/track.dart';
 
 Track track(String id) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: const ['a1'],
-      albumId: 'al1',
-      albumName: 'al1',
-      duration: const Duration(minutes: 3),
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: const ['a1'],
+  albumId: 'al1',
+  albumName: 'al1',
+  duration: const Duration(minutes: 3),
+);
 
 List<String> ids(List<Track> tracks) => tracks.map((t) => t.id).toList();
 

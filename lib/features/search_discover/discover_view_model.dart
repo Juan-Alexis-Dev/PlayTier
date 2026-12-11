@@ -28,8 +28,8 @@ class DiscoverViewModel extends ChangeNotifier {
     this._parameters,
     DateTime Function()? clock,
     Future<void> Function(Duration)? delay,
-  })  : _clock = clock ?? DateTime.now,
-        _delay = delay ?? Future<void>.delayed;
+  }) : _clock = clock ?? DateTime.now,
+       _delay = delay ?? Future<void>.delayed;
 
   final DiscoverRepository _discover;
   final LibraryRepository _library;
@@ -143,9 +143,7 @@ class DiscoverViewModel extends ChangeNotifier {
       ];
     });
     _genresSub = _library.watchGenrePlaylists().listen((genres) {
-      _genreOptions = [
-        for (final g in genres) DiscoverParameter.genre(g.id),
-      ];
+      _genreOptions = [for (final g in genres) DiscoverParameter.genre(g.id)];
     });
   }
 
@@ -195,13 +193,18 @@ class DiscoverViewModel extends ChangeNotifier {
     }
 
     // Same name and kind = same parameter (library ids are Spotify ids).
-    String key(DiscoverParameter p) => '${p.kind.name}:${p.label.toLowerCase()}';
-    final seen = {for (final p in [...local, ..._selected]) key(p)};
+    String key(DiscoverParameter p) =>
+        '${p.kind.name}:${p.label.toLowerCase()}';
+    final seen = {
+      for (final p in [...local, ..._selected]) key(p),
+    };
     // The text as a genre, unless it is the name of a suggested artist
     // (e.g. "bad bunny" is an artist, not a genre).
     final lower = text.toLowerCase();
-    final isArtistName = [...local, ...external]
-        .any((p) => p.isArtist && p.label.toLowerCase() == lower);
+    final isArtistName = [
+      ...local,
+      ...external,
+    ].any((p) => p.isArtist && p.label.toLowerCase() == lower);
     final merged = [...local];
     for (final p in [
       ...external,
@@ -225,10 +228,16 @@ class DiscoverViewModel extends ChangeNotifier {
 
   /// Provisional name from the chips, e.g. `Rock · Muse + Radiohead`.
   String get ownParametersName {
-    final artists = [for (final p in _selected) if (p.isArtist) p];
+    final artists = [
+      for (final p in _selected)
+        if (p.isArtist) p,
+    ];
     return PlaylistNameGenerator.generate(
       FilterCriteria(
-        genres: {for (final p in _selected) if (!p.isArtist) p.id},
+        genres: {
+          for (final p in _selected)
+            if (!p.isArtist) p.id,
+        },
         artistIds: {for (final p in artists) p.id},
       ),
       artistNames: {for (final p in artists) p.id: p.label},
@@ -286,9 +295,15 @@ class DiscoverViewModel extends ChangeNotifier {
       DiscoverMode.youCouldLike => _discover.musicYouCouldLike(),
       DiscoverMode.toTry => _discover.musicToTry(),
       DiscoverMode.custom => _discover.fromOwnParameters(
-          artists: [for (final p in _selected) if (p.isArtist) p.label],
-          genres: [for (final p in _selected) if (!p.isArtist) p.id],
-        ),
+        artists: [
+          for (final p in _selected)
+            if (p.isArtist) p.label,
+        ],
+        genres: [
+          for (final p in _selected)
+            if (!p.isArtist) p.id,
+        ],
+      ),
     };
   }
 

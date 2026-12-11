@@ -66,8 +66,9 @@ class HomeViewModel extends ChangeNotifier {
     });
     // A permanent playlist saved from the preview appears without a manual
     // refresh.
-    _appPlaylistsSub =
-        _playlists.watchAppPlaylistChanges().listen((_) => loadPlaylists());
+    _appPlaylistsSub = _playlists.watchAppPlaylistChanges().listen(
+      (_) => loadPlaylists(),
+    );
     // Main playlist or Home option changed in Settings (which also syncs
     // a new main playlist): reload the cards and the grid.
     _homeSettingsSub = _settings.watchHomeSettings().skip(1).listen((_) {
@@ -91,8 +92,10 @@ class HomeViewModel extends ChangeNotifier {
 
     final result = await _library.syncIfChanged();
     if (result case Error(:final error)) {
-      final reason =
-          describeError(error, fallback: 'Could not sync with Spotify.');
+      final reason = describeError(
+        error,
+        fallback: 'Could not sync with Spotify.',
+      );
       _syncError = '$reason Showing saved data.';
     }
     await _loadMainInfo();
@@ -126,8 +129,10 @@ class HomeViewModel extends ChangeNotifier {
       case Ok(:final value):
         _playlistsList = value;
       case Error(:final error):
-        _playlistsError =
-            describeError(error, fallback: 'Could not load your playlists.');
+        _playlistsError = describeError(
+          error,
+          fallback: 'Could not load your playlists.',
+        );
     }
 
     _loadingPlaylists = false;

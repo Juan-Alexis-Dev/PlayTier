@@ -34,8 +34,8 @@ class ConnectPlaybackService implements PlaybackService {
     this.unfocusedInterval = const Duration(seconds: 60),
     Future<void> Function(Duration)? delay,
     DateTime Function()? clock,
-  })  : _delay = delay ?? ((d) => Future<void>.delayed(d)),
-        _clock = clock ?? DateTime.now;
+  }) : _delay = delay ?? ((d) => Future<void>.delayed(d)),
+       _clock = clock ?? DateTime.now;
 
   final SpotifyApiService _api;
   final Future<void> Function(Duration) _delay;
@@ -148,7 +148,8 @@ class ConnectPlaybackService implements PlaybackService {
   Future<SpotifyDeviceDto> _targetDevice() async {
     final devices = await _guard(_api.getDevices);
     final usable = devices.where((d) => d.id != null && !d.isRestricted);
-    final device = usable.where((d) => d.isActive).firstOrNull ??
+    final device =
+        usable.where((d) => d.isActive).firstOrNull ??
         usable.where((d) => d.type == 'Computer').firstOrNull ??
         usable.firstOrNull;
     if (device == null) {
@@ -253,8 +254,8 @@ class ConnectPlaybackService implements PlaybackService {
       isPlaying: player.isPlaying,
       updatedAt: now,
       isShuffling: player.shuffleState,
-      repeatMode: RepeatMode.values.asNameMap()[player.repeatState] ??
-          RepeatMode.off,
+      repeatMode:
+          RepeatMode.values.asNameMap()[player.repeatState] ?? RepeatMode.off,
       contextUri: player.contextUri,
       deviceName: player.device?.name,
       coverUrl: player.coverUrl,

@@ -6,29 +6,29 @@ import 'package:http/testing.dart';
 import 'package:playtier/data/services/spotify/spotify_api_service.dart';
 
 Map<String, dynamic> trackItem(String id, {Map<String, dynamic>? extra}) => {
-      'added_at': '2026-01-02T03:04:05Z',
-      'is_local': false,
-      'item': {
-        'type': 'track',
-        'id': id,
-        'uri': 'spotify:track:$id',
-        'name': 'Song $id',
-        'duration_ms': 200000,
-        'is_playable': true,
-        'artists': [
-          {'id': 'a1', 'name': 'Artist 1'},
-        ],
-        'album': {
-          'id': 'al1',
-          'name': 'Album',
-          'release_date': '2020-05',
-          'images': [
-            {'url': 'https://img/1'},
-          ],
-        },
-        ...?extra,
-      },
-    };
+  'added_at': '2026-01-02T03:04:05Z',
+  'is_local': false,
+  'item': {
+    'type': 'track',
+    'id': id,
+    'uri': 'spotify:track:$id',
+    'name': 'Song $id',
+    'duration_ms': 200000,
+    'is_playable': true,
+    'artists': [
+      {'id': 'a1', 'name': 'Artist 1'},
+    ],
+    'album': {
+      'id': 'al1',
+      'name': 'Album',
+      'release_date': '2020-05',
+      'images': [
+        {'url': 'https://img/1'},
+      ],
+    },
+    ...?extra,
+  },
+};
 
 void main() {
   test('getPlaylistItems follows pages and skips ignored items', () async {

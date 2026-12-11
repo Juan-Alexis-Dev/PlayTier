@@ -22,12 +22,14 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor:
-          background == null ? colorScheme.surface : Color(background),
+      scaffoldBackgroundColor: background == null
+          ? colorScheme.surface
+          : Color(background),
       extensions: [
         AppColors(
-          lyricsHighlight:
-              highlight == null ? colorScheme.primary : Color(highlight),
+          lyricsHighlight: highlight == null
+              ? colorScheme.primary
+              : Color(highlight),
         ),
       ],
     );

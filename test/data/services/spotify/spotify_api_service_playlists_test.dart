@@ -6,8 +6,9 @@ import 'package:http/testing.dart';
 import 'package:playtier/data/services/spotify/spotify_api_exception.dart';
 import 'package:playtier/data/services/spotify/spotify_api_service.dart';
 
-List<String> uris(int count) =>
-    [for (var i = 0; i < count; i++) 'spotify:track:t$i'];
+List<String> uris(int count) => [
+  for (var i = 0; i < count; i++) 'spotify:track:t$i',
+];
 
 /// Records every request and answers with [status].
 ({SpotifyApiService api, List<http.Request> requests}) fakeApi({
@@ -32,13 +33,16 @@ void main() {
       final list = uris(250);
       await fake.api.replacePlaylistItems('p1', list);
 
-      expect([for (final r in fake.requests) r.method], ['PUT', 'POST', 'POST']);
-      expect(fake.requests.first.url.path, '/v1/playlists/p1/items');
-      expect([for (final r in fake.requests) bodyUris(r).length], [100, 100, 50]);
       expect(
-        [for (final r in fake.requests) ...bodyUris(r)],
-        list,
+        [for (final r in fake.requests) r.method],
+        ['PUT', 'POST', 'POST'],
       );
+      expect(fake.requests.first.url.path, '/v1/playlists/p1/items');
+      expect(
+        [for (final r in fake.requests) bodyUris(r).length],
+        [100, 100, 50],
+      );
+      expect([for (final r in fake.requests) ...bodyUris(r)], list);
     });
 
     test('exactly 100 items is a single PUT', () async {
@@ -90,15 +94,16 @@ void main() {
     expect(await fake.api.addPlaylistItems('p1', uris(1)), 's9');
   });
 
-  test('addPlaylistItems without a snapshot in the body returns null',
-      () async {
-    final fake = fakeApi(body: '');
-    expect(await fake.api.addPlaylistItems('p1', uris(1)), isNull);
-    expect(await fake.api.addPlaylistItems('p1', []), isNull);
-  });
+  test(
+    'addPlaylistItems without a snapshot in the body returns null',
+    () async {
+      final fake = fakeApi(body: '');
+      expect(await fake.api.addPlaylistItems('p1', uris(1)), isNull);
+      expect(await fake.api.addPlaylistItems('p1', []), isNull);
+    },
+  );
 
-  test('removePlaylistItems sends DELETE with the items, in chunks',
-      () async {
+  test('removePlaylistItems sends DELETE with the items, in chunks', () async {
     final fake = fakeApi(status: 200);
     await fake.api.removePlaylistItems('p1', uris(150));
 
@@ -169,10 +174,7 @@ void main() {
     expect(track?.name, 'Song');
     expect(track?.artists.single.name, 'Muse');
     expect(fake.requests.single.url.path, '/v1/tracks/t1');
-    expect(
-      fake.requests.single.url.queryParameters['market'],
-      'from_token',
-    );
+    expect(fake.requests.single.url.queryParameters['market'], 'from_token');
   });
 
   test('createPlaylist creates a private playlist', () async {

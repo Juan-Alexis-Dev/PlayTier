@@ -65,14 +65,14 @@ class PlaybackCoverViewModel extends ChangeNotifier {
 
   @visibleForTesting
   static String errorText(Object error) => switch (error) {
-        FileServiceException(:final message) => message,
-        CoverException(kind: CoverErrorKind.invalidImage) =>
-          'Choose a JPEG or PNG image.',
-        CoverException(kind: CoverErrorKind.missingPermission) =>
-          'Saved. Log out and log in again to let PlayTier change the '
-              'cover in Spotify.',
-        _ => 'Saved. It will be uploaded the next time you play something.',
-      };
+    FileServiceException(:final message) => message,
+    CoverException(kind: CoverErrorKind.invalidImage) =>
+      'Choose a JPEG or PNG image.',
+    CoverException(kind: CoverErrorKind.missingPermission) =>
+      'Saved. Log out and log in again to let PlayTier change the '
+          'cover in Spotify.',
+    _ => 'Saved. It will be uploaded the next time you play something.',
+  };
 
   void _setBusy(bool value) {
     _busy = value;

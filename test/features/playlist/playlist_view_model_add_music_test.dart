@@ -21,14 +21,14 @@ class MockPlaylists extends Mock implements PlaylistRepository {}
 class MockSettings extends Mock implements SettingsRepository {}
 
 Track track(String id, String artist) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: [artist],
-      albumId: 'al1',
-      albumName: 'Album',
-      duration: const Duration(minutes: 3),
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: [artist],
+  albumId: 'al1',
+  albumName: 'Album',
+  duration: const Duration(minutes: 3),
+);
 
 void main() {
   late MockLibrary library;

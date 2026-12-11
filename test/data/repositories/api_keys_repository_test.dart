@@ -58,8 +58,7 @@ void main() {
       expect(keys.current.listenBrainzToken, 'lb-saved');
     });
 
-    test('a removed token (saved as empty) keeps the default away',
-        () async {
+    test('a removed token (saved as empty) keeps the default away', () async {
       when(() => storage.read(tokenKey)).thenAnswer((_) async => '');
       final keys = repo(token: 'lb-default');
       await keys.load();
@@ -96,8 +95,11 @@ void main() {
         final result = await keys.saveSpotifyClientId(bad);
         expect(
           result,
-          isA<Error<void>>()
-              .having((e) => e.error, 'error', isA<ApiKeyException>()),
+          isA<Error<void>>().having(
+            (e) => e.error,
+            'error',
+            isA<ApiKeyException>(),
+          ),
           reason: bad,
         );
       }

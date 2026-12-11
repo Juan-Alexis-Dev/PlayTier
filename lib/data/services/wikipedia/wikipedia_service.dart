@@ -65,13 +65,14 @@ class WikipediaService {
         'format': 'json',
       }),
     );
-    final sitelinks = ((entities?['entities'] as Map<String, dynamic>?)?[id]
-        as Map<String, dynamic>?)?['sitelinks'];
+    final sitelinks =
+        ((entities?['entities'] as Map<String, dynamic>?)?[id]
+            as Map<String, dynamic>?)?['sitelinks'];
     if (sitelinks is! Map<String, dynamic>) return null;
 
     for (final language in languages) {
-      final title = (sitelinks['${language}wiki'] as Map<String, dynamic>?)?[
-          'title'];
+      final title =
+          (sitelinks['${language}wiki'] as Map<String, dynamic>?)?['title'];
       if (title is! String) continue;
       final page = await _summary(language, title);
       if (page != null) return (extract: page.extract, url: page.url);
@@ -100,19 +101,24 @@ class WikipediaService {
 
   /// REST summary of [title] in [language], or null when missing/empty.
   Future<({String extract, String url, String description, String type})?>
-      _summary(String language, String title) async {
+  _summary(String language, String title) async {
     // Uri.parse keeps the encoding: "AC/DC" must stay one segment (%2F).
     final encoded = Uri.encodeComponent(title.replaceAll(' ', '_'));
-    final summary = await _getJson(Uri.parse(
-      'https://$language.wikipedia.org/api/rest_v1/page/summary/$encoded',
-    ));
+    final summary = await _getJson(
+      Uri.parse(
+        'https://$language.wikipedia.org/api/rest_v1/page/summary/$encoded',
+      ),
+    );
     final extract = summary?['extract'];
     if (extract is! String || extract.trim().isEmpty) return null;
-    final page = ((summary?['content_urls'] as Map<String, dynamic>?)?['desktop']
-        as Map<String, dynamic>?)?['page'];
+    final page =
+        ((summary?['content_urls'] as Map<String, dynamic>?)?['desktop']
+            as Map<String, dynamic>?)?['page'];
     return (
       extract: extract.trim(),
-      url: page is String ? page : 'https://$language.wikipedia.org/wiki/$encoded',
+      url: page is String
+          ? page
+          : 'https://$language.wikipedia.org/wiki/$encoded',
       description: (summary?['description'] as String?) ?? '',
       type: (summary?['type'] as String?) ?? 'standard',
     );

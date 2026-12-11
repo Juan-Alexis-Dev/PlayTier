@@ -16,7 +16,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> insertTrack(String id) {
-    return db.into(db.tracks).insert(
+    return db
+        .into(db.tracks)
+        .insert(
           TracksCompanion.insert(
             id: id,
             uri: 'spotify:track:$id',
@@ -30,9 +32,9 @@ void main() {
   }
 
   LikeLevel levelOf(Result<LikeLevel> result) => switch (result) {
-        Ok(:final value) => value,
-        Error(:final error) => throw error,
-      };
+    Ok(:final value) => value,
+    Error(:final error) => throw error,
+  };
 
   test('a track without a level row is level 1', () async {
     await insertTrack('t1');

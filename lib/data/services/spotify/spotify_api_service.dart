@@ -39,9 +39,8 @@ class SpotifyApiService {
   /// Id, `snapshot_id`, name and cover of a playlist (one cheap call).
   Future<SpotifyPlaylistDto> getPlaylistInfo(String playlistId) async {
     final json = await _getJson(
-      Uri.parse('$_baseUrl/playlists/$playlistId').replace(
-        queryParameters: {'fields': 'id,snapshot_id,name,images'},
-      ),
+      Uri.parse('$_baseUrl/playlists/$playlistId')
+          .replace(queryParameters: {'fields': 'id,snapshot_id,name,images'}),
     );
     return SpotifyPlaylistDto.fromJson(json);
   }
@@ -89,13 +88,15 @@ class SpotifyApiService {
     int offset = 0,
   }) async {
     final json = await _getJson(
-      Uri.parse('$_baseUrl/search').replace(queryParameters: {
-        'q': query,
-        'type': 'track',
-        'market': 'from_token',
-        'limit': '${limit.clamp(1, searchLimit)}',
-        'offset': '$offset',
-      }),
+      Uri.parse('$_baseUrl/search').replace(
+        queryParameters: {
+          'q': query,
+          'type': 'track',
+          'market': 'from_token',
+          'limit': '${limit.clamp(1, searchLimit)}',
+          'offset': '$offset',
+        },
+      ),
     );
     final tracks = json['tracks'] as Map<String, dynamic>? ?? const {};
     return [
@@ -169,9 +170,15 @@ class SpotifyApiService {
     final uri = _itemsUri(playlistId);
     String? snapshotId;
     for (final chunk in _chunks(uris)) {
-      final response = await _send('DELETE', uri, body: {
-        'items': [for (final u in chunk) {'uri': u}],
-      });
+      final response = await _send(
+        'DELETE',
+        uri,
+        body: {
+          'items': [
+            for (final u in chunk) {'uri': u},
+          ],
+        },
+      );
       snapshotId = _snapshotOf(response) ?? snapshotId;
     }
     return snapshotId;
@@ -206,14 +213,12 @@ class SpotifyApiService {
       Uri.parse('$_baseUrl/playlists/$playlistId/items');
 
   static List<List<String>> _chunks(List<String> uris) => [
-        for (var i = 0; i < uris.length; i += itemsPerRequest)
-          uris.sublist(
-            i,
-            i + itemsPerRequest < uris.length
-                ? i + itemsPerRequest
-                : uris.length,
-          ),
-      ];
+    for (var i = 0; i < uris.length; i += itemsPerRequest)
+      uris.sublist(
+        i,
+        i + itemsPerRequest < uris.length ? i + itemsPerRequest : uris.length,
+      ),
+  ];
 
   // ---------------------------------------------------------------------
   // Player (Spotify Connect). All of them need Premium.
@@ -262,13 +267,13 @@ class SpotifyApiService {
   /// Moves playback to [deviceId] and keeps it playing
   /// (`PUT /me/player`, FR-11.2).
   Future<void> transferPlayback(String deviceId) => _send(
-        'PUT',
-        Uri.parse('$_baseUrl/me/player'),
-        body: {
-          'device_ids': [deviceId],
-          'play': true,
-        },
-      );
+    'PUT',
+    Uri.parse('$_baseUrl/me/player'),
+    body: {
+      'device_ids': [deviceId],
+      'play': true,
+    },
+  );
 
   Future<void> pausePlayback() => _send('PUT', _playerUri('pause'));
 
@@ -277,18 +282,18 @@ class SpotifyApiService {
   Future<void> skipToPrevious() => _send('POST', _playerUri('previous'));
 
   Future<void> seek(Duration position) => _send(
-        'PUT',
-        _playerUri('seek', {'position_ms': '${position.inMilliseconds}'}),
-      );
+    'PUT',
+    _playerUri('seek', {'position_ms': '${position.inMilliseconds}'}),
+  );
 
   /// [state] is `off`, `context` or `track`.
   Future<void> setRepeat(String state) =>
       _send('PUT', _playerUri('repeat', {'state': state}));
 
   Future<void> setShuffle(bool state, {String? deviceId}) => _send(
-        'PUT',
-        _playerUri('shuffle', {'state': '$state', 'device_id': ?deviceId}),
-      );
+    'PUT',
+    _playerUri('shuffle', {'state': '$state', 'device_id': ?deviceId}),
+  );
 
   /// Adds [uri] to the end of the user's queue (active device).
   Future<void> addToQueue(String uri) =>
@@ -301,12 +306,21 @@ class SpotifyApiService {
   /// Sends a JSON request and checks for a `2xx` status.
   Future<http.Response> _send(String method, Uri uri, {Object? body}) async {
     final response = switch (method) {
-      'POST' => await _client.post(uri, headers: _jsonHeaders(body),
-          body: body == null ? null : jsonEncode(body)),
-      'DELETE' => await _client.delete(uri, headers: _jsonHeaders(body),
-          body: body == null ? null : jsonEncode(body)),
-      _ => await _client.put(uri, headers: _jsonHeaders(body),
-          body: body == null ? null : jsonEncode(body)),
+      'POST' => await _client.post(
+        uri,
+        headers: _jsonHeaders(body),
+        body: body == null ? null : jsonEncode(body),
+      ),
+      'DELETE' => await _client.delete(
+        uri,
+        headers: _jsonHeaders(body),
+        body: body == null ? null : jsonEncode(body),
+      ),
+      _ => await _client.put(
+        uri,
+        headers: _jsonHeaders(body),
+        body: body == null ? null : jsonEncode(body),
+      ),
     };
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw SpotifyApiException(response.statusCode, response.body);

@@ -89,17 +89,17 @@ class Track {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        uri,
-        name,
-        Object.hashAll(artistIds),
-        albumId,
-        albumName,
-        duration,
-        releaseDate,
-        addedAt,
-        coverUrl,
-      );
+    id,
+    uri,
+    name,
+    Object.hashAll(artistIds),
+    albumId,
+    albumName,
+    duration,
+    releaseDate,
+    addedAt,
+    coverUrl,
+  );
 
   @override
   String toString() => 'Track($id, $name)';

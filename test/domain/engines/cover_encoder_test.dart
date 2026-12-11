@@ -13,7 +13,11 @@ img.Image picture(int width, int height, {bool noise = false}) {
   final image = img.Image(width: width, height: height);
   for (final pixel in image) {
     if (noise) {
-      pixel.setRgb(random.nextInt(256), random.nextInt(256), random.nextInt(256));
+      pixel.setRgb(
+        random.nextInt(256),
+        random.nextInt(256),
+        random.nextInt(256),
+      );
     } else {
       pixel.setRgb(pixel.x * 255 ~/ width, 120, pixel.y * 255 ~/ height);
     }

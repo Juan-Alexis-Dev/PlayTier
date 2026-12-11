@@ -1,5 +1,5 @@
 /// A raw genre or tag from an external source and its weight
-/// (Last.fm 0–100, MusicBrainz votes, 0 when the source has none).
+/// (MusicBrainz votes, 0 when the source has none).
 typedef RawGenre = ({String name, int count});
 
 /// Turns raw genres/tags into clean genre names (FR-2.5). Pure Dart, no I/O.
@@ -35,13 +35,14 @@ abstract final class GenreCleaner {
     int? limit = 5,
   }) {
     final artist = _normalize(artistName);
-    final indexed = [
-      for (final (index, genre) in raw.indexed)
-        (index: index, name: _normalize(genre.name), count: genre.count),
-    ]..sort((a, b) {
-        final byCount = b.count.compareTo(a.count);
-        return byCount != 0 ? byCount : a.index.compareTo(b.index);
-      });
+    final indexed =
+        [
+          for (final (index, genre) in raw.indexed)
+            (index: index, name: _normalize(genre.name), count: genre.count),
+        ]..sort((a, b) {
+          final byCount = b.count.compareTo(a.count);
+          return byCount != 0 ? byCount : a.index.compareTo(b.index);
+        });
 
     final result = <String>[];
     for (final genre in indexed) {

@@ -9,18 +9,17 @@ Track track(
   String album = 'al1',
   String? releaseDate,
   DateTime? addedAt,
-}) =>
-    Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: artists,
-      albumId: album,
-      albumName: album,
-      duration: const Duration(minutes: 3),
-      releaseDate: releaseDate,
-      addedAt: addedAt,
-    );
+}) => Track(
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: artists,
+  albumId: album,
+  albumName: album,
+  duration: const Duration(minutes: 3),
+  releaseDate: releaseDate,
+  addedAt: addedAt,
+);
 
 List<String> ids(List<Track> tracks) => tracks.map((t) => t.id).toList();
 
@@ -43,7 +42,13 @@ void main() {
       ids(FilterEngine.apply(all, c, genresByArtist: genres, levels: levels));
 
   test('empty criteria returns every track in order', () {
-    expect(run(FilterCriteria.empty), ['rock', 'pop', 'jazz', 'feat', 'unknown']);
+    expect(run(FilterCriteria.empty), [
+      'rock',
+      'pop',
+      'jazz',
+      'feat',
+      'unknown',
+    ]);
   });
 
   test('empty criteria returns a new list', () {
@@ -57,7 +62,11 @@ void main() {
     });
 
     test('OR within the same type', () {
-      expect(run(FilterCriteria(genres: {'rock', 'pop'})), ['rock', 'pop', 'feat']);
+      expect(run(FilterCriteria(genres: {'rock', 'pop'})), [
+        'rock',
+        'pop',
+        'feat',
+      ]);
     });
 
     test('uses the genres of any artist of the track', () {
@@ -65,34 +74,53 @@ void main() {
     });
 
     test('artists without genres never match a genre', () {
-      expect(run(FilterCriteria(genres: {'rock', 'pop', 'jazz'})),
-          isNot(contains('unknown')));
+      expect(
+        run(FilterCriteria(genres: {'rock', 'pop', 'jazz'})),
+        isNot(contains('unknown')),
+      );
     });
   });
 
   test('artist filter includes featured artists (OR)', () {
     expect(run(FilterCriteria(artistIds: {'popArtist'})), ['pop', 'feat']);
-    expect(
-      run(FilterCriteria(artistIds: {'rockArtist', 'jazzArtist'})),
-      ['rock', 'jazz', 'feat'],
-    );
+    expect(run(FilterCriteria(artistIds: {'rockArtist', 'jazzArtist'})), [
+      'rock',
+      'jazz',
+      'feat',
+    ]);
   });
 
   test('album filter', () {
-    final tracks = [track('x', album: 'A'), track('y', album: 'B'), track('z', album: 'C')];
-    final result = FilterEngine.apply(tracks, FilterCriteria(albumIds: {'A', 'C'}));
+    final tracks = [
+      track('x', album: 'A'),
+      track('y', album: 'B'),
+      track('z', album: 'C'),
+    ];
+    final result = FilterEngine.apply(
+      tracks,
+      FilterCriteria(albumIds: {'A', 'C'}),
+    );
     expect(ids(result), ['x', 'z']);
   });
 
   group('level', () {
     test('tracks without a stored level are level 1', () {
-      expect(run(FilterCriteria(levels: {1}), levels: {'rock': 3}),
-          ['pop', 'jazz', 'feat', 'unknown']);
+      expect(run(FilterCriteria(levels: {1}), levels: {'rock': 3}), [
+        'pop',
+        'jazz',
+        'feat',
+        'unknown',
+      ]);
     });
 
     test('OR within levels', () {
-      expect(run(FilterCriteria(levels: {3, 5}), levels: {'rock': 3, 'jazz': 5, 'pop': 2}),
-          ['rock', 'jazz']);
+      expect(
+        run(
+          FilterCriteria(levels: {3, 5}),
+          levels: {'rock': 3, 'jazz': 5, 'pop': 2},
+        ),
+        ['rock', 'jazz'],
+      );
     });
   });
 
@@ -116,7 +144,10 @@ void main() {
     List<String> years(FilterCriteria c) => ids(FilterEngine.apply(tracks, c));
 
     test('closed range is inclusive', () {
-      expect(years(FilterCriteria(yearFrom: 1990, yearTo: 2000)), ['y1990', 'y2000']);
+      expect(years(FilterCriteria(yearFrom: 1990, yearTo: 2000)), [
+        'y1990',
+        'y2000',
+      ]);
     });
 
     test('open bounds', () {
@@ -140,18 +171,29 @@ void main() {
 
     test('closed range is inclusive', () {
       expect(
-        added(FilterCriteria(addedFrom: DateTime(2025, 1, 15), addedTo: DateTime(2025, 2, 1))),
+        added(
+          FilterCriteria(
+            addedFrom: DateTime(2025, 1, 15),
+            addedTo: DateTime(2025, 2, 1),
+          ),
+        ),
         ['jan', 'feb'],
       );
     });
 
     test('open bounds', () {
-      expect(added(FilterCriteria(addedFrom: DateTime(2025, 2, 1))), ['feb', 'mar']);
+      expect(added(FilterCriteria(addedFrom: DateTime(2025, 2, 1))), [
+        'feb',
+        'mar',
+      ]);
       expect(added(FilterCriteria(addedTo: DateTime(2025, 1, 31))), ['jan']);
     });
 
     test('tracks without addedAt do not match an active range', () {
-      expect(added(FilterCriteria(addedFrom: DateTime(2000))), isNot(contains('noDate')));
+      expect(
+        added(FilterCriteria(addedFrom: DateTime(2000))),
+        isNot(contains('noDate')),
+      );
     });
   });
 }

@@ -45,8 +45,9 @@ class PlaylistHeader extends StatelessWidget {
             ? CoverMosaic(coverUrls, size: size)
             : CoverImage(coverUrl, size: size, borderRadius: 8);
         final texts = Column(
-          crossAxisAlignment:
-              wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          crossAxisAlignment: wide
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
             Text(label, style: textTheme.labelLarge),
             const SizedBox(height: 4),
@@ -73,9 +74,7 @@ class PlaylistHeader extends StatelessWidget {
                     Expanded(child: texts),
                   ],
                 )
-              : Column(
-                  children: [cover, const SizedBox(height: 16), texts],
-                ),
+              : Column(children: [cover, const SizedBox(height: 16), texts]),
         );
       },
     );

@@ -3,7 +3,9 @@ import 'package:drift/drift.dart';
 // Data classes use the `Row` suffix so they never clash with domain models
 // (`Track`, `Artist`, `Palette`). Repositories map rows → domain models.
 
-/// Where an artist genre came from (enrichment chain, FR-5).
+/// Where an artist genre came from (enrichment chain, FR-2.5). Stored by
+/// name: `lastFm` is kept because rows saved before v0.8 (Last.fm tags) may
+/// still use it; new rows never do.
 enum GenreSource { spotify, lastFm, musicBrainz }
 
 /// Kind of Spotify playlist created by the app.
@@ -88,7 +90,7 @@ class TrackLevels extends Table {
   // drift needs the column itself inside check(); not a real recursion.
   IntColumn get level => integer()
       .withDefault(const Constant(1))
-        // ignore: recursive_getters
+      // ignore: recursive_getters
       .check(level.isBetweenValues(1, 5))();
 
   @override
@@ -157,11 +159,12 @@ class AppPlaylists extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
-/// Discover: Spotify match of each Last.fm suggestion (FR-10.9), so a later
+
+/// Discover: Spotify match of each music data suggestion (FR-10.9), so a later
 /// run does not search it again. Kept for 30 days.
 @DataClassName('DiscoverMatchRow')
 class DiscoverMatches extends Table {
-  /// Normalized `name|artist` of the Last.fm suggestion
+  /// Normalized `name|artist` of the music data suggestion
   /// (`DiscoverRepository.songKey`).
   TextColumn get key => text()();
 
