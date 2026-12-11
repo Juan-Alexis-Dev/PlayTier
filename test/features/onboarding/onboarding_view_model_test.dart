@@ -58,8 +58,7 @@ void main() {
   tearDown(() => loggedIn.dispose());
 
   group('first step', () {
-    test('first launch starts with the Spotify key, even with a default',
-        () {
+    test('first launch starts with the Spotify key, even with a default', () {
       expect(create().step, OnboardingStep.spotifyApi);
       expect(
         create(saved: const ApiKeys(spotifyClientId: clientId)).step,

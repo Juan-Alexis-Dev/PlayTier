@@ -170,9 +170,9 @@ class PlayerViewModel extends ChangeNotifier {
     return switch (result) {
       Ok(:final value) => (devices: value, error: null),
       Error(:final error) => (
-          devices: const <PlaybackDevice>[],
-          error: playbackErrorMessage(error),
-        ),
+        devices: const <PlaybackDevice>[],
+        error: playbackErrorMessage(error),
+      ),
     };
   }
 
@@ -279,8 +279,10 @@ class PlayerViewModel extends ChangeNotifier {
   void _setState(PlaybackState? state) {
     _state = state;
     if (isPlaying) {
-      _ticker ??=
-          Timer.periodic(const Duration(seconds: 1), (_) => notifyListeners());
+      _ticker ??= Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => notifyListeners(),
+      );
     } else {
       _ticker?.cancel();
       _ticker = null;

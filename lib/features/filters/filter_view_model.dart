@@ -17,14 +17,14 @@ class FilterViewModel extends ChangeNotifier {
     required Map<String, String> artistNames,
     required this._levels,
     FilterCriteria? initial,
-  })  : _tracks = tracks,
-        _genresByArtist = genresByArtist,
-        _criteria = initial ?? FilterCriteria.empty,
-        artistNames = artistNames,
-        albumNames = {for (final t in tracks) t.albumId: t.albumName},
-        genres = FacetCounter.genres(tracks, genresByArtist),
-        artists = FacetCounter.artists(tracks, artistNames: artistNames),
-        albums = FacetCounter.albums(tracks) {
+  }) : _tracks = tracks,
+       _genresByArtist = genresByArtist,
+       _criteria = initial ?? FilterCriteria.empty,
+       artistNames = artistNames,
+       albumNames = {for (final t in tracks) t.albumId: t.albumName},
+       genres = FacetCounter.genres(tracks, genresByArtist),
+       artists = FacetCounter.artists(tracks, artistNames: artistNames),
+       albums = FacetCounter.albums(tracks) {
     final years = tracks.map((t) => t.releaseYear).nonNulls;
     minYear = years.isEmpty ? null : years.reduce((a, b) => a < b ? a : b);
     maxYear = years.isEmpty ? null : years.reduce((a, b) => a > b ? a : b);
@@ -75,7 +75,9 @@ class FilterViewModel extends ChangeNotifier {
 
   /// [to] is taken as the end of that day, so the whole day is included.
   void setAddedRange(DateTime? from, DateTime? to) {
-    final start = from == null ? null : DateTime(from.year, from.month, from.day);
+    final start = from == null
+        ? null
+        : DateTime(from.year, from.month, from.day);
     final end = to == null
         ? null
         : DateTime(to.year, to.month, to.day, 23, 59, 59, 999);
@@ -99,6 +101,7 @@ class FilterViewModel extends ChangeNotifier {
     ).length;
   }
 
-  static Set<T> _toggle<T>(Set<T> values, T value) =>
-      values.contains(value) ? ({...values}..remove(value)) : {...values, value};
+  static Set<T> _toggle<T>(Set<T> values, T value) => values.contains(value)
+      ? ({...values}..remove(value))
+      : {...values, value};
 }

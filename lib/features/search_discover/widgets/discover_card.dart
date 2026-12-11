@@ -27,12 +27,12 @@ class DiscoverCard extends StatelessWidget {
   static String waitText(Duration left) => 'Try again in ${left.inSeconds} s';
 
   static IconData iconOf(DiscoverMode mode) => switch (mode) {
-        DiscoverMode.fromArtists => Icons.person_search,
-        DiscoverMode.fromGenres => Icons.category,
-        DiscoverMode.youCouldLike => Icons.favorite_border,
-        DiscoverMode.toTry => Icons.explore,
-        DiscoverMode.custom => Icons.tune,
-      };
+    DiscoverMode.fromArtists => Icons.person_search,
+    DiscoverMode.fromGenres => Icons.category,
+    DiscoverMode.youCouldLike => Icons.favorite_border,
+    DiscoverMode.toTry => Icons.explore,
+    DiscoverMode.custom => Icons.tune,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -66,9 +66,7 @@ class DiscoverCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 mode.title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: foreground,
-                ),
+                style: theme.textTheme.titleMedium?.copyWith(color: foreground),
               ),
               const SizedBox(height: 4),
               Text(

@@ -41,13 +41,13 @@ class PlaylistViewModel extends ChangeNotifier {
     this.genre,
     this.artistId,
   }) : assert(
-          (playlistId != null ? 1 : 0) +
-                  (isLiked ? 1 : 0) +
-                  (genre != null ? 1 : 0) +
-                  (artistId != null ? 1 : 0) <=
-              1,
-          'Only one kind of playlist',
-        );
+         (playlistId != null ? 1 : 0) +
+                 (isLiked ? 1 : 0) +
+                 (genre != null ? 1 : 0) +
+                 (artistId != null ? 1 : 0) <=
+             1,
+         'Only one kind of playlist',
+       );
 
   /// Spotify id of a permanent playlist; null for the main playlist and
   /// the virtual playlists.
@@ -85,10 +85,10 @@ class PlaylistViewModel extends ChangeNotifier {
   late String _name = isLiked
       ? 'Liked'
       : isMain
-          ? 'Main playlist'
-          : genre != null
-              ? VirtualPlaylists.genreName(genre!)
-              : 'Playlist';
+      ? 'Main playlist'
+      : genre != null
+      ? VirtualPlaylists.genreName(genre!)
+      : 'Playlist';
   String? _coverUrl;
   bool _loaded = false;
   bool _syncing = false;
@@ -250,12 +250,12 @@ class PlaylistViewModel extends ChangeNotifier {
 
   /// A view model for the filter sheet, starting from the current filters.
   FilterViewModel createFilterViewModel() => FilterViewModel(
-        tracks: _baseTracks,
-        genresByArtist: _genresByArtist,
-        artistNames: _artistNames,
-        levels: _levelsById,
-        initial: _criteria,
-      );
+    tracks: _baseTracks,
+    genresByArtist: _genresByArtist,
+    artistNames: _artistNames,
+    levels: _levelsById,
+    initial: _criteria,
+  );
 
   /// The visible list as a draft for the preview screen, named after the
   /// active filters (FR-8.1).
@@ -303,8 +303,10 @@ class PlaylistViewModel extends ChangeNotifier {
     if (_fromDatabase) {
       final result = await _library.syncIfChanged();
       if (result case Error(:final error)) {
-        final reason =
-            describeError(error, fallback: 'Could not sync with Spotify.');
+        final reason = describeError(
+          error,
+          fallback: 'Could not sync with Spotify.',
+        );
         _errorMessage = '$reason Showing saved data.';
       }
       if (isMain) await _loadInfo();
@@ -324,21 +326,17 @@ class PlaylistViewModel extends ChangeNotifier {
   /// Spotify playlist, so they always write the list. A new tap replaces
   /// one still starting.
   Future<void> play({int startIndex = 0}) => _start(() async {
-        if (!isCustomized && !isVirtual) {
-          final id = playlistId ?? await _settings.getMainPlaylistId();
-          if (id == null) return const Result.ok(null);
-          return _playback.playList(
-            'spotify:playlist:$id',
-            startIndex: startIndex,
-            name: name,
-          );
-        }
-        return _playback.playTracks(
-          _tracks,
-          startIndex: startIndex,
-          name: name,
-        );
-      });
+    if (!isCustomized && !isVirtual) {
+      final id = playlistId ?? await _settings.getMainPlaylistId();
+      if (id == null) return const Result.ok(null);
+      return _playback.playList(
+        'spotify:playlist:$id',
+        startIndex: startIndex,
+        name: name,
+      );
+    }
+    return _playback.playTracks(_tracks, startIndex: startIndex, name: name);
+  });
 
   /// Plays the track shown at [index], with the tracks after it (in the
   /// order on screen) as what comes next. The earlier tracks are left out.

@@ -39,8 +39,7 @@ class OnboardingScreen extends StatelessWidget {
                   Expanded(
                     child: switch (vm.step) {
                       OnboardingStep.spotifyApi ||
-                      OnboardingStep.listenBrainzApi =>
-                        _ApiStep(vm),
+                      OnboardingStep.listenBrainzApi => _ApiStep(vm),
                       OnboardingStep.login => _LoginStep(vm),
                       OnboardingStep.mainPlaylist => _MainPlaylistStep(vm),
                       OnboardingStep.homePlaylists => _HomePlaylistsStep(vm),
@@ -111,8 +110,8 @@ class _LoginStep extends StatelessWidget {
             Text(
               vm.returning
                   ? 'You are logged out of Spotify (logged out or the session '
-                      'expired). Log in again to continue: your levels and '
-                      'playlists are still here.'
+                        'expired). Log in again to continue: your levels and '
+                        'playlists are still here.'
                   : 'Log in with your Spotify Premium account to start.',
               textAlign: TextAlign.center,
             ),
@@ -251,30 +250,30 @@ class _MainPlaylistStep extends StatelessWidget {
           child: vm.busy && playlists.isEmpty
               ? const Center(child: CircularProgressIndicator())
               : playlists.isEmpty
-                  ? Center(
-                      child: OutlinedButton.icon(
-                        onPressed: vm.loadPlaylists,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: playlists.length,
-                      itemBuilder: (context, index) {
-                        final playlist = playlists[index];
-                        final selected = playlist.id == vm.mainPlaylistId;
-                        return ListTile(
-                          leading: _Cover(playlist.coverUrl),
-                          title: Text(playlist.name),
-                          subtitle: Text('${playlist.trackCount} tracks'),
-                          selected: selected,
-                          trailing: selected
-                              ? const Icon(Icons.check_circle)
-                              : null,
-                          onTap: () => vm.selectMainPlaylist(playlist.id),
-                        );
-                      },
-                    ),
+              ? Center(
+                  child: OutlinedButton.icon(
+                    onPressed: vm.loadPlaylists,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: playlists.length,
+                  itemBuilder: (context, index) {
+                    final playlist = playlists[index];
+                    final selected = playlist.id == vm.mainPlaylistId;
+                    return ListTile(
+                      leading: _Cover(playlist.coverUrl),
+                      title: Text(playlist.name),
+                      subtitle: Text('${playlist.trackCount} tracks'),
+                      selected: selected,
+                      trailing: selected
+                          ? const Icon(Icons.check_circle)
+                          : null,
+                      onTap: () => vm.selectMainPlaylist(playlist.id),
+                    );
+                  },
+                ),
         ),
       ],
     );

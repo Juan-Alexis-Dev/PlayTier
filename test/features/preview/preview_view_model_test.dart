@@ -18,15 +18,15 @@ class MockPlayback extends Mock implements PlaybackRepository {}
 class MockPlaylists extends Mock implements PlaylistRepository {}
 
 Track track(String id, {String? cover}) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: const ['a1'],
-      albumId: 'al1',
-      albumName: 'Album',
-      duration: const Duration(minutes: 3),
-      coverUrl: cover,
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: const ['a1'],
+  albumId: 'al1',
+  albumName: 'Album',
+  duration: const Duration(minutes: 3),
+  coverUrl: cover,
+);
 
 /// Fallback for `any(named: 'track')` in `addToMain` mocks.
 const fallbackTrack = Track(
@@ -101,14 +101,19 @@ void main() {
       ).thenAnswer((_) async => const Result.ok(null));
     });
 
-    test('plays the tracks in order through the playback repository',
-        () async {
+    test('plays the tracks in order through the playback repository', () async {
       final vm = create()..removeAt(0);
       await vm.playTemporary();
 
-      final played = verify(
-        () => playback.playTracks(captureAny(), startIndex: 0, name: 'Rock'),
-      ).captured.single as List<Track>;
+      final played =
+          verify(
+                () => playback.playTracks(
+                  captureAny(),
+                  startIndex: 0,
+                  name: 'Rock',
+                ),
+              ).captured.single
+              as List<Track>;
       expect(played.map((t) => t.id), ['2', '3']);
       verifyNever(() => playlists.writePlaybackPlaylist(any()));
       expect(vm.outcome, PreviewOutcome.played);
@@ -124,9 +129,8 @@ void main() {
           name: any(named: 'name'),
         ),
       ).thenAnswer(
-        (_) async => const Result.error(
-          PlaybackException(PlaybackErrorKind.noDevice),
-        ),
+        (_) async =>
+            const Result.error(PlaybackException(PlaybackErrorKind.noDevice)),
       );
 
       final vm = create();
@@ -169,49 +173,54 @@ void main() {
       final vm = create();
       await vm.savePermanent();
 
-      verify(() => playlists.createPermanent(
-            'Rock',
-            ['spotify:track:1', 'spotify:track:2', 'spotify:track:3'],
-          )).called(1);
-      verifyNever(
-        () => playback.playList(any(), name: any(named: 'name')),
-      );
+      verify(
+        () => playlists.createPermanent('Rock', [
+          'spotify:track:1',
+          'spotify:track:2',
+          'spotify:track:3',
+        ]),
+      ).called(1);
+      verifyNever(() => playback.playList(any(), name: any(named: 'name')));
       expect(vm.outcome, PreviewOutcome.saved);
     });
 
-    test('a Discover draft is saved without touching the main playlist',
-        () async {
-      when(() => playlists.createPermanent(any(), any())).thenAnswer(
-        (_) async => const Result.ok(
-          PlaylistSummary(
-            id: 'new2',
-            name: 'Music to try',
-            trackCount: 1,
-            type: PlaylistType.permanent,
+    test(
+      'a Discover draft is saved without touching the main playlist',
+      () async {
+        when(() => playlists.createPermanent(any(), any())).thenAnswer(
+          (_) async => const Result.ok(
+            PlaylistSummary(
+              id: 'new2',
+              name: 'Music to try',
+              trackCount: 1,
+              type: PlaylistType.permanent,
+            ),
           ),
-        ),
-      );
-      final vm = PreviewViewModel(
-        draft: PlaylistDraft(
-          name: 'Music to try',
-          tracks: [track('x')],
-          artistNames: const {'a1': 'New Artist'},
-        ),
-        library: library,
-        playback: playback,
-        playlists: playlists,
-      )..init();
+        );
+        final vm = PreviewViewModel(
+          draft: PlaylistDraft(
+            name: 'Music to try',
+            tracks: [track('x')],
+            artistNames: const {'a1': 'New Artist'},
+          ),
+          library: library,
+          playback: playback,
+          playlists: playlists,
+        )..init();
 
-      await vm.savePermanent();
+        await vm.savePermanent();
 
-      expect(vm.outcome, PreviewOutcome.saved);
-      verifyNever(() => library.addToMain(
-          any(),
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        ));
-      verifyNever(() => library.syncIfChanged(force: any(named: 'force')));
-    });
+        expect(vm.outcome, PreviewOutcome.saved);
+        verifyNever(
+          () => library.addToMain(
+            any(),
+            track: any(named: 'track'),
+            artistNames: any(named: 'artistNames'),
+          ),
+        );
+        verifyNever(() => library.syncIfChanged(force: any(named: 'force')));
+      },
+    );
 
     test('errors become a message', () async {
       when(() => playlists.createPermanent(any(), any()))
@@ -226,28 +235,31 @@ void main() {
   });
 
   test('draft cover uses up to 4 different covers in order', () {
-    final draft = PlaylistDraft(name: 'x', tracks: [
-      track('1', cover: 'c1'),
-      track('2', cover: 'c1'),
-      track('3'),
-      track('4', cover: 'c2'),
-      track('5', cover: 'c3'),
-      track('6', cover: 'c4'),
-      track('7', cover: 'c5'),
-    ]);
+    final draft = PlaylistDraft(
+      name: 'x',
+      tracks: [
+        track('1', cover: 'c1'),
+        track('2', cover: 'c1'),
+        track('3'),
+        track('4', cover: 'c2'),
+        track('5', cover: 'c3'),
+        track('6', cover: 'c4'),
+        track('7', cover: 'c5'),
+      ],
+    );
     expect(draft.coverUrls, ['c1', 'c2', 'c3', 'c4']);
   });
 
   group('artist names', () {
     Track discoverTrack() => const Track(
-          id: 'd1',
-          uri: 'spotify:track:d1',
-          name: 'Hit',
-          artistIds: ['a1', 'new'],
-          albumId: 'al',
-          albumName: 'Album',
-          duration: Duration(minutes: 3),
-        );
+      id: 'd1',
+      uri: 'spotify:track:d1',
+      name: 'Hit',
+      artistIds: ['a1', 'new'],
+      albumId: 'al',
+      albumName: 'Album',
+      duration: Duration(minutes: 3),
+    );
 
     PreviewViewModel createWith(Map<String, String> draftNames) =>
         PreviewViewModel(
@@ -261,8 +273,7 @@ void main() {
           playlists: playlists,
         )..init();
 
-    test('unknown artists use the names that came with the draft',
-        () async {
+    test('unknown artists use the names that came with the draft', () async {
       final vm = createWith(const {'new': 'New Artist'});
       await Future<void>.delayed(Duration.zero);
 

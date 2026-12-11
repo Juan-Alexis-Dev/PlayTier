@@ -11,13 +11,12 @@ Map<String, dynamic> file({
     'surface': '#17201B',
     'lyricsHighlight': '#7CFFB2',
   },
-}) =>
-    {
-      'name': ?name,
-      'version': ?version,
-      'seed': ?seed,
-      'overrides': ?overrides,
-    };
+}) => {
+  'name': ?name,
+  'version': ?version,
+  'seed': ?seed,
+  'overrides': ?overrides,
+};
 
 List<String> errorsOf(Object? json) => PaletteValidator.validate(json).errors;
 
@@ -117,10 +116,11 @@ void main() {
 
   test('highlight too close to the background is refused', () {
     expect(
-      errorsOf(file(overrides: {
-        'background': '#101010',
-        'lyricsHighlight': '#202020',
-      })),
+      errorsOf(
+        file(
+          overrides: {'background': '#101010', 'lyricsHighlight': '#202020'},
+        ),
+      ),
       contains('"lyricsHighlight" is too close to the background.'),
     );
   });
@@ -165,8 +165,10 @@ void main() {
   });
 
   test('contrast: black on white is 21, a color with itself is 1', () {
-    expect(PaletteValidator.contrast(0xFF000000, 0xFFFFFFFF),
-        closeTo(21, 0.01));
+    expect(
+      PaletteValidator.contrast(0xFF000000, 0xFFFFFFFF),
+      closeTo(21, 0.01),
+    );
     expect(PaletteValidator.contrast(0xFF12C66B, 0xFF12C66B), 1);
   });
 }

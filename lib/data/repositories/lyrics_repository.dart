@@ -48,15 +48,17 @@ class LyricsRepository {
 
   Future<Result<Lyrics?>> _get(PlaybackState state) async {
     try {
-      final cached = await (_db.select(_db.lyricsCache)
-            ..where((c) => c.trackId.equals(state.trackId)))
-          .getSingleOrNull();
+      final cached = await (_db.select(
+        _db.lyricsCache,
+      )..where((c) => c.trackId.equals(state.trackId))).getSingleOrNull();
       if (cached != null && !_expiredMiss(cached)) {
         return Result.ok(_toLyrics(cached.syncedLyrics, cached.plainLyrics));
       }
 
       final record = await _fetch(state);
-      await _db.into(_db.lyricsCache).insertOnConflictUpdate(
+      await _db
+          .into(_db.lyricsCache)
+          .insertOnConflictUpdate(
             LyricsCacheCompanion.insert(
               trackId: state.trackId,
               syncedLyrics: Value(record?.syncedLyrics),
@@ -88,8 +90,10 @@ class LyricsRepository {
     );
     if (exact != null && _hasLyrics(exact)) return exact;
 
-    final results =
-        await _lrcLib.search(track: state.trackName, artist: artist);
+    final results = await _lrcLib.search(
+      track: state.trackName,
+      artist: artist,
+    );
     return bestMatch(results, state.duration);
   }
 

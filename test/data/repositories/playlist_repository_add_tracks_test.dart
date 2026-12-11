@@ -24,13 +24,13 @@ void main() {
   tearDown(() => db.close());
 
   test('addTracks appends the tracks to that playlist', () async {
-    when(() => api.addPlaylistItems(any(), any())).thenAnswer((_) async => null);
+    when(() => api.addPlaylistItems(any(), any()))
+        .thenAnswer((_) async => null);
 
     final result = await repo.addTracks('perm1', ['spotify:track:t1']);
 
     expect(result, isA<Ok<void>>());
-    verify(() => api.addPlaylistItems('perm1', ['spotify:track:t1']))
-        .called(1);
+    verify(() => api.addPlaylistItems('perm1', ['spotify:track:t1'])).called(1);
   });
 
   test('addTracks returns an error when Spotify fails', () async {

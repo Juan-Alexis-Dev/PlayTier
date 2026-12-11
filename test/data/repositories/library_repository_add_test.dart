@@ -20,12 +20,12 @@ class MockSettings extends Mock implements SettingsRepository {}
 const uri = 'spotify:track:t1';
 
 SpotifyPlaylistDto info(String snapshot) => SpotifyPlaylistDto(
-      id: 'main1',
-      name: 'Main',
-      ownerId: 'me',
-      trackCount: 1,
-      snapshotId: snapshot,
-    );
+  id: 'main1',
+  name: 'Main',
+  ownerId: 'me',
+  trackCount: 1,
+  snapshotId: snapshot,
+);
 
 const item = SpotifyPlaylistItemDto(
   id: 't1',
@@ -61,40 +61,44 @@ void main() {
     );
 
     when(settings.getMainPlaylistId).thenAnswer((_) async => 'main1');
-    when(() => settings.setMainPlaylistInfo(
-          name: any(named: 'name'),
-          coverUrl: any(named: 'coverUrl'),
-        )).thenAnswer((_) async {});
+    when(
+      () => settings.setMainPlaylistInfo(
+        name: any(named: 'name'),
+        coverUrl: any(named: 'coverUrl'),
+      ),
+    ).thenAnswer((_) async {});
     // The POST answers with the new snapshot.
     when(() => api.addPlaylistItems(any(), any()))
         .thenAnswer((_) async => 's2');
     when(() => api.getTrack(any())).thenAnswer((_) async => item);
     // Stale snapshot for the fallback: the sync sees no change.
-    await db.into(db.syncState).insert(SyncStateCompanion.insert(
-          playlistId: 'main1',
-          snapshotId: 's1',
-          lastSyncedAt: DateTime(2026),
-        ));
+    await db
+        .into(db.syncState)
+        .insert(
+          SyncStateCompanion.insert(
+            playlistId: 'main1',
+            snapshotId: 's1',
+            lastSyncedAt: DateTime(2026),
+          ),
+        );
     when(() => api.getPlaylistInfo(any())).thenAnswer((_) async => info('s1'));
   });
   tearDown(() => db.close());
 
-  Future<TrackRow?> localTrack() => (db.select(db.tracks)
-        ..where((t) => t.uri.equals(uri)))
-      .getSingleOrNull();
+  Future<TrackRow?> localTrack() =>
+      (db.select(db.tracks)..where((t) => t.uri.equals(uri))).getSingleOrNull();
 
   group('local insert', () {
-    test('inserts the track with level 1 using 2 requests, no sync',
-        () async {
+    test('inserts the track with level 1 using 2 requests, no sync', () async {
       expect(await repo.addToMain(uri), isA<Ok<void>>());
 
       final track = await localTrack();
       expect(track?.name, 'Song');
       expect(track?.position, 0);
       expect(track?.addedAt, isNotNull);
-      final level = await (db.select(db.trackLevels)
-            ..where((l) => l.trackId.equals('t1')))
-          .getSingle();
+      final level = await (db.select(
+        db.trackLevels,
+      )..where((l) => l.trackId.equals('t1'))).getSingle();
       expect(level.level, 1);
       final artist = await db.select(db.artists).getSingle();
       expect(artist.name, 'Muse');
@@ -136,15 +140,19 @@ void main() {
     });
 
     test('is appended after the last track', () async {
-      await db.into(db.tracks).insert(TracksCompanion.insert(
-            id: 'old',
-            uri: 'spotify:track:old',
-            name: 'Old',
-            albumId: 'al',
-            albumName: 'Album',
-            durationMs: 1000,
-            position: 4,
-          ));
+      await db
+          .into(db.tracks)
+          .insert(
+            TracksCompanion.insert(
+              id: 'old',
+              uri: 'spotify:track:old',
+              name: 'Old',
+              albumId: 'al',
+              albumName: 'Album',
+              durationMs: 1000,
+              position: 4,
+            ),
+          );
 
       await repo.addToMain(uri);
 
@@ -187,19 +195,21 @@ void main() {
   });
 
   group('stale snapshot right after an own add', () {
-    test('Spotify still reporting the replaced snapshot is no change',
-        () async {
-      await repo.addToMain(uri); // stored s1 → s2 (from the POST)
-      // GET still answers with s1 for a moment.
-      when(() => api.getPlaylistInfo(any()))
-          .thenAnswer((_) async => info('s1'));
+    test(
+      'Spotify still reporting the replaced snapshot is no change',
+      () async {
+        await repo.addToMain(uri); // stored s1 → s2 (from the POST)
+        // GET still answers with s1 for a moment.
+        when(() => api.getPlaylistInfo(any()))
+            .thenAnswer((_) async => info('s1'));
 
-      expect(await repo.syncIfChanged(), isA<Ok<bool>>());
+        expect(await repo.syncIfChanged(), isA<Ok<bool>>());
 
-      verifyNever(() => api.getPlaylistItems(any()));
-      final state = await db.select(db.syncState).getSingle();
-      expect(state.snapshotId, 's2'); // the newer snapshot is kept
-    });
+        verifyNever(() => api.getPlaylistItems(any()));
+        final state = await db.select(db.syncState).getSingle();
+        expect(state.snapshotId, 's2'); // the newer snapshot is kept
+      },
+    );
 
     test('any other snapshot is a real change and syncs', () async {
       await repo.addToMain(uri);
@@ -264,13 +274,15 @@ void main() {
       expect(repo.isPendingAdd(uri), isTrue);
     });
 
-    test('a second add while waiting for the sync does not add again',
-        () async {
-      await repo.addToMain(uri);
-      await repo.addToMain(uri);
+    test(
+      'a second add while waiting for the sync does not add again',
+      () async {
+        await repo.addToMain(uri);
+        await repo.addToMain(uri);
 
-      verify(() => api.addPlaylistItems('main1', [uri])).called(1);
-    });
+        verify(() => api.addPlaylistItems('main1', [uri])).called(1);
+      },
+    );
 
     test('a sync that brings the track clears the pending add', () async {
       await repo.addToMain(uri);
@@ -318,6 +330,25 @@ void main() {
       expect(retrying.isPendingAdd(uri), isFalse);
       // Stops once the track is local: no second retry.
       expect(checks, 2);
+    });
+  });
+
+  // Moved from the old library_repository_check.dart, which was never run.
+  group('errors', () {
+    test('fails without a main playlist', () async {
+      when(settings.getMainPlaylistId).thenAnswer((_) async => null);
+
+      expect(await repo.addToMain(uri), isA<Error<void>>());
+      verifyNever(() => api.addPlaylistItems(any(), any()));
+    });
+
+    test('a Spotify error is returned and nothing is inserted', () async {
+      when(() => api.addPlaylistItems(any(), any()))
+          .thenThrow(Exception('403'));
+
+      expect(await repo.addToMain(uri), isA<Error<void>>());
+      expect(await localTrack(), isNull);
+      expect(repo.isPendingAdd(uri), isFalse);
     });
   });
 }

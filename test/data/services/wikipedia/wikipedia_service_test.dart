@@ -13,39 +13,37 @@ void main() {
   late Map<String, Map<String, Object>> pages;
 
   WikipediaService service() => WikipediaService(
-        MockClient((request) async {
-          requests.add(request);
-          Object? body;
-          if (request.url.host == 'www.wikidata.org') {
-            body = wikidata;
-          } else {
-            final language = request.url.host.split('.').first;
-            // `path` is still encoded ("AC%2FDC"): decode it once here.
-            final title =
-                Uri.decodeComponent(request.url.path.split('/').last);
-            body = pages['$language:$title'];
-          }
-          return body == null
-              ? http.Response('', 404)
-              : http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
-        }),
-      );
+    MockClient((request) async {
+      requests.add(request);
+      Object? body;
+      if (request.url.host == 'www.wikidata.org') {
+        body = wikidata;
+      } else {
+        final language = request.url.host.split('.').first;
+        // `path` is still encoded ("AC%2FDC"): decode it once here.
+        final title = Uri.decodeComponent(request.url.path.split('/').last);
+        body = pages['$language:$title'];
+      }
+      return body == null
+          ? http.Response('', 404)
+          : http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+    }),
+  );
 
   Map<String, Object> page(
     String extract, {
     String description = '',
     String type = 'standard',
     String? url,
-  }) =>
-      {
-        'type': type,
-        'description': description,
-        'extract': extract,
-        if (url != null)
-          'content_urls': {
-            'desktop': {'page': url},
-          },
-      };
+  }) => {
+    'type': type,
+    'description': description,
+    'extract': extract,
+    if (url != null)
+      'content_urls': {
+        'desktop': {'page': url},
+      },
+  };
 
   setUp(() {
     requests = [];
@@ -70,8 +68,9 @@ void main() {
 
   group('summaryForWikidata', () {
     test('English article first', () async {
-      final summary = await service()
-          .summaryForWikidata('https://www.wikidata.org/wiki/Q22151');
+      final summary = await service().summaryForWikidata(
+        'https://www.wikidata.org/wiki/Q22151',
+      );
 
       expect(summary?.extract, 'Muse are an English rock band.');
       expect(summary?.url, 'https://en.wikipedia.org/wiki/Muse_(band)');
@@ -91,8 +90,9 @@ void main() {
           },
         },
       };
-      pages['es:Nasa_Histoires'] =
-          page('Nasa Histoires es una banda colombiana.');
+      pages['es:Nasa_Histoires'] = page(
+        'Nasa Histoires es una banda colombiana.',
+      );
 
       final summary = await service().summaryForWikidata('Q1');
 

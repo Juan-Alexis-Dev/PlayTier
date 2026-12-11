@@ -98,7 +98,9 @@ class _Body extends StatelessWidget {
     }
     if (vm.loading) return const Center(child: LoadingView());
     if (vm.error case final error?) {
-      return Center(child: ErrorView(message: error, onRetry: vm.retry));
+      return Center(
+        child: ErrorView(message: error, onRetry: vm.retry),
+      );
     }
 
     final lyrics = vm.lyrics;
@@ -164,8 +166,7 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
   late List<GlobalKey> _keys = _newKeys();
   DateTime? _userScrolledAt;
 
-  List<GlobalKey> _newKeys() =>
-      [for (final _ in widget.lines) GlobalKey()];
+  List<GlobalKey> _newKeys() => [for (final _ in widget.lines) GlobalKey()];
 
   @override
   void initState() {
@@ -218,7 +219,8 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final highlight = theme.extension<AppColors>()?.lyricsHighlight ??
+    final highlight =
+        theme.extension<AppColors>()?.lyricsHighlight ??
         theme.colorScheme.primary;
     final base = theme.textTheme.headlineSmall ?? const TextStyle();
     final current = widget.current;
@@ -243,8 +245,9 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
                         fontWeight: FontWeight.w600,
                         color: i == current
                             ? highlight
-                            : theme.colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.6),
+                            : theme.colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.6,
+                              ),
                       ),
                       child: Text(line.text.isEmpty ? '♪' : line.text),
                     ),

@@ -52,19 +52,18 @@ class LibraryRepository {
 
   /// Tracks of the main playlist in playlist order. Emits again whenever
   /// a sync changes the database.
-  Stream<List<Track>> watchTracks() =>
-      _tracksQuery().watch().map(_groupTracks);
+  Stream<List<Track>> watchTracks() => _tracksQuery().watch().map(_groupTracks);
 
   /// Genre virtual playlists (FR-6.1), most tracks first. Emits again
   /// after every sync and every artist saved by genre enrichment.
   Stream<List<VirtualPlaylist>> watchGenrePlaylists() => _watchLibrary(
-        (tracks, names, genres) => VirtualPlaylists.genres(tracks, genres),
-      );
+    (tracks, names, genres) => VirtualPlaylists.genres(tracks, genres),
+  );
 
   /// Artist virtual playlists (FR-6.2), most tracks first.
   Stream<List<VirtualPlaylist>> watchArtistPlaylists() => _watchLibrary(
-        (tracks, names, genres) => VirtualPlaylists.artists(tracks, names),
-      );
+    (tracks, names, genres) => VirtualPlaylists.artists(tracks, names),
+  );
 
   /// Number of tracks in the main playlist.
   Stream<int> watchTrackCount() {
@@ -75,9 +74,10 @@ class LibraryRepository {
 
   /// Artist id → name, for displaying tracks.
   Stream<Map<String, String>> watchArtistNames() {
-    return _db.select(_db.artists).watch().map(
-          (rows) => {for (final artist in rows) artist.id: artist.name},
-        );
+    return _db
+        .select(_db.artists)
+        .watch()
+        .map((rows) => {for (final artist in rows) artist.id: artist.name});
   }
 
   /// Artist id → genres (filled by genre enrichment, v0.4). Artists
@@ -101,9 +101,9 @@ class LibraryRepository {
   Future<DateTime?> getLastSyncedAt() async {
     final playlistId = await _settings.getMainPlaylistId();
     if (playlistId == null) return null;
-    final row = await (_db.select(_db.syncState)
-          ..where((s) => s.playlistId.equals(playlistId)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.syncState,
+    )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
     return row?.lastSyncedAt;
   }
 
@@ -126,10 +126,10 @@ class LibraryRepository {
   }) {
     // Block body on purpose: `=> _addsInFlight.remove(...)` would return
     // this same future, and whenComplete would wait for itself forever.
-    return _addsInFlight[trackUri] ??=
-        _addToMain(trackUri, track, artistNames).whenComplete(() {
-      _addsInFlight.remove(trackUri);
-    });
+    return _addsInFlight[trackUri] ??= _addToMain(trackUri, track, artistNames)
+        .whenComplete(() {
+          _addsInFlight.remove(trackUri);
+        });
   }
 
   /// Whether [trackUri] was added in this session and the local copy does
@@ -147,10 +147,11 @@ class LibraryRepository {
         return Result.error(Exception('No main playlist selected'));
       }
 
-      final existing = await (_db.select(_db.tracks)
-            ..where((t) => t.uri.equals(trackUri))
-            ..limit(1))
-          .getSingleOrNull();
+      final existing =
+          await (_db.select(_db.tracks)
+                ..where((t) => t.uri.equals(trackUri))
+                ..limit(1))
+              .getSingleOrNull();
       if (existing != null) {
         _pendingAdds.remove(trackUri);
         return const Result.ok(null);
@@ -160,8 +161,13 @@ class LibraryRepository {
       final snapshotId = await _api.addPlaylistItems(playlistId, [trackUri]);
       _pendingAdds.add(trackUri);
 
-      if (await _insertAdded(playlistId, trackUri, snapshotId, track,
-          artistNames)) {
+      if (await _insertAdded(
+        playlistId,
+        trackUri,
+        snapshotId,
+        track,
+        artistNames,
+      )) {
         _pendingAdds.remove(trackUri);
         return const Result.ok(null);
       }
@@ -192,8 +198,10 @@ class LibraryRepository {
           : await _api.getTrack(trackUri.split(':').last);
       if (item == null || item.uri != trackUri) {
         // Diagnostic (debug console): why it falls back to a sync.
-        debugPrint('Add to main: local insert skipped for $trackUri '
-            '(${item == null ? 'track not playable' : 'Spotify returned ${item.uri}'})');
+        debugPrint(
+          'Add to main: local insert skipped for $trackUri '
+          '(${item == null ? 'track not playable' : 'Spotify returned ${item.uri}'})',
+        );
         return false;
       }
 
@@ -201,9 +209,9 @@ class LibraryRepository {
           .customSelect('SELECT COALESCE(MAX(position), -1) AS p FROM tracks')
           .getSingle();
       final position = last.read<int>('p') + 1;
-      final previous = await (_db.select(_db.syncState)
-            ..where((s) => s.playlistId.equals(playlistId)))
-          .getSingleOrNull();
+      final previous = await (_db.select(
+        _db.syncState,
+      )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
 
       await _db.batch((b) {
         b.insertAllOnConflictUpdate(_db.artists, [
@@ -226,18 +234,14 @@ class LibraryRepository {
           ),
           mode: InsertMode.insertOrIgnore,
         );
-        b.insertAll(
-          _db.trackArtists,
-          [
-            for (final (index, artist) in item.artists.indexed)
-              TrackArtistsCompanion.insert(
-                trackId: item.id,
-                artistId: artist.id,
-                position: index,
-              ),
-          ],
-          mode: InsertMode.insertOrIgnore,
-        );
+        b.insertAll(_db.trackArtists, [
+          for (final (index, artist) in item.artists.indexed)
+            TrackArtistsCompanion.insert(
+              trackId: item.id,
+              artistId: artist.id,
+              position: index,
+            ),
+        ], mode: InsertMode.insertOrIgnore);
         b.insert(
           _db.trackLevels,
           TrackLevelsCompanion.insert(trackId: item.id),
@@ -265,13 +269,14 @@ class LibraryRepository {
       if (playlistId == null) {
         return Result.error(Exception('No main playlist selected'));
       }
-      final snapshotId =
-          await _api.removePlaylistItems(playlistId, [track.uri]);
+      final snapshotId = await _api.removePlaylistItems(playlistId, [
+        track.uri,
+      ]);
       _pendingAdds.remove(track.uri);
 
-      final previous = await (_db.select(_db.syncState)
-            ..where((s) => s.playlistId.equals(playlistId)))
-          .getSingleOrNull();
+      final previous = await (_db.select(
+        _db.syncState,
+      )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
       await _db.batch((b) {
         b.deleteWhere(_db.tracks, (t) => t.uri.equals(track.uri));
         _storeSnapshot(b, playlistId, previous?.snapshotId, snapshotId);
@@ -305,8 +310,9 @@ class LibraryRepository {
   }
 
   /// First characters of a snapshot id, enough to compare them in logs.
-  static String _short(String? snapshot) =>
-      snapshot == null ? 'none' : snapshot.substring(0, snapshot.length.clamp(0, 12));
+  static String _short(String? snapshot) => snapshot == null
+      ? 'none'
+      : snapshot.substring(0, snapshot.length.clamp(0, 12));
 
   static SpotifyPlaylistItemDto _itemOf(Track track, List<String> names) =>
       SpotifyPlaylistItemDto(
@@ -352,9 +358,9 @@ class LibraryRepository {
       );
 
       final snapshotId = info.snapshotId;
-      final state = await (_db.select(_db.syncState)
-            ..where((s) => s.playlistId.equals(playlistId)))
-          .getSingleOrNull();
+      final state = await (_db.select(
+        _db.syncState,
+      )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
       if (!force && snapshotId != null && state?.snapshotId == snapshotId) {
         return const Result.ok(false);
       }
@@ -369,9 +375,11 @@ class LibraryRepository {
       }
 
       // Diagnostic (debug console): why a full download happens.
-      debugPrint('Sync: full download (force: $force, '
-          'local snapshot: ${_short(state?.snapshotId)}, '
-          'Spotify snapshot: ${_short(snapshotId)})');
+      debugPrint(
+        'Sync: full download (force: $force, '
+        'local snapshot: ${_short(state?.snapshotId)}, '
+        'Spotify snapshot: ${_short(snapshotId)})',
+      );
       final items = await _api.getPlaylistItems(playlistId);
       await _write(playlistId, snapshotId ?? '', items);
       // A full read is the truth: added tracks are no longer pending
@@ -388,17 +396,16 @@ class LibraryRepository {
   }
 
   /// Tracks joined with their artist links, in playlist order.
-    JoinedSelectStatement<HasResultSet, dynamic> _tracksQuery() {
+  JoinedSelectStatement<HasResultSet, dynamic> _tracksQuery() {
     return _db.select(_db.tracks).join([
       leftOuterJoin(
         _db.trackArtists,
         _db.trackArtists.trackId.equalsExp(_db.tracks.id),
       ),
-    ])
-      ..orderBy([
-        OrderingTerm.asc(_db.tracks.position),
-        OrderingTerm.asc(_db.trackArtists.position),
-      ]);
+    ])..orderBy([
+      OrderingTerm.asc(_db.tracks.position),
+      OrderingTerm.asc(_db.trackArtists.position),
+    ]);
   }
 
   /// One row per (track, artist): groups them, keeping the order.
@@ -424,19 +431,22 @@ class LibraryRepository {
       List<Track> tracks,
       Map<String, String> artistNames,
       Map<String, List<String>> genresByArtist,
-    ) build,
+    )
+    build,
   ) {
     // A tiny query only used as a trigger: drift re-runs it (and emits)
     // on every change to these tables. `asyncMap` keeps the order.
-    final trigger = _db.customSelect(
-      'SELECT 1',
-      readsFrom: {
-        _db.tracks,
-        _db.trackArtists,
-        _db.artists,
-        _db.artistGenres,
-      },
-    ).watch();
+    final trigger = _db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            _db.tracks,
+            _db.trackArtists,
+            _db.artists,
+            _db.artistGenres,
+          },
+        )
+        .watch();
 
     return trigger.asyncMap((_) async {
       final tracks = _groupTracks(await _tracksQuery().get());
@@ -446,11 +456,9 @@ class LibraryRepository {
       for (final row in genreRows) {
         genres.putIfAbsent(row.artistId, () => []).add(row.genre);
       }
-      return build(
-        tracks,
-        {for (final artist in artists) artist.id: artist.name},
-        genres,
-      );
+      return build(tracks, {
+        for (final artist in artists) artist.id: artist.name,
+      }, genres);
     });
   }
 
@@ -515,26 +523,20 @@ class LibraryRepository {
       ]);
 
       b.deleteAll(_db.trackArtists);
-      b.insertAll(
-        _db.trackArtists,
-        [
-          for (final track in tracks.values)
-            for (final (index, artist) in track.artists.indexed)
-              TrackArtistsCompanion.insert(
-                trackId: track.id,
-                artistId: artist.id,
-                position: index,
-              ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
+      b.insertAll(_db.trackArtists, [
+        for (final track in tracks.values)
+          for (final (index, artist) in track.artists.indexed)
+            TrackArtistsCompanion.insert(
+              trackId: track.id,
+              artistId: artist.id,
+              position: index,
+            ),
+      ], mode: InsertMode.insertOrIgnore);
 
       // New tracks start at level 1; existing levels are kept (FR-2.3).
-      b.insertAll(
-        _db.trackLevels,
-        [for (final id in trackIds) TrackLevelsCompanion.insert(trackId: id)],
-        mode: InsertMode.insertOrIgnore,
-      );
+      b.insertAll(_db.trackLevels, [
+        for (final id in trackIds) TrackLevelsCompanion.insert(trackId: id),
+      ], mode: InsertMode.insertOrIgnore);
 
       // Artists no longer used by any track (their genres cascade).
       b.customStatement(

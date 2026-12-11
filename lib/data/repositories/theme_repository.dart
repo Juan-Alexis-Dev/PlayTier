@@ -22,9 +22,9 @@ class ThemeRepository {
 
   /// Imported palettes, by name.
   Future<List<Palette>> getImported() async {
-    final rows = await (_db.select(_db.palettes)
-          ..orderBy([(p) => OrderingTerm.asc(p.name)]))
-        .get();
+    final rows = await (_db.select(
+      _db.palettes,
+    )..orderBy([(p) => OrderingTerm.asc(p.name)])).get();
     return [
       for (final row in rows)
         Palette(
@@ -61,12 +61,16 @@ class ThemeRepository {
         return Result.error(PaletteImportException(check.errors));
       }
       if (reservedNames.contains(palette.name)) {
-        return Result.error(PaletteImportException([
-          '"${palette.name}" is a built-in palette. Rename it in the file.',
-        ]));
+        return Result.error(
+          PaletteImportException([
+            '"${palette.name}" is a built-in palette. Rename it in the file.',
+          ]),
+        );
       }
 
-      await _db.into(_db.palettes).insertOnConflictUpdate(
+      await _db
+          .into(_db.palettes)
+          .insertOnConflictUpdate(
             PalettesCompanion.insert(
               name: palette.name,
               seed: palette.seed,

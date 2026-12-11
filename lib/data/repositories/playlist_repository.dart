@@ -47,8 +47,9 @@ class PlaylistRepository {
         await _api.replacePlaylistItems(id, uris);
       } on SpotifyApiException catch (e) {
         if (e.statusCode != 404) rethrow;
-        await (_db.delete(_db.appPlaylists)..where((p) => p.id.equals(id)))
-            .go();
+        await (_db.delete(
+          _db.appPlaylists,
+        )..where((p) => p.id.equals(id))).go();
         id = await _playbackId(searchSpotify: false);
         await _api.replacePlaylistItems(id, uris);
       }
@@ -59,9 +60,7 @@ class PlaylistRepository {
   /// Appends [uris] to the playback playlist, after what is already there
   /// (the next weighted shuffle round, FR-4.5).
   Future<Result<void>> appendToPlaybackPlaylist(List<String> uris) {
-    return _guard(
-      () async => _api.addPlaylistItems(await _playbackId(), uris),
-    );
+    return _guard(() async => _api.addPlaylistItems(await _playbackId(), uris));
   }
 
   /// Creates a real, private playlist in the user's Spotify account with
@@ -87,7 +86,7 @@ class PlaylistRepository {
   }
 
   /// Name, cover and playable tracks of a Spotify playlist, in order.
-  
+
   /// Appends [uris] to the end of a playlist in Spotify ("Add music" in a
   /// permanent playlist, FR-9.4). Does not touch the main playlist.
   Future<Result<void>> addTracks(String playlistId, List<String> uris) =>
@@ -170,9 +169,9 @@ class PlaylistRepository {
     String? mainPlaylistId,
   }) async {
     try {
-      final appRows = await (_db.select(_db.appPlaylists)
-            ..orderBy([(p) => OrderingTerm.desc(p.createdAt)]))
-          .get();
+      final appRows = await (_db.select(
+        _db.appPlaylists,
+      )..orderBy([(p) => OrderingTerm.desc(p.createdAt)])).get();
       final permanentRows = [
         for (final row in appRows)
           if (row.kind == AppPlaylistKind.permanent) row,
@@ -213,10 +212,7 @@ class PlaylistRepository {
 
       if (option == HomePlaylistsOption.includeSpotify) {
         // App playlists include the private playback playlist: never shown.
-        final hiddenIds = {
-          for (final row in appRows) row.id,
-          ?mainPlaylistId,
-        };
+        final hiddenIds = {for (final row in appRows) row.id, ?mainPlaylistId};
         playlists.addAll(spotify.where((p) => !hiddenIds.contains(p.id)));
       }
       return Result.ok(playlists);
@@ -229,10 +225,11 @@ class PlaylistRepository {
   /// FR-3.5), oldest first.
   Future<Result<List<BackupPlaylist>>> getPermanentPlaylists() {
     return _guard(() async {
-      final rows = await (_db.select(_db.appPlaylists)
-            ..where((p) => p.kind.equalsValue(AppPlaylistKind.permanent))
-            ..orderBy([(p) => OrderingTerm.asc(p.createdAt)]))
-          .get();
+      final rows =
+          await (_db.select(_db.appPlaylists)
+                ..where((p) => p.kind.equalsValue(AppPlaylistKind.permanent))
+                ..orderBy([(p) => OrderingTerm.asc(p.createdAt)]))
+              .get();
       return [for (final row in rows) (id: row.id, name: row.name)];
     });
   }
@@ -275,10 +272,11 @@ class PlaylistRepository {
   }
 
   Future<String> _playbackId({bool searchSpotify = true}) async {
-    final saved = await (_db.select(_db.appPlaylists)
-          ..where((p) => p.kind.equalsValue(AppPlaylistKind.playback))
-          ..limit(1))
-        .getSingleOrNull();
+    final saved =
+        await (_db.select(_db.appPlaylists)
+              ..where((p) => p.kind.equalsValue(AppPlaylistKind.playback))
+              ..limit(1))
+            .getSingleOrNull();
     if (saved != null) return saved.id;
 
     String? id;
@@ -292,17 +290,19 @@ class PlaylistRepository {
     }
     id ??= (await _api.createPlaylist(
       playbackPlaylistName,
-      description: 'Used by PlayTier to play lists in order. '
+      description:
+          'Used by PlayTier to play lists in order. '
           'Its content is replaced every time.',
-    ))
-        .id;
+    )).id;
 
     await _save(id, playbackPlaylistName, AppPlaylistKind.playback);
     return id;
   }
 
   Future<void> _save(String id, String name, AppPlaylistKind kind) {
-    return _db.into(_db.appPlaylists).insertOnConflictUpdate(
+    return _db
+        .into(_db.appPlaylists)
+        .insertOnConflictUpdate(
           AppPlaylistsCompanion.insert(
             id: id,
             name: name,

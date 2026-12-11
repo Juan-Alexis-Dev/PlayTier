@@ -47,15 +47,27 @@ void main() {
           ),
       ]);
       b.insertAll(db.trackArtists, [
-        TrackArtistsCompanion.insert(trackId: 't1', artistId: 'a1', position: 0),
-        TrackArtistsCompanion.insert(trackId: 't1', artistId: 'a2', position: 1),
-        TrackArtistsCompanion.insert(trackId: 't2', artistId: 'a1', position: 0),
+        TrackArtistsCompanion.insert(
+          trackId: 't1',
+          artistId: 'a1',
+          position: 0,
+        ),
+        TrackArtistsCompanion.insert(
+          trackId: 't1',
+          artistId: 'a2',
+          position: 1,
+        ),
+        TrackArtistsCompanion.insert(
+          trackId: 't2',
+          artistId: 'a1',
+          position: 0,
+        ),
       ]);
       b.insertAll(db.artistGenres, [
         ArtistGenresCompanion.insert(
           artistId: 'a1',
           genre: 'rock',
-          source: GenreSource.lastFm,
+          source: GenreSource.musicBrainz,
         ),
       ]);
     });
@@ -74,7 +86,9 @@ void main() {
     expect(await events.moveNext(), isTrue);
     expect(events.current.map(card), ['Rock:2']);
 
-    await db.into(db.artistGenres).insert(
+    await db
+        .into(db.artistGenres)
+        .insert(
           ArtistGenresCompanion.insert(
             artistId: 'a2',
             genre: 'pop',

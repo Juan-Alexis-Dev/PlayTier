@@ -5,7 +5,7 @@
 class LikeLevel {
   /// Creates a level. Throws a [RangeError] if [value] is not 1–5.
   LikeLevel(int value)
-      : this._(RangeError.checkValueInInterval(value, min, max, 'value'));
+    : this._(RangeError.checkValueInInterval(value, min, max, 'value'));
 
   const LikeLevel._(this.value);
 

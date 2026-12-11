@@ -14,12 +14,12 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('watchHomeSettings emits now and on id/option changes only',
-      () async {
+  test('watchHomeSettings emits now and on id/option changes only', () async {
     final events = <({String? mainPlaylistId, HomePlaylistsOption option})>[];
     final sub = repo.watchHomeSettings().listen(events.add);
     addTearDown(sub.cancel);
-    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
 
     await settle();
     await repo.setMainPlaylistId('m1');

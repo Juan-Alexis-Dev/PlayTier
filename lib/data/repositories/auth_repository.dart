@@ -12,10 +12,7 @@ import '../services/spotify/spotify_auth_service.dart';
 ///
 /// Call [init] once at startup. The router listens to [isLoggedIn].
 class AuthRepository {
-  AuthRepository({
-    required this._authService,
-    required this._storage,
-  });
+  AuthRepository({required this._authService, required this._storage});
 
   final SpotifyAuthService _authService;
   final SecureStorageService _storage;

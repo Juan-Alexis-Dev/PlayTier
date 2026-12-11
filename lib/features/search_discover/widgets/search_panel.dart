@@ -44,9 +44,7 @@ class _SearchPanelState extends State<SearchPanel> {
     final target = vm.targetName;
     final where = target == null ? 'your main playlist' : '"$target"';
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(error ?? 'Added "${item.track.name}" to $where.'),
-      ),
+      SnackBar(content: Text(error ?? 'Added "${item.track.name}" to $where.')),
     );
   }
 
@@ -119,10 +117,12 @@ class _SearchPanelState extends State<SearchPanel> {
             artists: item.artistNames.join(', '),
             action: _AddButton(
               done: vm.isDone(item),
-              doneTooltip:
-                  vm.hasTarget ? 'In this playlist' : 'In main playlist',
-              addTooltip:
-                  vm.hasTarget ? 'Add to this playlist' : 'Add to main playlist',
+              doneTooltip: vm.hasTarget
+                  ? 'In this playlist'
+                  : 'In main playlist',
+              addTooltip: vm.hasTarget
+                  ? 'Add to this playlist'
+                  : 'Add to main playlist',
               adding: vm.isAdding(item.track.id),
               onAdd: () => _add(vm, item),
             ),

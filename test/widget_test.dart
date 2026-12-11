@@ -115,8 +115,9 @@ void main() {
     expect(find.text('Sync now'), findsOneWidget);
   });
 
-  testWidgets('Settings lists the API keys and which are missing',
-      (tester) async {
+  testWidgets('Settings lists the API keys and which are missing', (
+    tester,
+  ) async {
     await pumpShell(tester);
 
     await tester.scrollUntilVisible(

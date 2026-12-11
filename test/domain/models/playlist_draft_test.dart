@@ -29,9 +29,8 @@ void main() {
     expect(renamed.tracks, [track]);
     expect(renamed.artistNames, {'a1': 'Muse'});
 
-    expect(
-      draft.copyWith(artistNames: {'a1': 'Other'}).artistNames,
-      {'a1': 'Other'},
-    );
+    expect(draft.copyWith(artistNames: {'a1': 'Other'}).artistNames, {
+      'a1': 'Other',
+    });
   });
 }

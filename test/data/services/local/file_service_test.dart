@@ -124,18 +124,20 @@ void main() {
       expect(file?.bytes, [0xFF, 0xD8, 0xFF]);
     });
 
-    test('a known size above maxImageBytes is refused without reading',
-        () async {
-      dialogs.picked = (
-        name: 'big.png',
-        length: FileService.maxImageBytes + 1,
-        readBytes: () async => fail('should not read'),
-      );
-      await expectLater(
-        service.pickImage(),
-        fileError(FileErrorKind.tooLarge),
-      );
-    });
+    test(
+      'a known size above maxImageBytes is refused without reading',
+      () async {
+        dialogs.picked = (
+          name: 'big.png',
+          length: FileService.maxImageBytes + 1,
+          readBytes: () async => fail('should not read'),
+        );
+        await expectLater(
+          service.pickImage(),
+          fileError(FileErrorKind.tooLarge),
+        );
+      },
+    );
 
     test('a read error becomes an io error', () async {
       dialogs.picked = (
@@ -161,8 +163,10 @@ void main() {
     test('sends the UTF-8 bytes and returns where it was saved', () async {
       dialogs.savedAt = '/home/me/out.json';
 
-      final saved =
-          await service.saveJson(fileName: 'out', json: '{"name": "Café"}');
+      final saved = await service.saveJson(
+        fileName: 'out',
+        json: '{"name": "Café"}',
+      );
 
       expect(saved, '/home/me/out.json');
       expect(utf8.decode(dialogs.savedBytes!), '{"name": "Café"}');

@@ -40,8 +40,8 @@ void main() {
       );
       expect(rateLimitedService(const LrcLibApiException(429, '')), 'LRCLIB');
       expect(
-        rateLimitedService(const RateLimitedException('Last.fm')),
-        'Last.fm',
+        rateLimitedService(const RateLimitedException('ListenBrainz')),
+        'ListenBrainz',
       );
       expect(
         errorKindOf(const SpotifyApiException(429, '')),
@@ -78,10 +78,7 @@ void main() {
 
     test('anything else is other', () {
       expect(errorKindOf(Exception('boom')), ErrorKind.other);
-      expect(
-        errorKindOf(const SpotifyApiException(500, '')),
-        ErrorKind.other,
-      );
+      expect(errorKindOf(const SpotifyApiException(500, '')), ErrorKind.other);
     });
   });
 
@@ -92,7 +89,10 @@ void main() {
         networkText,
       );
       expect(
-        describeError(const MusicBrainzApiException(503, ''), fallback: fallback),
+        describeError(
+          const MusicBrainzApiException(503, ''),
+          fallback: fallback,
+        ),
         rateLimitedText('MusicBrainz'),
       );
       expect(
@@ -109,8 +109,10 @@ void main() {
     });
 
     test('the rate-limit text names the service and says to wait', () {
-      final text =
-          describeError(const SpotifyApiException(429, ''), fallback: fallback);
+      final text = describeError(
+        const SpotifyApiException(429, ''),
+        fallback: fallback,
+      );
       expect(text, contains('Spotify'));
       expect(text, contains('Wait a few minutes'));
     });

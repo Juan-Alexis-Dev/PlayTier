@@ -48,7 +48,8 @@ class SettingsViewModel extends ChangeNotifier {
   Future<void> load() async {
     _imported = await _themes.getImported();
     final paletteName = await _repository.getPaletteName();
-    _palette = _imported.where((p) => p.name == paletteName).firstOrNull ??
+    _palette =
+        _imported.where((p) => p.name == paletteName).firstOrNull ??
         (paletteName == null
             ? PresetPalettes.defaultPalette
             : PresetPalettes.byName(paletteName));
@@ -101,7 +102,10 @@ class SettingsViewModel extends ChangeNotifier {
     return switch (result) {
       Ok(value: null) => null,
       Ok(:final value?) => (failed: false, message: 'Saved to $value'),
-      Error(:final error) => (failed: true, message: _errorText(error, 'export')),
+      Error(:final error) => (
+        failed: true,
+        message: _errorText(error, 'export'),
+      ),
     };
   }
 
@@ -147,8 +151,8 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   static String _errorText(Exception error, String action) => switch (error) {
-        PaletteImportException(:final errors) => errors.join('\n'),
-        FileServiceException(:final message) => message,
-        _ => 'Could not $action the palette.',
-      };
+    PaletteImportException(:final errors) => errors.join('\n'),
+    FileServiceException(:final message) => message,
+    _ => 'Could not $action the palette.',
+  };
 }

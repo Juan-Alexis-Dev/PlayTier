@@ -26,9 +26,9 @@ void main() {
   late ThemeRepository repo;
 
   void pick(String? text, {String name = 'p.json'}) {
-    when(() => files.pickJson(title: any(named: 'title'))).thenAnswer(
-      (_) async => text == null ? null : (name: name, text: text),
-    );
+    when(
+      () => files.pickJson(title: any(named: 'title')),
+    ).thenAnswer((_) async => text == null ? null : (name: name, text: text));
   }
 
   setUp(() {
@@ -40,11 +40,13 @@ void main() {
 
   group('importPalette', () {
     test('valid file is saved and returned', () async {
-      pick(jsonEncode({
-        'name': 'Night',
-        'seed': '#12C66B',
-        'overrides': {'background': '#0E1210', 'lyricsHighlight': '#7CFFB2'},
-      }));
+      pick(
+        jsonEncode({
+          'name': 'Night',
+          'seed': '#12C66B',
+          'overrides': {'background': '#0E1210', 'lyricsHighlight': '#7CFFB2'},
+        }),
+      );
 
       final result = await repo.importPalette();
 
@@ -75,8 +77,9 @@ void main() {
 
       expect(
         (result as Error).error,
-        isA<PaletteImportException>()
-            .having((e) => e.errors, 'errors', ['The file is not valid JSON.']),
+        isA<PaletteImportException>().having((e) => e.errors, 'errors', [
+          'The file is not valid JSON.',
+        ]),
       );
     });
 
@@ -109,11 +112,13 @@ void main() {
   group('exportPalette', () {
     test('saves the encoded palette with a slug file name', () async {
       Map<Symbol, dynamic>? args;
-      when(() => files.saveJson(
-            fileName: any(named: 'fileName'),
-            json: any(named: 'json'),
-            title: any(named: 'title'),
-          )).thenAnswer((invocation) async {
+      when(
+        () => files.saveJson(
+          fileName: any(named: 'fileName'),
+          json: any(named: 'json'),
+          title: any(named: 'title'),
+        ),
+      ).thenAnswer((invocation) async {
         args = invocation.namedArguments;
         return '/home/me/p.json';
       });
@@ -131,11 +136,13 @@ void main() {
     });
 
     test('cancelled: Ok(null)', () async {
-      when(() => files.saveJson(
-            fileName: any(named: 'fileName'),
-            json: any(named: 'json'),
-            title: any(named: 'title'),
-          )).thenAnswer((_) async => null);
+      when(
+        () => files.saveJson(
+          fileName: any(named: 'fileName'),
+          json: any(named: 'json'),
+          title: any(named: 'title'),
+        ),
+      ).thenAnswer((_) async => null);
       expect((await repo.exportPalette(night) as Ok<String?>).value, isNull);
     });
   });
@@ -149,10 +156,14 @@ void main() {
   });
 
   test('fileNameFor makes a safe slug', () {
-    expect(ThemeRepository.fileNameFor('Emerald Night'),
-        'playtier-palette-emerald-night');
-    expect(ThemeRepository.fileNameFor('  Café / Noche!! '),
-        'playtier-palette-caf-noche');
+    expect(
+      ThemeRepository.fileNameFor('Emerald Night'),
+      'playtier-palette-emerald-night',
+    );
+    expect(
+      ThemeRepository.fileNameFor('  Café / Noche!! '),
+      'playtier-palette-caf-noche',
+    );
     expect(ThemeRepository.fileNameFor('¡¡!!'), 'playtier-palette');
   });
 }

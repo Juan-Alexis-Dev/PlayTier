@@ -25,14 +25,14 @@ class MockLevelsRepository extends Mock implements LevelsRepository {}
 const playbackContext = 'spotify:playlist:pb';
 
 Track track(String id) => Track(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: id,
-      artistIds: const ['a1'],
-      albumId: 'al1',
-      albumName: 'al1',
-      duration: const Duration(minutes: 3),
-    );
+  id: id,
+  uri: 'spotify:track:$id',
+  name: id,
+  artistIds: const ['a1'],
+  albumId: 'al1',
+  albumName: 'al1',
+  duration: const Duration(minutes: 3),
+);
 
 PlaybackState playing(String uri, {String? contextUri = playbackContext}) =>
     PlaybackState(
@@ -94,12 +94,15 @@ void main() {
   /// Uris written by `playShuffled` (the first round).
   List<String> writtenRound() =>
       verify(() => playlists.writePlaybackPlaylist(captureAny()))
-          .captured
-          .single as List<String>;
+              .captured
+              .single
+          as List<String>;
 
   test('playList plays the context from the given index', () async {
-    final result =
-        await repository.playList('spotify:playlist:p1', startIndex: 2);
+    final result = await repository.playList(
+      'spotify:playlist:p1',
+      startIndex: 2,
+    );
 
     expect(result, isA<Ok<void>>());
     verify(() => service.playContext('spotify:playlist:p1', startIndex: 2))
@@ -124,7 +127,9 @@ void main() {
   });
 
   group('playShuffled', () {
-    final tracks = [for (final id in ['A', 'B', 'C', 'D', 'E']) track(id)];
+    final tracks = [
+      for (final id in ['A', 'B', 'C', 'D', 'E']) track(id),
+    ];
 
     test('writes a weighted round and plays it from the start', () async {
       when(() => levels.watchLevels())
@@ -172,8 +177,9 @@ void main() {
 
       final appended =
           verify(() => playlists.appendToPlaybackPlaylist(captureAny()))
-              .captured
-              .single as List<String>;
+                  .captured
+                  .single
+              as List<String>;
       expect(appended, hasLength(5));
       expect(appended.first, isNot(round.last));
     });
@@ -187,8 +193,9 @@ void main() {
       await settle();
       final second =
           verify(() => playlists.appendToPlaybackPlaylist(captureAny()))
-              .captured
-              .single as List<String>;
+                  .captured
+                  .single
+              as List<String>;
 
       // Cursor at index 7 of 10 → 3 left.
       player.add(playing(round[3]));
@@ -347,19 +354,23 @@ void main() {
       verify(() => cover.ensureUploaded('pb')).called(2);
     });
 
-    test('is not touched when the write fails or for other playlists',
-        () async {
-      await withCover.playList('spotify:playlist:p1');
-      when(() => playlists.writePlaybackPlaylist(any()))
-          .thenAnswer((_) async => Result.error(Exception('offline')));
-      await withCover.playTracks([track('A')]);
+    test(
+      'is not touched when the write fails or for other playlists',
+      () async {
+        await withCover.playList('spotify:playlist:p1');
+        when(() => playlists.writePlaybackPlaylist(any()))
+            .thenAnswer((_) async => Result.error(Exception('offline')));
+        await withCover.playTracks([track('A')]);
 
-      verifyNever(() => cover.ensureUploaded(any()));
-    });
+        verifyNever(() => cover.ensureUploaded(any()));
+      },
+    );
   });
 
   group('addToQueue', () {
-    final tracks = [for (final id in ['A', 'B', 'C', 'D', 'E']) track(id)];
+    final tracks = [
+      for (final id in ['A', 'B', 'C', 'D', 'E']) track(id),
+    ];
 
     setUp(() {
       when(() => service.addToQueue(any())).thenAnswer((_) async {});
@@ -435,17 +446,25 @@ void main() {
   });
 
   group('playTracks', () {
-    final tracks = [for (final id in ['A', 'B', 'C']) track(id)];
+    final tracks = [
+      for (final id in ['A', 'B', 'C']) track(id),
+    ];
 
-    test('writes the tracks in order and plays them from startIndex',
-        () async {
-      final result =
-          await repository.playTracks(tracks, startIndex: 1, name: 'Rock');
+    test('writes the tracks in order and plays them from startIndex', () async {
+      final result = await repository.playTracks(
+        tracks,
+        startIndex: 1,
+        name: 'Rock',
+      );
 
       expect(result, isA<Ok<void>>());
-      verify(() => playlists.writePlaybackPlaylist(
-            ['spotify:track:A', 'spotify:track:B', 'spotify:track:C'],
-          )).called(1);
+      verify(
+        () => playlists.writePlaybackPlaylist([
+          'spotify:track:A',
+          'spotify:track:B',
+          'spotify:track:C',
+        ]),
+      ).called(1);
       verify(() => service.playContext(playbackContext, startIndex: 1))
           .called(1);
       expect(repository.contextNameOf(playing('spotify:track:B')), 'Rock');
@@ -470,7 +489,9 @@ void main() {
 
   group('starting the right list', () {
     const timeout = Duration(milliseconds: 50);
-    final tracks = [for (final id in ['A', 'B', 'C', 'D', 'E']) track(id)];
+    final tracks = [
+      for (final id in ['A', 'B', 'C', 'D', 'E']) track(id),
+    ];
     late PlaybackRepository quick;
 
     setUp(() {
@@ -568,8 +589,10 @@ void main() {
       expect(await shuffle, isA<Ok<void>>());
       expect(await play, isA<Ok<void>>());
       verifyNever(
-        () => service.playContext(playbackContext,
-            startIndex: any(named: 'startIndex')),
+        () => service.playContext(
+          playbackContext,
+          startIndex: any(named: 'startIndex'),
+        ),
       );
       verify(() => service.playContext('spotify:playlist:p1', startIndex: 0))
           .called(1);

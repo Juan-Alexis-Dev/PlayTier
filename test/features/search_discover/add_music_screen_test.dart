@@ -18,18 +18,18 @@ class MockLibrary extends Mock implements LibraryRepository {}
 class MockPlaylists extends Mock implements PlaylistRepository {}
 
 SearchResult result(String id, {bool inMain = false}) => SearchResult(
-      track: Track(
-        id: id,
-        uri: 'spotify:track:$id',
-        name: 'Song $id',
-        artistIds: const ['a1'],
-        albumId: 'al1',
-        albumName: 'Album',
-        duration: const Duration(minutes: 3),
-      ),
-      artistNames: const ['Muse'],
-      inMain: inMain,
-    );
+  track: Track(
+    id: id,
+    uri: 'spotify:track:$id',
+    name: 'Song $id',
+    artistIds: const ['a1'],
+    albumId: 'al1',
+    albumName: 'Album',
+    duration: const Duration(minutes: 3),
+  ),
+  artistNames: const ['Muse'],
+  inMain: inMain,
+);
 
 /// Fallback for `any(named: 'track')` in `addToMain` mocks.
 const fallbackTrack = Track(
@@ -94,8 +94,9 @@ void main() {
     expect(find.textContaining('add to this playlist'), findsOneWidget);
   });
 
-  testWidgets('tracks of the playlist show a check, the rest "Add"',
-      (tester) async {
+  testWidgets('tracks of the playlist show a check, the rest "Add"', (
+    tester,
+  ) async {
     when(() => search.search('muse', offset: 0)).thenAnswer(
       (_) async => Result.ok([result('t1'), result('t2', inMain: true)]),
     );
@@ -112,25 +113,27 @@ void main() {
         .thenAnswer((_) async => Result.ok([result('t2')]));
     when(() => playlists.addTracks(any(), any()))
         .thenAnswer((_) async => const Result.ok(null));
-    when(() => library.addToMain(
-          any(),
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        ))
-        .thenAnswer((_) async => const Result.ok(null));
+    when(
+      () => library.addToMain(
+        any(),
+        track: any(named: 'track'),
+        artistNames: any(named: 'artistNames'),
+      ),
+    ).thenAnswer((_) async => const Result.ok(null));
     await pumpScreen(tester);
     await type(tester, 'muse');
 
     await tester.tap(find.byTooltip('Add to this playlist'));
     await tester.pumpAndSettle();
 
-    verify(() => playlists.addTracks('perm1', ['spotify:track:t2']))
-        .called(1);
-    verify(() => library.addToMain(
-          'spotify:track:t2',
-          track: any(named: 'track'),
-          artistNames: any(named: 'artistNames'),
-        )).called(1);
+    verify(() => playlists.addTracks('perm1', ['spotify:track:t2'])).called(1);
+    verify(
+      () => library.addToMain(
+        'spotify:track:t2',
+        track: any(named: 'track'),
+        artistNames: any(named: 'artistNames'),
+      ),
+    ).called(1);
     expect(find.byTooltip('In this playlist'), findsOneWidget);
     expect(find.text('Added "Song t2" to "Road trip".'), findsOneWidget);
   });

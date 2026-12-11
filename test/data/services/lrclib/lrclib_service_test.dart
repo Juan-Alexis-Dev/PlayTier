@@ -28,23 +28,22 @@ Map<String, dynamic> record({
   String? plain = 'Hola',
   bool instrumental = false,
   num? duration = 233.5,
-}) =>
-    {
-      'id': 1,
-      'trackName': 'Song',
-      'artistName': 'Artist',
-      'syncedLyrics': synced,
-      'plainLyrics': plain,
-      'instrumental': instrumental,
-      'duration': duration,
-    };
+}) => {
+  'id': 1,
+  'trackName': 'Song',
+  'artistName': 'Artist',
+  'syncedLyrics': synced,
+  'plainLyrics': plain,
+  'instrumental': instrumental,
+  'duration': duration,
+};
 
 Future<LrcLibRecord?> getSong(LrcLibService api) => api.get(
-      track: 'Canción',
-      artist: 'Café Tacvba',
-      album: 'Re',
-      duration: const Duration(seconds: 233, milliseconds: 900),
-    );
+  track: 'Canción',
+  artist: 'Café Tacvba',
+  album: 'Re',
+  duration: const Duration(seconds: 233, milliseconds: 900),
+);
 
 void main() {
   group('get', () {
@@ -65,7 +64,9 @@ void main() {
     });
 
     test('parses lyrics, instrumental and duration (UTF-8)', () async {
-      final fake = fakeApi(record(synced: '[00:01.00]Corazón', plain: 'Corazón'));
+      final fake = fakeApi(
+        record(synced: '[00:01.00]Corazón', plain: 'Corazón'),
+      );
       final result = await getSong(fake.api);
 
       expect(result?.syncedLyrics, '[00:01.00]Corazón');
@@ -92,8 +93,13 @@ void main() {
       final fake = fakeApi('Internal error', status: 500);
       await expectLater(
         getSong(fake.api),
-        throwsA(isA<LrcLibApiException>()
-            .having((e) => e.statusCode, 'statusCode', 500)),
+        throwsA(
+          isA<LrcLibApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            500,
+          ),
+        ),
       );
     });
 

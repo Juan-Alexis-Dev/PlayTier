@@ -92,15 +92,19 @@ void main() {
   });
 
   test('similar artists leave out the seed, best first', () async {
-    when(() => lb.getArtistRadio(
-          any(),
-          maxSimilarArtists: any(named: 'maxSimilarArtists'),
-          recordingsPerArtist: any(named: 'recordingsPerArtist'),
-        )).thenAnswer((_) async => {
-          'muse-id': [radio('r0', 'muse-id', 'Muse')],
-          'p': [radio('r1', 'p', 'Placebo')],
-          'k': [radio('r2', 'k', 'Keane')],
-        });
+    when(
+      () => lb.getArtistRadio(
+        any(),
+        maxSimilarArtists: any(named: 'maxSimilarArtists'),
+        recordingsPerArtist: any(named: 'recordingsPerArtist'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'muse-id': [radio('r0', 'muse-id', 'Muse')],
+        'p': [radio('r1', 'p', 'Placebo')],
+        'k': [radio('r2', 'k', 'Keane')],
+      },
+    );
 
     final result = await service.getSimilarArtists('Muse', limit: 10);
 
@@ -108,35 +112,40 @@ void main() {
     expect(result.first.match, greaterThan(result.last.match));
   });
 
-  test('similar tracks: one per similar artist, then the next ones',
-      () async {
-    when(() => lb.getArtistRadio(
-          any(),
-          maxSimilarArtists: any(named: 'maxSimilarArtists'),
-          recordingsPerArtist: any(named: 'recordingsPerArtist'),
-        )).thenAnswer((_) async => {
-          'muse-id': [radio('seed', 'muse-id', 'Muse')],
-          'p': [radio('p1', 'p', 'Placebo'), radio('p2', 'p', 'Placebo')],
-          'k': [radio('k1', 'k', 'Keane'), radio('k2', 'k', 'Keane')],
-        });
+  test('similar tracks: one per similar artist, then the next ones', () async {
+    when(
+      () => lb.getArtistRadio(
+        any(),
+        maxSimilarArtists: any(named: 'maxSimilarArtists'),
+        recordingsPerArtist: any(named: 'recordingsPerArtist'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'muse-id': [radio('seed', 'muse-id', 'Muse')],
+        'p': [radio('p1', 'p', 'Placebo'), radio('p2', 'p', 'Placebo')],
+        'k': [radio('k1', 'k', 'Keane'), radio('k2', 'k', 'Keane')],
+      },
+    );
 
     final result = await service.getSimilarTracks('Muse', 'Uprising', limit: 3);
 
     expect([for (final t in result) t.name], ['Song p1', 'Song k1', 'Song p2']);
   });
 
-  test('chart tags: common genres first, then MusicBrainz, no repeats',
-      () async {
-    when(mb.getAllGenreNames).thenAnswer((_) async => ['acid jazz', 'Rock']);
+  test(
+    'chart tags: common genres first, then MusicBrainz, no repeats',
+    () async {
+      when(mb.getAllGenreNames).thenAnswer((_) async => ['acid jazz', 'Rock']);
 
-    final tags = await service.getChartTopTags(limit: 5000);
+      final tags = await service.getChartTopTags(limit: 5000);
 
-    expect(tags.first, OpenMusicService.popularGenres.first);
-    expect(tags.where((t) => t.toLowerCase() == 'rock'), hasLength(1));
-    expect(tags.last, 'acid jazz');
-    await service.getChartTopTags();
-    verify(mb.getAllGenreNames).called(1);
-  });
+      expect(tags.first, OpenMusicService.popularGenres.first);
+      expect(tags.where((t) => t.toLowerCase() == 'rock'), hasLength(1));
+      expect(tags.last, 'acid jazz');
+      await service.getChartTopTags();
+      verify(mb.getAllGenreNames).called(1);
+    },
+  );
 
   test('chart tags without MusicBrainz: only the common genres', () async {
     when(mb.getAllGenreNames)
@@ -183,8 +192,9 @@ void main() {
   });
 
   test('artist info without Wikidata links to MusicBrainz', () async {
-    when(() => mb.getArtistAbout('muse-id'))
-        .thenAnswer((_) async => (genres: const <MusicBrainzGenre>[], wikidataUrl: null));
+    when(() => mb.getArtistAbout('muse-id')).thenAnswer(
+      (_) async => (genres: const <MusicBrainzGenre>[], wikidataUrl: null),
+    );
 
     final info = await service.getArtistInfo('Muse');
 
@@ -210,8 +220,7 @@ void main() {
     expect(info?.url, 'https://es.wikipedia.org/wiki/Nasa_Histoires');
   });
 
-  test('an artist unknown to MusicBrainz can still have a biography',
-      () async {
+  test('an artist unknown to MusicBrainz can still have a biography', () async {
     when(() => mb.searchArtist(any())).thenAnswer((_) async => null);
     when(() => wiki.findArtistSummary(any())).thenAnswer(
       (_) async => (extract: 'A band.', url: 'https://es.wikipedia.org/x'),

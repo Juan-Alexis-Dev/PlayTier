@@ -10,7 +10,6 @@ import '../../domain/models/rate_limited_exception.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/search_result.dart';
 import '../../domain/models/track.dart';
-import '../services/lastfm/lastfm_api_exception.dart';
 import '../services/listenbrainz/listenbrainz_api_exception.dart';
 import '../services/music_data/music_data_source.dart';
 import '../services/local/app_database.dart';
@@ -22,10 +21,10 @@ import '../services/spotify/spotify_api_service.dart';
 /// Shuffles [list] in place. Injected so tests can keep the order.
 typedef Shuffler = void Function(List<Object?> list);
 
-/// Discover (FR-10): turns Last.fm suggestions into Spotify tracks the user
+/// Discover (FR-10): turns music data suggestions into Spotify tracks the user
 /// does not have yet.
 ///
-/// Each discover mode builds a list of Last.fm candidates and passes it to
+/// Each discover mode builds a list of music data candidates and passes it to
 /// [matchTracks], which:
 /// 1. drops candidates already in the main playlist (same name + artist),
 ///    without calling Spotify;
@@ -41,13 +40,13 @@ class DiscoverRepository {
   DiscoverRepository({
     required this._api,
     required this._db,
-    required this._lastFm,
+    required this._musicData,
     bool Function()? hasToken,
     Shuffler? shuffle,
     DateTime Function()? clock,
-  })  : _hasToken = hasToken ?? _always,
-        _shuffle = shuffle ?? _randomShuffle,
-        _clock = clock ?? DateTime.now;
+  }) : _hasToken = hasToken ?? _always,
+       _shuffle = shuffle ?? _randomShuffle,
+       _clock = clock ?? DateTime.now;
 
   static bool _always() => true;
 
@@ -58,8 +57,8 @@ class DiscoverRepository {
   final SpotifyApiService _api;
   final AppDatabase _db;
 
-  /// Null when no Last.fm API key is configured.
-  final MusicDataSource? _lastFm;
+  /// Null when no music data source is configured.
+  final MusicDataSource? _musicData;
 
   /// Shuffles a list in place (random by default; tests pass their own).
   final Shuffler _shuffle;
@@ -101,10 +100,10 @@ class DiscoverRepository {
     }
   }
 
-  /// How long a Last.fm → Spotify match stays in the disk cache (FR-10.9).
+  /// How long a music data → Spotify match stays in the disk cache (FR-10.9).
   static const matchCacheMaxAge = Duration(days: 30);
 
-  /// Spotify match of each Last.fm candidate (by [songKey]), `null` = no
+  /// Spotify match of each music data candidate (by [songKey]), `null` = no
   /// match. Loaded from the disk cache on the first run of the session;
   /// running a mode again re-uses it instead of searching again.
   final Map<String, SpotifyPlaylistItemDto?> _matchCache = {};
@@ -119,7 +118,7 @@ class DiscoverRepository {
   static const artistPool = 25;
   static const artistsPerRun = 10;
 
-  /// Mode 1: Last.fm top tracks requested per artist. Most popular ones
+  /// Mode 1: top tracks requested per artist. Most popular ones
   /// are often owned already, so this is larger than what is kept.
   static const tracksPerArtist = 15;
 
@@ -133,16 +132,17 @@ class DiscoverRepository {
   static const artistsPerGenrePool = 5;
   static const artistsPerGenre = 2;
 
-  /// Mode 2: Last.fm top tracks requested per genre (any artist).
+  /// Mode 2: top tracks requested per genre (any artist).
   static const tracksPerTag = 30;
 
-  /// Own parameters: Last.fm suggestions shared among the chosen artists
+  /// Own parameters: suggestions shared among the chosen artists
   /// (or genres). With few chips each one needs more suggestions, because
   /// the user often has most of an artist's top tracks already.
   static const ownParametersSuggestions = 100;
 
-  /// Top tracks to ask Last.fm for each of [count] chosen values: an even
-  /// share of [ownParametersSuggestions], never less than [minimum].
+  /// Top tracks to ask the music data source for each of [count] chosen
+  /// values: an even share of [ownParametersSuggestions], never less than
+  /// [minimum].
   static int ownShare(int count, {required int minimum}) {
     if (count <= 0) return minimum;
     final share = (ownParametersSuggestions / count).ceil();
@@ -154,7 +154,7 @@ class DiscoverRepository {
   static const seedTrackPool = 20;
   static const seedTracksPerRun = 5;
 
-  /// Mode 3: Last.fm similar tracks requested per seed track.
+  /// Mode 3: similar tracks requested per seed track.
   static const similarTracksPerSeed = 20;
 
   /// Mode 3: user's top artists used as seeds, picked at random from the
@@ -162,7 +162,7 @@ class DiscoverRepository {
   static const seedArtistPool = 15;
   static const seedArtistsPerRun = 5;
 
-  /// Mode 3: Last.fm similar artists requested per seed artist.
+  /// Mode 3: similar artists requested per seed artist.
   static const similarArtistsPerSeed = 10;
 
   /// Mode 3: new artists (not in the library) whose top tracks are used,
@@ -184,7 +184,7 @@ class DiscoverRepository {
   /// Mode 3: top tracks requested per similar genre.
   static const tracksPerNewGenre = 15;
 
-  /// Mode 4: size of each Last.fm global chart that is read.
+  /// Mode 4: size of each global chart that is read.
   static const chartSize = 50;
 
   /// Mode 4: chart artists (not in the library) whose top tracks are used.
@@ -198,31 +198,30 @@ class DiscoverRepository {
 
   /// Discover needs a music data source and its ListenBrainz token; the UI
   /// asks for the token when this is false.
-  bool get isAvailable => _lastFm != null && _hasToken();
+  bool get isAvailable => _musicData != null && _hasToken();
 
   /// Mode 1, "New music from your artists" (FR-10.1).
   ///
   /// Takes the [artistsPerRun] main artists with the most tracks in the
-  /// main playlist, asks Last.fm for each one's top tracks, drops the ones
-  /// already owned and mixes the rest one artist at a time (most popular
-  /// first), so no artist fills the whole list.
+  /// main playlist, asks the music data source for each one's top
+  /// tracks, drops the ones already owned and mixes the rest one artist at
+  /// a time (most popular first), so no artist fills the whole list.
   ///
   /// With [artists] (own parameters, FR-10.5) those names are used
   /// instead of the top artists.
   Future<Result<PlaylistDraft>> newFromYourArtists({
     List<String>? artists,
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(
-        () => _newFromYourArtists(artists: artists, maxTracks: maxTracks),
-      );
+  }) => _withSearchBudget(
+    () => _newFromYourArtists(artists: artists, maxTracks: maxTracks),
+  );
 
   Future<Result<PlaylistDraft>> _newFromYourArtists({
     List<String>? artists,
     int maxTracks = defaultMaxTracks,
   }) async {
-    final lastFm = _lastFm;
-    if (lastFm == null) return Result.error(_noLastFm);
+    final musicData = _musicData;
+    if (musicData == null) return Result.error(_noMusicData);
 
     try {
       // Own parameters pass the artists: more suggestions per artist.
@@ -232,7 +231,7 @@ class DiscoverRepository {
       artists ??= _pick(await _topArtistNames(artistPool), artistsPerRun);
       final topTracks = await Future.wait([
         for (final artist in artists)
-          lastFm.getArtistTopTracks(artist, limit: perArtist),
+          musicData.getArtistTopTracks(artist, limit: perArtist),
       ]);
       // Drop owned tracks before mixing, so every artist keeps its turn.
       final owned = (await _ownedSongs()).keys;
@@ -252,10 +251,10 @@ class DiscoverRepository {
   ///
   /// Takes the [genresPerRun] genres with the most tracks in the main
   /// playlist and builds the list in two parts, about half each:
-  /// 1. top tracks (Last.fm) of the user's own [artistsPerGenre] artists
+  /// 1. top tracks of the user's own [artistsPerGenre] artists
   ///    of each genre that the user does not have;
   /// 2. then the genre's most popular tracks from any artist
-  ///    (`tag.getTopTracks`).
+  ///    (`getTagTopTracks`).
   ///
   /// Each part mixes genres one at a time. If part 1 finds fewer tracks,
   /// part 2 fills the rest.
@@ -265,17 +264,16 @@ class DiscoverRepository {
   Future<Result<PlaylistDraft>> newFromYourGenres({
     List<String>? genres,
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(
-        () => _newFromYourGenres(genres: genres, maxTracks: maxTracks),
-      );
+  }) => _withSearchBudget(
+    () => _newFromYourGenres(genres: genres, maxTracks: maxTracks),
+  );
 
   Future<Result<PlaylistDraft>> _newFromYourGenres({
     List<String>? genres,
     int maxTracks = defaultMaxTracks,
   }) async {
-    final lastFm = _lastFm;
-    if (lastFm == null) return Result.error(_noLastFm);
+    final musicData = _musicData;
+    if (musicData == null) return Result.error(_noMusicData);
 
     try {
       // Own parameters pass the genres: more suggestions per genre.
@@ -292,15 +290,14 @@ class DiscoverRepository {
           key: _pick(value, artistsPerGenre),
       };
       // An artist in several genres is asked for only once.
-      final artists = {
-        for (final genre in genres) ...?artistsByGenre[genre],
-      }.toList();
+      final artists = {for (final genre in genres) ...?artistsByGenre[genre]}
+          .toList();
 
       final responses = await Future.wait([
         for (final artist in artists)
-          lastFm.getArtistTopTracks(artist, limit: tracksPerArtist),
+          musicData.getArtistTopTracks(artist, limit: tracksPerArtist),
         for (final genre in genres)
-          lastFm.getTagTopTracks(genre, limit: perTag),
+          musicData.getTagTopTracks(genre, limit: perTag),
       ]);
       final byArtist = {
         for (final (i, artist) in artists.indexed) artist: responses[i],
@@ -332,19 +329,16 @@ class DiscoverRepository {
       final firstKeys = {
         for (final r in firstTracks) songKey(r.track.name, r.artistNames.first),
       };
-      final second = await matchTracks(
-        [
-          for (final c in fromAnyArtist)
-            if (!firstKeys.contains(songKey(c.name, c.artist))) c,
-        ],
-        maxTracks: maxTracks - firstTracks.length,
-      );
+      final second = await matchTracks([
+        for (final c in fromAnyArtist)
+          if (!firstKeys.contains(songKey(c.name, c.artist))) c,
+      ], maxTracks: maxTracks - firstTracks.length);
       return _draft(DiscoverMode.fromGenres, switch (second) {
         Ok(:final value) => Result.ok([
-            ...firstTracks,
-            for (final r in value)
-              if (!firstIds.contains(r.track.id)) r,
-          ]),
+          ...firstTracks,
+          for (final r in value)
+            if (!firstIds.contains(r.track.id)) r,
+        ]),
         // Rate limited in part 2: keep part 1.
         Error(error: RateLimitedException()) when firstTracks.isNotEmpty =>
           Result.ok(firstTracks),
@@ -365,14 +359,13 @@ class DiscoverRepository {
     List<String> artists = const [],
     List<String> genres = const [],
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(
-        () => _fromOwnParameters(
-          artists: artists,
-          genres: genres,
-          maxTracks: maxTracks,
-        ),
-      );
+  }) => _withSearchBudget(
+    () => _fromOwnParameters(
+      artists: artists,
+      genres: genres,
+      maxTracks: maxTracks,
+    ),
+  );
 
   Future<Result<PlaylistDraft>> _fromOwnParameters({
     List<String> artists = const [],
@@ -421,17 +414,20 @@ class DiscoverRepository {
         if (!artistIds.contains(t.id)) t,
     ];
 
-    return Result.ok(PlaylistDraft(
-      name: DiscoverMode.custom.title,
-      tracks: interleave([artistTracks, genreTracks]),
-      artistNames: {...artistDraft.artistNames, ...genreDraft.artistNames},
-    ));
+    return Result.ok(
+      PlaylistDraft(
+        name: DiscoverMode.custom.title,
+        tracks: interleave([artistTracks, genreTracks]),
+        artistNames: {...artistDraft.artistNames, ...genreDraft.artistNames},
+      ),
+    );
   }
 
   static Result<PlaylistDraft> _renamed(Result<PlaylistDraft> result) =>
       switch (result) {
-        Ok(:final value) =>
-          Result.ok(value.copyWith(name: DiscoverMode.custom.title)),
+        Ok(:final value) => Result.ok(
+          value.copyWith(name: DiscoverMode.custom.title),
+        ),
         Error() => result,
       };
 
@@ -446,27 +442,32 @@ class DiscoverRepository {
   ///    themselves) — `tag.getSimilar`, often empty.
   Future<Result<PlaylistDraft>> musicYouCouldLike({
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(() => _musicYouCouldLike(maxTracks: maxTracks));
+  }) => _withSearchBudget(() => _musicYouCouldLike(maxTracks: maxTracks));
 
   Future<Result<PlaylistDraft>> _musicYouCouldLike({
     int maxTracks = defaultMaxTracks,
   }) async {
-    final lastFm = _lastFm;
-    if (lastFm == null) return Result.error(_noLastFm);
+    final musicData = _musicData;
+    if (musicData == null) return Result.error(_noMusicData);
 
     try {
-      final seedTracks =
-          _pick(await _seedTracks(seedTrackPool), seedTracksPerRun);
-      final seedArtists =
-          _pick(await _topArtistNames(seedArtistPool), seedArtistsPerRun);
-      final seedGenres =
-          _pick(await _topGenres(seedGenrePool), seedGenresPerRun);
+      final seedTracks = _pick(
+        await _seedTracks(seedTrackPool),
+        seedTracksPerRun,
+      );
+      final seedArtists = _pick(
+        await _topArtistNames(seedArtistPool),
+        seedArtistsPerRun,
+      );
+      final seedGenres = _pick(
+        await _topGenres(seedGenrePool),
+        seedGenresPerRun,
+      );
 
       // Round 1: what is similar to the seeds.
       final similarTracks = await Future.wait([
         for (final seed in seedTracks)
-          lastFm.getSimilarTracks(
+          musicData.getSimilarTracks(
             seed.artist,
             seed.name,
             limit: similarTracksPerSeed,
@@ -474,10 +475,10 @@ class DiscoverRepository {
       ]);
       final similarArtists = await Future.wait([
         for (final artist in seedArtists)
-          lastFm.getSimilarArtists(artist, limit: similarArtistsPerSeed),
+          musicData.getSimilarArtists(artist, limit: similarArtistsPerSeed),
       ]);
       final similarTags = await Future.wait([
-        for (final genre in seedGenres) lastFm.getSimilarTags(genre),
+        for (final genre in seedGenres) musicData.getSimilarTags(genre),
       ]);
 
       final newArtists = _pick(
@@ -495,18 +496,17 @@ class DiscoverRepository {
       // Round 2: top tracks of the new artists and genres.
       final artistTracks = await Future.wait([
         for (final artist in newArtists)
-          lastFm.getArtistTopTracks(artist, limit: tracksPerNewArtist),
+          musicData.getArtistTopTracks(artist, limit: tracksPerNewArtist),
       ]);
       final genreTracks = await Future.wait([
         for (final genre in newGenres)
-          lastFm.getTagTopTracks(genre, limit: tracksPerNewGenre),
+          musicData.getTagTopTracks(genre, limit: tracksPerNewGenre),
       ]);
 
       final owned = (await _ownedSongs()).keys;
-      List<MusicTrack> mixed(List<List<MusicTrack>> lists) =>
-          interleave([
-            for (final list in lists) _shuffled(_fresh(list, owned)),
-          ]);
+      List<MusicTrack> mixed(List<List<MusicTrack>> lists) => interleave([
+        for (final list in lists) _shuffled(_fresh(list, owned)),
+      ]);
 
       return _draft(
         DiscoverMode.youCouldLike,
@@ -526,7 +526,7 @@ class DiscoverRepository {
 
   /// Mode 4, "Music to try" (FR-10.4): outside your taste.
   ///
-  /// Uses Last.fm's global charts and keeps only what is different from
+  /// Uses the source's global charts and keeps only what is different from
   /// the library: no artist you have, no genre you have. Mixes three
   /// sources, one track of each per turn:
   /// 1. chart top tracks;
@@ -535,22 +535,21 @@ class DiscoverRepository {
   ///    (tags that are not genres, like "seen live", are skipped).
   Future<Result<PlaylistDraft>> musicToTry({
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(() => _musicToTry(maxTracks: maxTracks));
+  }) => _withSearchBudget(() => _musicToTry(maxTracks: maxTracks));
 
   Future<Result<PlaylistDraft>> _musicToTry({
     int maxTracks = defaultMaxTracks,
   }) async {
-    final lastFm = _lastFm;
-    if (lastFm == null) return Result.error(_noLastFm);
+    final musicData = _musicData;
+    if (musicData == null) return Result.error(_noMusicData);
 
     try {
       final knownArtists = await _libraryArtistNames();
       final knownGenres = await _libraryGenres();
 
-      final chartTracks = await lastFm.getChartTopTracks(limit: chartSize);
-      final chartArtists = await lastFm.getChartTopArtists(limit: chartSize);
-      final chartTags = await lastFm.getChartTopTags(limit: chartSize);
+      final chartTracks = await musicData.getChartTopTracks(limit: chartSize);
+      final chartArtists = await musicData.getChartTopArtists(limit: chartSize);
+      final chartTags = await musicData.getChartTopTags(limit: chartSize);
 
       // Random picks among every chart artist/genre that is new to you.
       final newArtists = _pick([
@@ -568,19 +567,19 @@ class DiscoverRepository {
 
       final artistTracks = await Future.wait([
         for (final artist in newArtists)
-          lastFm.getArtistTopTracks(artist, limit: tracksPerChartArtist),
+          musicData.getArtistTopTracks(artist, limit: tracksPerChartArtist),
       ]);
       final genreTracks = await Future.wait([
         for (final genre in newGenres)
-          lastFm.getTagTopTracks(genre, limit: tracksPerNewGenre),
+          musicData.getTagTopTracks(genre, limit: tracksPerNewGenre),
       ]);
 
       // Not owned and not by an artist of the library.
       final owned = (await _ownedSongs()).keys;
       List<MusicTrack> outside(List<MusicTrack> tracks) => _shuffled([
-            for (final t in _fresh(tracks, owned))
-              if (!knownArtists.contains(normalize(t.artist))) t,
-          ]);
+        for (final t in _fresh(tracks, owned))
+          if (!knownArtists.contains(normalize(t.artist))) t,
+      ]);
 
       return _draft(
         DiscoverMode.toTry,
@@ -598,7 +597,7 @@ class DiscoverRepository {
     }
   }
 
-  /// Matches Last.fm [candidates] to Spotify tracks not in the main
+  /// Matches music data [candidates] to Spotify tracks not in the main
   /// playlist, keeping the candidates' order, up to [maxTracks].
   ///
   /// Results have `inMain: false`. Candidates with no Spotify match are
@@ -608,10 +607,7 @@ class DiscoverRepository {
   Future<Result<List<SearchResult>>> matchTracks(
     List<MusicTrack> candidates, {
     int maxTracks = defaultMaxTracks,
-  }) =>
-      _withSearchBudget(
-        () => _matchTracks(candidates, maxTracks: maxTracks),
-      );
+  }) => _withSearchBudget(() => _matchTracks(candidates, maxTracks: maxTracks));
 
   Future<Result<List<SearchResult>>> _matchTracks(
     List<MusicTrack> candidates, {
@@ -687,11 +683,13 @@ class DiscoverRepository {
         final key = songKey(item.name, item.artists.first.name);
         if (owned.keys.contains(key) || !matchKeys.add(key)) continue;
 
-        matches.add(SearchResult(
-          track: _toTrack(item),
-          artistNames: [for (final a in item.artists) a.name],
-          inMain: false,
-        ));
+        matches.add(
+          SearchResult(
+            track: _toTrack(item),
+            artistNames: [for (final a in item.artists) a.name],
+            inMain: false,
+          ),
+        );
       }
     }
     return matches;
@@ -702,9 +700,9 @@ class DiscoverRepository {
     if (_cacheLoaded) return;
     _cacheLoaded = true;
     final cutoff = _clock().subtract(matchCacheMaxAge);
-    await (_db.delete(_db.discoverMatches)
-          ..where((m) => m.cachedAt.isSmallerThanValue(cutoff)))
-        .go();
+    await (_db.delete(
+      _db.discoverMatches,
+    )..where((m) => m.cachedAt.isSmallerThanValue(cutoff))).go();
     for (final row in await _db.select(_db.discoverMatches).get()) {
       final json = row.trackJson;
       _matchCache.putIfAbsent(
@@ -726,7 +724,9 @@ class DiscoverRepository {
       for (final MapEntry(:key, :value) in _unsavedMatches.entries)
         DiscoverMatchesCompanion.insert(
           key: key,
-          trackJson: Value(value == null ? null : jsonEncode(_trackJson(value))),
+          trackJson: Value(
+            value == null ? null : jsonEncode(_trackJson(value)),
+          ),
           cachedAt: now,
         ),
     ];
@@ -742,23 +742,23 @@ class DiscoverRepository {
 
   /// [item] as Spotify track JSON, readable by `tryParseTrack`.
   static Map<String, dynamic> _trackJson(SpotifyPlaylistItemDto item) => {
-        'type': 'track',
-        'id': item.id,
-        'uri': item.uri,
-        'name': item.name,
-        'duration_ms': item.durationMs,
-        'album': {
-          'id': item.albumId,
-          'name': item.albumName,
-          'release_date': ?item.releaseDate,
-          'images': [
-            if (item.coverUrl != null) {'url': item.coverUrl},
-          ],
-        },
-        'artists': [
-          for (final a in item.artists) {'id': a.id, 'name': a.name},
-        ],
-      };
+    'type': 'track',
+    'id': item.id,
+    'uri': item.uri,
+    'name': item.name,
+    'duration_ms': item.durationMs,
+    'album': {
+      'id': item.albumId,
+      'name': item.albumName,
+      'release_date': ?item.releaseDate,
+      'images': [
+        if (item.coverUrl != null) {'url': item.coverUrl},
+      ],
+    },
+    'artists': [
+      for (final a in item.artists) {'id': a.id, 'name': a.name},
+    ],
+  };
 
   /// Wraps matched tracks in a draft named after [mode].
   static Result<PlaylistDraft> _draft(
@@ -766,11 +766,13 @@ class DiscoverRepository {
     Result<List<SearchResult>> matched,
   ) {
     return switch (matched) {
-      Ok(:final value) => Result.ok(PlaylistDraft(
+      Ok(:final value) => Result.ok(
+        PlaylistDraft(
           name: mode.title,
           tracks: [for (final r in value) r.track],
           artistNames: artistNamesOf(value),
-        )),
+        ),
+      ),
       Error(:final error) => Result.error(error),
     };
   }
@@ -778,23 +780,25 @@ class DiscoverRepository {
   /// Artist id → name of every matched track, so the preview can show
   /// artists that are not in the local database.
   static Map<String, String> artistNamesOf(List<SearchResult> results) => {
-        for (final r in results)
-          for (final (i, id) in r.track.artistIds.indexed)
-            if (i < r.artistNames.length) id: r.artistNames[i],
-      };
+    for (final r in results)
+      for (final (i, id) in r.track.artistIds.indexed)
+        if (i < r.artistNames.length) id: r.artistNames[i],
+  };
 
   /// Main artists (position 0) by number of tracks in the main playlist,
   /// most first; ties by name.
   Future<List<String>> _topArtistNames(int limit) async {
-    final rows = await _db.customSelect(
-      'SELECT a.name AS name, COUNT(*) AS c '
-      'FROM track_artists ta '
-      'JOIN artists a ON a.id = ta.artist_id '
-      'WHERE ta.position = 0 '
-      'GROUP BY a.id '
-      'ORDER BY c DESC, a.name '
-      'LIMIT $limit',
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT a.name AS name, COUNT(*) AS c '
+          'FROM track_artists ta '
+          'JOIN artists a ON a.id = ta.artist_id '
+          'WHERE ta.position = 0 '
+          'GROUP BY a.id '
+          'ORDER BY c DESC, a.name '
+          'LIMIT $limit',
+        )
+        .get();
     return [for (final row in rows) row.read<String>('name')];
   }
 
@@ -802,14 +806,16 @@ class DiscoverRepository {
   /// name. A track counts for a genre when any of its artists has it
   /// (same rule as the Genres tab).
   Future<List<String>> _topGenres(int limit) async {
-    final rows = await _db.customSelect(
-      'SELECT ag.genre AS genre, COUNT(DISTINCT ta.track_id) AS c '
-      'FROM artist_genres ag '
-      'JOIN track_artists ta ON ta.artist_id = ag.artist_id '
-      'GROUP BY ag.genre '
-      'ORDER BY c DESC, ag.genre '
-      'LIMIT $limit',
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT ag.genre AS genre, COUNT(DISTINCT ta.track_id) AS c '
+          'FROM artist_genres ag '
+          'JOIN track_artists ta ON ta.artist_id = ag.artist_id '
+          'GROUP BY ag.genre '
+          'ORDER BY c DESC, ag.genre '
+          'LIMIT $limit',
+        )
+        .get();
     return [for (final row in rows) row.read<String>('genre')];
   }
 
@@ -820,15 +826,17 @@ class DiscoverRepository {
     required int perGenre,
   }) async {
     if (genres.isEmpty) return {};
-    final rows = await _db.customSelect(
-      'SELECT ag.genre AS genre, a.name AS name, COUNT(*) AS c '
-      'FROM artist_genres ag '
-      'JOIN artists a ON a.id = ag.artist_id '
-      'JOIN track_artists ta ON ta.artist_id = a.id '
-      'WHERE ta.position = 0 '
-      'GROUP BY ag.genre, a.id '
-      'ORDER BY c DESC, a.name',
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT ag.genre AS genre, a.name AS name, COUNT(*) AS c '
+          'FROM artist_genres ag '
+          'JOIN artists a ON a.id = ag.artist_id '
+          'JOIN track_artists ta ON ta.artist_id = a.id '
+          'WHERE ta.position = 0 '
+          'GROUP BY ag.genre, a.id '
+          'ORDER BY c DESC, a.name',
+        )
+        .get();
 
     final wanted = genres.toSet();
     final result = <String, List<String>>{};
@@ -844,16 +852,18 @@ class DiscoverRepository {
   /// Favourite tracks of the main playlist with their main artist: highest
   /// level first, then most recently added.
   Future<List<MusicTrack>> _seedTracks(int limit) async {
-    final rows = await _db.customSelect(
-      'SELECT t.name AS name, a.name AS artist '
-      'FROM tracks t '
-      'JOIN track_artists ta ON ta.track_id = t.id AND ta.position = 0 '
-      'JOIN artists a ON a.id = ta.artist_id '
-      'LEFT JOIN track_levels l ON l.track_id = t.id '
-      'ORDER BY COALESCE(l.level, 1) DESC, '
-      't.added_at IS NULL, t.added_at DESC, t.position '
-      'LIMIT $limit',
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT t.name AS name, a.name AS artist '
+          'FROM tracks t '
+          'JOIN track_artists ta ON ta.track_id = t.id AND ta.position = 0 '
+          'JOIN artists a ON a.id = ta.artist_id '
+          'LEFT JOIN track_levels l ON l.track_id = t.id '
+          'ORDER BY COALESCE(l.level, 1) DESC, '
+          't.added_at IS NULL, t.added_at DESC, t.position '
+          'LIMIT $limit',
+        )
+        .get();
     return [
       for (final row in rows)
         (name: row.read<String>('name'), artist: row.read<String>('artist')),
@@ -924,10 +934,7 @@ class DiscoverRepository {
   }
 
   /// [tracks] without the songs whose key is in [owned].
-  static List<MusicTrack> _fresh(
-    List<MusicTrack> tracks,
-    Set<String> owned,
-  ) =>
+  static List<MusicTrack> _fresh(List<MusicTrack> tracks, Set<String> owned) =>
       [
         for (final t in tracks)
           if (!owned.contains(songKey(t.name, t.artist))) t,
@@ -947,22 +954,23 @@ class DiscoverRepository {
     return result;
   }
 
-  static final _noLastFm = Exception('No music data source is configured.');
+  static final _noMusicData = Exception('No music data source is configured.');
 
-  /// Rate-limit errors of Spotify (HTTP 429) and Last.fm (error 29) become
-  /// a [RateLimitedException], so the UI can say "try again later".
+  /// Rate-limit errors of Spotify and ListenBrainz (HTTP 429) and
+  /// MusicBrainz (HTTP 503) become a [RateLimitedException], so the UI can
+  /// say "try again later".
   static Exception _rateLimitedOr(Exception e) => switch (e) {
-        SpotifyApiException(statusCode: 429) =>
-          const RateLimitedException('Spotify'),
-        LastFmApiException(errorCode: 29) ||
-        LastFmApiException(statusCode: 429) =>
-          const RateLimitedException('Last.fm'),
-        ListenBrainzApiException(statusCode: 429) =>
-          const RateLimitedException('ListenBrainz'),
-        MusicBrainzApiException(statusCode: 503) =>
-          const RateLimitedException('MusicBrainz'),
-        _ => e,
-      };
+    SpotifyApiException(statusCode: 429) => const RateLimitedException(
+      'Spotify',
+    ),
+    ListenBrainzApiException(statusCode: 429) => const RateLimitedException(
+      'ListenBrainz',
+    ),
+    MusicBrainzApiException(statusCode: 503) => const RateLimitedException(
+      'MusicBrainz',
+    ),
+    _ => e,
+  };
 
   /// First Spotify track with the candidate's name and artist, or null.
   Future<SpotifyPlaylistItemDto?> _findOnSpotify(MusicTrack candidate) async {
@@ -995,15 +1003,17 @@ class DiscoverRepository {
 
   /// Ids and name+artist keys of every song in the main playlist.
   ///
-  /// A track with several artists gets one key per artist, so a Last.fm
+  /// A track with several artists gets one key per artist, so a
   /// candidate credited to any of them is recognised.
   Future<({Set<String> ids, Set<String> keys})> _ownedSongs() async {
-    final rows = await _db.customSelect(
-      'SELECT t.id AS id, t.name AS name, a.name AS artist '
-      'FROM tracks t '
-      'JOIN track_artists ta ON ta.track_id = t.id '
-      'JOIN artists a ON a.id = ta.artist_id',
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT t.id AS id, t.name AS name, a.name AS artist '
+          'FROM tracks t '
+          'JOIN track_artists ta ON ta.track_id = t.id '
+          'JOIN artists a ON a.id = ta.artist_id',
+        )
+        .get();
 
     final ids = <String>{};
     final keys = <String>{};
@@ -1012,14 +1022,15 @@ class DiscoverRepository {
       keys.add(songKey(row.read<String>('name'), row.read<String>('artist')));
     }
     // Tracks without artist rows still count by id.
-    final idRows = await (_db.selectOnly(_db.tracks)
-          ..addColumns([_db.tracks.id]))
-        .get();
+    final idRows = await (_db.selectOnly(
+      _db.tracks,
+    )..addColumns([_db.tracks.id])).get();
     ids.addAll(idRows.map((r) => r.read(_db.tracks.id)!));
     return (ids: ids, keys: keys);
   }
 
-  /// Key used to compare songs across Last.fm, Spotify and the library.
+  /// Key used to compare songs across the music data source, Spotify and
+  /// the library.
   static String songKey(String name, String artist) =>
       '${normalize(name)}|${normalize(artist)}';
 
@@ -1041,14 +1052,14 @@ class DiscoverRepository {
   static String _clean(String text) => text.replaceAll('"', '').trim();
 
   static Track _toTrack(SpotifyPlaylistItemDto item) => Track(
-        id: item.id,
-        uri: item.uri,
-        name: item.name,
-        artistIds: [for (final a in item.artists) a.id],
-        albumId: item.albumId,
-        albumName: item.albumName,
-        duration: Duration(milliseconds: item.durationMs),
-        releaseDate: item.releaseDate,
-        coverUrl: item.coverUrl,
-      );
+    id: item.id,
+    uri: item.uri,
+    name: item.name,
+    artistIds: [for (final a in item.artists) a.id],
+    albumId: item.albumId,
+    albumName: item.albumName,
+    duration: Duration(milliseconds: item.durationMs),
+    releaseDate: item.releaseDate,
+    coverUrl: item.coverUrl,
+  );
 }

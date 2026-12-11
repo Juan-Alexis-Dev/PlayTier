@@ -42,8 +42,10 @@ class AboutViewModel extends ChangeNotifier {
       case Ok(:final value):
         _about = value;
       case Error(:final error):
-        _error =
-            describeError(error, fallback: 'Could not load the track info.');
+        _error = describeError(
+          error,
+          fallback: 'Could not load the track info.',
+        );
     }
     _loading = false;
     _notify();

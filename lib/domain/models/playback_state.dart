@@ -82,6 +82,7 @@ class PlaybackState {
   }
 
   @override
-  String toString() => 'PlaybackState($trackName, $position, '
+  String toString() =>
+      'PlaybackState($trackName, $position, '
       '${isPlaying ? 'playing' : 'paused'})';
 }

@@ -1,9 +1,9 @@
-/// An external service (Spotify or Last.fm) is limiting this app's
-/// requests for now; trying again later works.
+/// An external service (Spotify, ListenBrainz or MusicBrainz) is limiting
+/// this app's requests for now; trying again later works.
 class RateLimitedException implements Exception {
   const RateLimitedException(this.service);
 
-  /// `Spotify` or `Last.fm`.
+  /// `Spotify`, `ListenBrainz` or `MusicBrainz`.
   final String service;
 
   @override

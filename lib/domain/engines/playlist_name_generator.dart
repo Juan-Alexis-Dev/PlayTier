@@ -77,7 +77,7 @@ abstract final class PlaylistNameGenerator {
   static String? _date(DateTime? d) => d == null
       ? null
       : '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-          '${d.day.toString().padLeft(2, '0')}';
+            '${d.day.toString().padLeft(2, '0')}';
 
   static String _titleCase(String text) => text
       .split(' ')

@@ -27,7 +27,10 @@ void main() {
 
   test('positionAt does not move while paused', () {
     final later = readAt.add(const Duration(seconds: 10));
-    expect(state(playing: false).positionAt(later), const Duration(seconds: 30));
+    expect(
+      state(playing: false).positionAt(later),
+      const Duration(seconds: 30),
+    );
   });
 
   test('positionAt is capped at the track duration', () {

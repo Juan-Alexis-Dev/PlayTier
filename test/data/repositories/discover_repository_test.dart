@@ -3,10 +3,10 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:playtier/data/repositories/discover_repository.dart';
-import 'package:playtier/data/services/lastfm/lastfm_api_exception.dart';
-import 'package:playtier/data/services/lastfm/lastfm_service.dart';
+import 'package:playtier/data/services/listenbrainz/listenbrainz_api_exception.dart';
 import 'package:playtier/data/services/local/app_database.dart';
 import 'package:playtier/data/services/local/tables.dart';
+import 'package:playtier/data/services/music_data/music_data_source.dart';
 import 'package:playtier/data/services/spotify/dto/spotify_artist_dto.dart';
 import 'package:playtier/data/services/spotify/dto/spotify_playlist_item_dto.dart';
 import 'package:playtier/data/services/spotify/spotify_api_exception.dart';
@@ -19,41 +19,39 @@ import 'package:playtier/domain/models/track.dart';
 
 class MockSpotify extends Mock implements SpotifyApiService {}
 
-class MockLastFm extends Mock implements LastFmService {}
+class MockMusicData extends Mock implements MusicDataSource {}
 
 SpotifyPlaylistItemDto dto(
   String id,
   String name, {
   List<String> artists = const ['Muse'],
-}) =>
-    SpotifyPlaylistItemDto(
-      id: id,
-      uri: 'spotify:track:$id',
-      name: name,
-      durationMs: 200000,
-      albumId: 'al-$id',
-      albumName: 'Album $id',
-      releaseDate: '2009',
-      coverUrl: 'https://img/$id',
-      artists: [
-        for (final (i, a) in artists.indexed)
-          SpotifyArtistDto(id: 'ar-$id-$i', name: a),
-      ],
-    );
+}) => SpotifyPlaylistItemDto(
+  id: id,
+  uri: 'spotify:track:$id',
+  name: name,
+  durationMs: 200000,
+  albumId: 'al-$id',
+  albumName: 'Album $id',
+  releaseDate: '2009',
+  coverUrl: 'https://img/$id',
+  artists: [
+    for (final (i, a) in artists.indexed)
+      SpotifyArtistDto(id: 'ar-$id-$i', name: a),
+  ],
+);
 
-LastFmTrack lf(String name, [String artist = 'Muse']) =>
+MusicTrack mt(String name, [String artist = 'Muse']) =>
     (name: name, artist: artist);
 
 /// Shufflers for tests: no change, or reversed (a "different" random).
 void keepOrder(List<Object?> list) {}
 
-void reverseOrder(List<Object?> list) =>
-    list.setAll(0, list.reversed.toList());
+void reverseOrder(List<Object?> list) => list.setAll(0, list.reversed.toList());
 
 void main() {
   late AppDatabase db;
   late MockSpotify api;
-  late MockLastFm lastFm;
+  late MockMusicData musicData;
   late DiscoverRepository repo;
 
   /// Spotify answers by query: `track:"<name>" artist:"<artist>"`.
@@ -63,54 +61,66 @@ void main() {
       'track:"$name" artist:"$artist"';
 
   void stubSearch() {
-    when(() => api.searchTracks(
-          any(),
-          limit: any(named: 'limit'),
-          offset: any(named: 'offset'),
-        )).thenAnswer((invocation) async {
+    when(
+      () => api.searchTracks(
+        any(),
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+      ),
+    ).thenAnswer((invocation) async {
       final query = invocation.positionalArguments.first as String;
       return spotify[query] ?? const [];
     });
   }
 
-  int searchCount() => verify(() => api.searchTracks(
-        any(),
-        limit: any(named: 'limit'),
-        offset: any(named: 'offset'),
-      )).callCount;
+  int searchCount() => verify(
+    () => api.searchTracks(
+      any(),
+      limit: any(named: 'limit'),
+      offset: any(named: 'offset'),
+    ),
+  ).callCount;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     api = MockSpotify();
-    lastFm = MockLastFm();
+    musicData = MockMusicData();
     // Keeps every order, so results are predictable.
     repo = DiscoverRepository(
       api: api,
       db: db,
-      lastFm: lastFm,
+      musicData: musicData,
       shuffle: keepOrder,
     );
     spotify = {};
     stubSearch();
 
     // Main playlist: "Starlight" by Muse (id 'own').
-    await db.into(db.tracks).insert(TracksCompanion.insert(
-          id: 'own',
-          uri: 'spotify:track:own',
-          name: 'Starlight',
-          albumId: 'al',
-          albumName: 'Black Holes',
-          durationMs: 240000,
-          position: 0,
-        ));
+    await db
+        .into(db.tracks)
+        .insert(
+          TracksCompanion.insert(
+            id: 'own',
+            uri: 'spotify:track:own',
+            name: 'Starlight',
+            albumId: 'al',
+            albumName: 'Black Holes',
+            durationMs: 240000,
+            position: 0,
+          ),
+        );
     await db
         .into(db.artists)
         .insert(ArtistsCompanion.insert(id: 'muse', name: 'Muse'));
-    await db.into(db.trackArtists).insert(TrackArtistsCompanion.insert(
-          trackId: 'own',
-          artistId: 'muse',
-          position: 0,
-        ));
+    await db
+        .into(db.trackArtists)
+        .insert(
+          TrackArtistsCompanion.insert(
+            trackId: 'own',
+            artistId: 'muse',
+            position: 0,
+          ),
+        );
   });
   tearDown(() => db.close());
 
@@ -135,10 +145,10 @@ void main() {
     });
   });
 
-  test('isAvailable depends on Last.fm', () {
+  test('isAvailable depends on the music data source', () {
     expect(repo.isAvailable, isTrue);
     expect(
-      DiscoverRepository(api: api, db: db, lastFm: null).isAvailable,
+      DiscoverRepository(api: api, db: db, musicData: null).isAvailable,
       isFalse,
     );
   });
@@ -150,7 +160,7 @@ void main() {
     ];
 
     final results = okValue(
-      await repo.matchTracks([lf('Uprising'), lf('Creep', 'Radiohead')]),
+      await repo.matchTracks([mt('Uprising'), mt('Creep', 'Radiohead')]),
     );
 
     expect(results.map((r) => r.track.id), ['t1', 't2']);
@@ -164,13 +174,15 @@ void main() {
   });
 
   test('searches with field filters, 5 results and no quotes', () async {
-    await repo.matchTracks([lf('Say "Hi"', 'The "Band"')]);
+    await repo.matchTracks([mt('Say "Hi"', 'The "Band"')]);
 
-    verify(() => api.searchTracks(
-          'track:"Say Hi" artist:"The Band"',
-          limit: 5,
-          offset: 0,
-        )).called(1);
+    verify(
+      () => api.searchTracks(
+        'track:"Say Hi" artist:"The Band"',
+        limit: 5,
+        offset: 0,
+      ),
+    ).called(1);
   });
 
   test('picks the first result with the same name and artist', () async {
@@ -180,7 +192,7 @@ void main() {
       dto('real', 'Uprising', artists: ['Muse', 'Guest']),
     ];
 
-    final results = okValue(await repo.matchTracks([lf('Uprising')]));
+    final results = okValue(await repo.matchTracks([mt('Uprising')]));
     expect(results.single.track.id, 'real');
   });
 
@@ -190,55 +202,62 @@ void main() {
       dto('y', 'Uprising', artists: ['Other']),
     ];
 
-    expect(okValue(await repo.matchTracks([lf('Uprising')])), isEmpty);
+    expect(okValue(await repo.matchTracks([mt('Uprising')])), isEmpty);
   });
 
   test('a candidate already in main is skipped without searching', () async {
-    final results = okValue(await repo.matchTracks([
-      lf('STARLIGHT'),
-      lf('Starlight - Remastered'),
-    ]));
+    final results = okValue(
+      await repo.matchTracks([mt('STARLIGHT'), mt('Starlight - Remastered')]),
+    );
 
     expect(results, isEmpty);
-    verifyNever(() => api.searchTracks(
-          any(),
-          limit: any(named: 'limit'),
-          offset: any(named: 'offset'),
-        ));
+    verifyNever(
+      () => api.searchTracks(
+        any(),
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+      ),
+    );
   });
 
   test('excludes Spotify tracks whose id is in main', () async {
-    // Last.fm uses another name, but Spotify returns the owned track.
+    // The music data source uses another name, but Spotify returns the
+    // owned track.
     spotify[q('Starlight Live')] = [dto('own', 'Starlight Live')];
 
-    expect(okValue(await repo.matchTracks([lf('Starlight Live')])), isEmpty);
+    expect(okValue(await repo.matchTracks([mt('Starlight Live')])), isEmpty);
   });
 
   test('excludes an owned song found through a featured artist', () async {
-    // Last.fm credits the guest; Spotify's main artist is Muse.
+    // The music data source credits the guest; Spotify's main artist is
+    // Muse.
     spotify[q('Starlight', 'Guest')] = [
       dto('feat', 'Starlight', artists: ['Muse', 'Guest']),
     ];
 
     expect(
-      okValue(await repo.matchTracks([lf('Starlight', 'Guest')])),
+      okValue(await repo.matchTracks([mt('Starlight', 'Guest')])),
       isEmpty,
     );
   });
 
-  test('repeated candidates (same normalized song) are searched once',
-      () async {
-    spotify[q('Uprising')] = [dto('t1', 'Uprising')];
+  test(
+    'repeated candidates (same normalized song) are searched once',
+    () async {
+      spotify[q('Uprising')] = [dto('t1', 'Uprising')];
 
-    final results = okValue(await repo.matchTracks([
-      lf('Uprising'),
-      lf('uprising'),
-      lf('Uprising - Live'),
-    ]));
+      final results = okValue(
+        await repo.matchTracks([
+          mt('Uprising'),
+          mt('uprising'),
+          mt('Uprising - Live'),
+        ]),
+      );
 
-    expect(results.map((r) => r.track.id), ['t1']);
-    expect(searchCount(), 1);
-  });
+      expect(results.map((r) => r.track.id), ['t1']);
+      expect(searchCount(), 1);
+    },
+  );
 
   test('the same Spotify song from two candidates is kept once', () async {
     spotify[q('Uprising')] = [dto('t1', 'Uprising')];
@@ -251,23 +270,24 @@ void main() {
       dto('t1-single', 'Uprising', artists: ['Muse', 'Other']),
     ];
 
-    final results = okValue(await repo.matchTracks([
-      lf('Uprising'),
-      lf('Uprising', 'Guest'),
-      lf('Uprising', 'Other'),
-    ]));
+    final results = okValue(
+      await repo.matchTracks([
+        mt('Uprising'),
+        mt('Uprising', 'Guest'),
+        mt('Uprising', 'Other'),
+      ]),
+    );
 
     expect(results.map((r) => r.track.id), ['t1']);
   });
 
   test('stops at maxTracks and does not search more batches', () async {
-    final candidates = [for (var i = 0; i < 12; i++) lf('Song $i')];
+    final candidates = [for (var i = 0; i < 12; i++) mt('Song $i')];
     for (var i = 0; i < 12; i++) {
       spotify[q('Song $i')] = [dto('s$i', 'Song $i')];
     }
 
-    final results =
-        okValue(await repo.matchTracks(candidates, maxTracks: 3));
+    final results = okValue(await repo.matchTracks(candidates, maxTracks: 3));
 
     expect(results.map((r) => r.track.id), ['s0', 's1', 's2']);
     // One batch of parallel searches.
@@ -279,25 +299,29 @@ void main() {
   });
 
   test('a Spotify error returns Error', () async {
-    when(() => api.searchTracks(
-          any(),
-          limit: any(named: 'limit'),
-          offset: any(named: 'offset'),
-        )).thenThrow(const SpotifyApiException(500, 'boom'));
+    when(
+      () => api.searchTracks(
+        any(),
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+      ),
+    ).thenThrow(const SpotifyApiException(500, 'boom'));
 
     expect(
-      await repo.matchTracks([lf('Uprising')]),
+      await repo.matchTracks([mt('Uprising')]),
       isA<Error<List<SearchResult>>>(),
     );
   });
 
   group('rate limits and cache', () {
     void throwFor(Set<String> queries, Exception error) {
-      when(() => api.searchTracks(
-            any(),
-            limit: any(named: 'limit'),
-            offset: any(named: 'offset'),
-          )).thenAnswer((invocation) async {
+      when(
+        () => api.searchTracks(
+          any(),
+          limit: any(named: 'limit'),
+          offset: any(named: 'offset'),
+        ),
+      ).thenAnswer((invocation) async {
         final query = invocation.positionalArguments.first as String;
         if (queries.contains(query)) throw error;
         return spotify[query] ?? const [];
@@ -306,7 +330,7 @@ void main() {
 
     test('a second run re-uses the matches instead of searching', () async {
       spotify[q('Uprising')] = [dto('t1', 'Uprising')];
-      final candidates = [lf('Uprising'), lf('Nothing Here')];
+      final candidates = [mt('Uprising'), mt('Nothing Here')];
 
       await repo.matchTracks(candidates);
       final again = okValue(await repo.matchTracks(candidates));
@@ -320,41 +344,43 @@ void main() {
         DiscoverRepository(
           api: api,
           db: db,
-          lastFm: lastFm,
+          musicData: musicData,
           shuffle: keepOrder,
           clock: clock,
         );
 
-    test('matches are kept on disk: a new session does not search again',
-        () async {
-      spotify[q('Uprising')] = [
-        dto('t1', 'Uprising', artists: ['Muse', 'Guest']),
-      ];
-      final candidates = [lf('Uprising'), lf('Nothing Here')];
-      await repo.matchTracks(candidates);
+    test(
+      'matches are kept on disk: a new session does not search again',
+      () async {
+        spotify[q('Uprising')] = [
+          dto('t1', 'Uprising', artists: ['Muse', 'Guest']),
+        ];
+        final candidates = [mt('Uprising'), mt('Nothing Here')];
+        await repo.matchTracks(candidates);
 
-      // Like reopening the app: a new repository on the same database.
-      final again = okValue(await newRepo().matchTracks(candidates));
+        // Like reopening the app: a new repository on the same database.
+        final again = okValue(await newRepo().matchTracks(candidates));
 
-      expect(searchCount(), 2); // only the first session searched
-      final hit = again.single;
-      expect(hit.track.id, 't1');
-      expect(hit.track.uri, 'spotify:track:t1');
-      expect(hit.track.albumName, 'Album t1');
-      expect(hit.track.coverUrl, 'https://img/t1');
-      expect(hit.track.duration, const Duration(seconds: 200));
-      expect(hit.artistNames, ['Muse', 'Guest']);
-    });
+        expect(searchCount(), 2); // only the first session searched
+        final hit = again.single;
+        expect(hit.track.id, 't1');
+        expect(hit.track.uri, 'spotify:track:t1');
+        expect(hit.track.albumName, 'Album t1');
+        expect(hit.track.coverUrl, 'https://img/t1');
+        expect(hit.track.duration, const Duration(seconds: 200));
+        expect(hit.artistNames, ['Muse', 'Guest']);
+      },
+    );
 
     test('matches older than 30 days are searched again', () async {
       var now = DateTime(2026, 11, 28);
       spotify[q('Uprising')] = [dto('t1', 'Uprising')];
-      await newRepo(clock: () => now).matchTracks([lf('Uprising')]);
+      await newRepo(clock: () => now).matchTracks([mt('Uprising')]);
 
       now = now.add(
         DiscoverRepository.matchCacheMaxAge + const Duration(days: 1),
       );
-      await newRepo(clock: () => now).matchTracks([lf('Uprising')]);
+      await newRepo(clock: () => now).matchTracks([mt('Uprising')]);
 
       expect(searchCount(), 2);
       // The expired row was replaced by the new one.
@@ -366,11 +392,8 @@ void main() {
       for (var i = 0; i < 6; i++) {
         spotify[q('Song $i')] = [dto('s$i', 'Song $i')];
       }
-      throwFor(
-        {q('Song 4')},
-        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
-      );
-      final candidates = [for (var i = 0; i < 6; i++) lf('Song $i')];
+      throwFor({q('Song 4')}, const SpotifyApiException(429, 'QUOTA_EXCEEDED'));
+      final candidates = [for (var i = 0; i < 6; i++) mt('Song $i')];
       await repo.matchTracks(candidates);
       searchCount(); // marks the first session's searches as verified
 
@@ -383,7 +406,7 @@ void main() {
     });
 
     test('stops after maxSearchesPerRun new searches', () async {
-      final candidates = [for (var i = 0; i < 100; i++) lf('Song $i')];
+      final candidates = [for (var i = 0; i < 100; i++) mt('Song $i')];
 
       final results = okValue(await repo.matchTracks(candidates));
 
@@ -396,49 +419,51 @@ void main() {
         spotify[q('Song $i')] = [dto('s$i', 'Song $i')];
       }
       // The second batch (Song 3–5) hits the limit.
-      throwFor(
-        {q('Song 4')},
-        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
-      );
+      throwFor({q('Song 4')}, const SpotifyApiException(429, 'QUOTA_EXCEEDED'));
 
-      final results = okValue(await repo.matchTracks([
-        for (var i = 0; i < 6; i++) lf('Song $i'),
-      ]));
+      final results = okValue(
+        await repo.matchTracks([for (var i = 0; i < 6; i++) mt('Song $i')]),
+      );
 
       expect(results.map((r) => r.track.id), ['s0', 's1', 's2']);
     });
 
-    test('rate limited before any match is a RateLimitedException',
-        () async {
-      throwFor(
-        {q('Uprising')},
-        const SpotifyApiException(429, 'QUOTA_EXCEEDED'),
-      );
+    test('rate limited before any match is a RateLimitedException', () async {
+      throwFor({
+        q('Uprising'),
+      }, const SpotifyApiException(429, 'QUOTA_EXCEEDED'));
 
-      final result = await repo.matchTracks([lf('Uprising')]);
+      final result = await repo.matchTracks([mt('Uprising')]);
 
       expect(
         (result as Error<List<SearchResult>>).error,
-        isA<RateLimitedException>()
-            .having((e) => e.service, 'service', 'Spotify'),
+        isA<RateLimitedException>().having(
+          (e) => e.service,
+          'service',
+          'Spotify',
+        ),
       );
     });
 
-    test('Last.fm rate limit (error 29) is a RateLimitedException',
-        () async {
-      when(() => lastFm.getChartTopTracks(limit: any(named: 'limit')))
-          .thenThrow(
-        const LastFmApiException(429, 'Rate limit exceeded', errorCode: 29),
-      );
+    test(
+      'ListenBrainz rate limit (HTTP 429) is a RateLimitedException',
+      () async {
+        when(
+          () => musicData.getChartTopTracks(limit: any(named: 'limit')),
+        ).thenThrow(const ListenBrainzApiException(429, 'Too many requests'));
 
-      final result = await repo.musicToTry();
+        final result = await repo.musicToTry();
 
-      expect(
-        (result as Error<PlaylistDraft>).error,
-        isA<RateLimitedException>()
-            .having((e) => e.service, 'service', 'Last.fm'),
-      );
-    });
+        expect(
+          (result as Error<PlaylistDraft>).error,
+          isA<RateLimitedException>().having(
+            (e) => e.service,
+            'service',
+            'ListenBrainz',
+          ),
+        );
+      },
+    );
   });
 
   test('interleave takes one item of each list per round', () {
@@ -455,28 +480,41 @@ void main() {
   });
 
   group('newFromYourArtists', () {
-    Future<void> addTrack(String id, String name, List<String> artistIds) async {
-      await db.into(db.tracks).insert(TracksCompanion.insert(
-            id: id,
-            uri: 'spotify:track:$id',
-            name: name,
-            albumId: 'al',
-            albumName: 'Album',
-            durationMs: 200000,
-            position: 1,
-          ));
+    Future<void> addTrack(
+      String id,
+      String name,
+      List<String> artistIds,
+    ) async {
+      await db
+          .into(db.tracks)
+          .insert(
+            TracksCompanion.insert(
+              id: id,
+              uri: 'spotify:track:$id',
+              name: name,
+              albumId: 'al',
+              albumName: 'Album',
+              durationMs: 200000,
+              position: 1,
+            ),
+          );
       for (final (i, artistId) in artistIds.indexed) {
-        await db.into(db.trackArtists).insert(TrackArtistsCompanion.insert(
-              trackId: id,
-              artistId: artistId,
-              position: i,
-            ));
+        await db
+            .into(db.trackArtists)
+            .insert(
+              TrackArtistsCompanion.insert(
+                trackId: id,
+                artistId: artistId,
+                position: i,
+              ),
+            );
       }
     }
 
-    void stubTopTracks(Map<String, List<LastFmTrack>> byArtist) {
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer((invocation) async {
+    void stubTopTracks(Map<String, List<MusicTrack>> byArtist) {
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer((invocation) async {
         final artist = invocation.positionalArguments.first as String;
         return byArtist[artist] ?? const [];
       });
@@ -485,12 +523,12 @@ void main() {
     setUp(() async {
       // Library: Radiohead 2 tracks, Muse 1 (setUp above), Guest only
       // as a featured artist (not a main artist).
-      await db.into(db.artists).insert(
-            ArtistsCompanion.insert(id: 'rh', name: 'Radiohead'),
-          );
-      await db.into(db.artists).insert(
-            ArtistsCompanion.insert(id: 'guest', name: 'Guest'),
-          );
+      await db
+          .into(db.artists)
+          .insert(ArtistsCompanion.insert(id: 'rh', name: 'Radiohead'));
+      await db
+          .into(db.artists)
+          .insert(ArtistsCompanion.insert(id: 'guest', name: 'Guest'));
       await addTrack('rh1', 'Airbag', ['rh', 'guest']);
       await addTrack('rh2', 'No Surprises', ['rh', 'guest']);
     });
@@ -498,22 +536,30 @@ void main() {
     PlaylistDraft draftOf(Result<PlaylistDraft> result) =>
         (result as Ok<PlaylistDraft>).value;
 
-    test('asks Last.fm for the main artists, most tracks first', () async {
-      stubTopTracks({});
+    test(
+      'asks the music data source for the main artists, most first',
+      () async {
+        stubTopTracks({});
 
-      await repo.newFromYourArtists();
+        await repo.newFromYourArtists();
 
-      final calls = verify(() => lastFm.getArtistTopTracks(
+        final calls = verify(
+          () => musicData.getArtistTopTracks(
             captureAny(),
             limit: DiscoverRepository.tracksPerArtist,
-          )).captured;
-      expect(calls, ['Radiohead', 'Muse']);
-    });
+          ),
+        ).captured;
+        expect(calls, ['Radiohead', 'Muse']);
+      },
+    );
 
     test('mixes artists, skips owned tracks and names the draft', () async {
       stubTopTracks({
-        'Radiohead': [lf('Creep', 'Radiohead'), lf('Karma Police', 'Radiohead')],
-        'Muse': [lf('Starlight'), lf('Uprising')], // Starlight is owned
+        'Radiohead': [
+          mt('Creep', 'Radiohead'),
+          mt('Karma Police', 'Radiohead'),
+        ],
+        'Muse': [mt('Starlight'), mt('Uprising')], // Starlight is owned
       });
       spotify[q('Creep', 'Radiohead')] = [
         dto('creep', 'Creep', artists: ['Radiohead']),
@@ -531,8 +577,8 @@ void main() {
 
     test('respects maxTracks', () async {
       stubTopTracks({
-        'Radiohead': [lf('Creep', 'Radiohead')],
-        'Muse': [lf('Uprising')],
+        'Radiohead': [mt('Creep', 'Radiohead')],
+        'Muse': [mt('Uprising')],
       });
       spotify[q('Creep', 'Radiohead')] = [
         dto('creep', 'Creep', artists: ['Radiohead']),
@@ -547,15 +593,15 @@ void main() {
       final shuffled = DiscoverRepository(
         api: api,
         db: db,
-        lastFm: lastFm,
+        musicData: musicData,
         shuffle: reverseOrder,
       );
       stubTopTracks({
         'Radiohead': [
-          lf('Creep', 'Radiohead'),
-          lf('Karma Police', 'Radiohead'),
+          mt('Creep', 'Radiohead'),
+          mt('Karma Police', 'Radiohead'),
         ],
-        'Muse': [lf('Uprising')],
+        'Muse': [mt('Uprising')],
       });
       spotify[q('Creep', 'Radiohead')] = [
         dto('creep', 'Creep', artists: ['Radiohead']),
@@ -580,79 +626,109 @@ void main() {
 
       expect(draft.tracks, isEmpty);
       verifyNever(
-        () => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')),
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
       );
     });
 
-    test('a Last.fm error returns Error', () async {
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenThrow(const LastFmApiException(429, 'Rate limit', errorCode: 29));
+    test('a music data error returns Error', () async {
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenThrow(Exception('Rate limit'));
 
-      expect(
-        await repo.newFromYourArtists(),
-        isA<Error<PlaylistDraft>>(),
-      );
+      expect(await repo.newFromYourArtists(), isA<Error<PlaylistDraft>>());
     });
 
-    test('without Last.fm returns Error and calls nothing', () async {
-      final noLastFm = DiscoverRepository(api: api, db: db, lastFm: null);
+    test(
+      'without a music data source returns Error and calls nothing',
+      () async {
+        final noMusicData = DiscoverRepository(
+          api: api,
+          db: db,
+          musicData: null,
+        );
 
-      expect(
-        await noLastFm.newFromYourArtists(),
-        isA<Error<PlaylistDraft>>(),
-      );
-      verifyNever(() => api.searchTracks(
+        expect(
+          await noMusicData.newFromYourArtists(),
+          isA<Error<PlaylistDraft>>(),
+        );
+        verifyNever(
+          () => api.searchTracks(
             any(),
             limit: any(named: 'limit'),
             offset: any(named: 'offset'),
-          ));
-    });
+          ),
+        );
+      },
+    );
   });
 
   group('newFromYourGenres', () {
-    Future<void> addTrack(String id, String name, List<String> artistIds) async {
-      await db.into(db.tracks).insert(TracksCompanion.insert(
-            id: id,
-            uri: 'spotify:track:$id',
-            name: name,
-            albumId: 'al',
-            albumName: 'Album',
-            durationMs: 200000,
-            position: 1,
-          ));
+    Future<void> addTrack(
+      String id,
+      String name,
+      List<String> artistIds,
+    ) async {
+      await db
+          .into(db.tracks)
+          .insert(
+            TracksCompanion.insert(
+              id: id,
+              uri: 'spotify:track:$id',
+              name: name,
+              albumId: 'al',
+              albumName: 'Album',
+              durationMs: 200000,
+              position: 1,
+            ),
+          );
       for (final (i, artistId) in artistIds.indexed) {
-        await db.into(db.trackArtists).insert(TrackArtistsCompanion.insert(
-              trackId: id,
-              artistId: artistId,
-              position: i,
-            ));
+        await db
+            .into(db.trackArtists)
+            .insert(
+              TrackArtistsCompanion.insert(
+                trackId: id,
+                artistId: artistId,
+                position: i,
+              ),
+            );
       }
     }
 
     Future<void> addArtist(String id, String name, List<String> genres) async {
-      await db.into(db.artists).insert(
+      await db
+          .into(db.artists)
+          .insert(
             ArtistsCompanion.insert(id: id, name: name),
             mode: InsertMode.insertOrIgnore,
           );
       for (final genre in genres) {
-        await db.into(db.artistGenres).insert(ArtistGenresCompanion.insert(
-              artistId: id,
-              genre: genre,
-              source: GenreSource.lastFm,
-            ));
+        await db
+            .into(db.artistGenres)
+            .insert(
+              ArtistGenresCompanion.insert(
+                artistId: id,
+                genre: genre,
+                source: GenreSource.musicBrainz,
+              ),
+            );
       }
     }
 
-    void stubLastFm({
-      Map<String, List<LastFmTrack>> byArtist = const {},
-      Map<String, List<LastFmTrack>> byTag = const {},
+    void stubMusicData({
+      Map<String, List<MusicTrack>> byArtist = const {},
+      Map<String, List<MusicTrack>> byTag = const {},
     }) {
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer((invocation) async =>
-              byArtist[invocation.positionalArguments.first] ?? const []);
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer((invocation) async =>
-              byTag[invocation.positionalArguments.first] ?? const []);
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer(
+        (invocation) async =>
+            byArtist[invocation.positionalArguments.first] ?? const [],
+      );
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .thenAnswer(
+            (invocation) async =>
+                byTag[invocation.positionalArguments.first] ?? const [],
+          );
     }
 
     PlaylistDraft draftOf(Result<PlaylistDraft> result) =>
@@ -672,41 +748,44 @@ void main() {
     });
 
     test('asks for the top genres and their main artists', () async {
-      stubLastFm();
+      stubMusicData();
 
       await repo.newFromYourGenres();
 
       // alternative: Radiohead (2), then Muse/Placebo tie → Muse by name.
       // rock: only Muse is a main artist; Muse is asked once.
       expect(
-        verify(() => lastFm.getArtistTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerArtist,
-            )).captured,
+        verify(
+          () => musicData.getArtistTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerArtist,
+          ),
+        ).captured,
         ['Radiohead', 'Muse'],
       );
       expect(
-        verify(() => lastFm.getTagTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerTag,
-            )).captured,
+        verify(
+          () => musicData.getTagTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerTag,
+          ),
+        ).captured,
         ['alternative', 'rock'],
       );
     });
 
-    test('first your artists (half), then any artist of the genres',
-        () async {
-      stubLastFm(
+    test('first your artists (half), then any artist of the genres', () async {
+      stubMusicData(
         byArtist: {
           'Radiohead': [
-            lf('Creep', 'Radiohead'),
-            lf('Karma Police', 'Radiohead'),
+            mt('Creep', 'Radiohead'),
+            mt('Karma Police', 'Radiohead'),
           ],
-          'Muse': [lf('Starlight'), lf('Uprising')], // Starlight is owned
+          'Muse': [mt('Starlight'), mt('Uprising')], // Starlight is owned
         },
         byTag: {
-          'alternative': [lf('Uprising'), lf('Song A', 'Band A')],
-          'rock': [lf('Song B', 'Band B'), lf('Airbag', 'Radiohead')],
+          'alternative': [mt('Uprising'), mt('Song A', 'Band A')],
+          'rock': [mt('Song B', 'Band B'), mt('Airbag', 'Radiohead')],
         },
       );
       spotify[q('Creep', 'Radiohead')] = [
@@ -732,13 +811,11 @@ void main() {
     });
 
     test('part 2 fills the list when part 1 finds less', () async {
-      stubLastFm(byTag: {
-        'alternative': [
-          lf('A1', 'Band'),
-          lf('A2', 'Band'),
-          lf('A3', 'Band'),
-        ],
-      });
+      stubMusicData(
+        byTag: {
+          'alternative': [mt('A1', 'Band'), mt('A2', 'Band'), mt('A3', 'Band')],
+        },
+      );
       for (final name in ['A1', 'A2', 'A3']) {
         spotify[q(name, 'Band')] = [
           dto(name.toLowerCase(), name, artists: ['Band']),
@@ -752,12 +829,12 @@ void main() {
 
     test('both parts share one budget of 40 searches', () async {
       // Nothing matches on Spotify: every candidate costs a search.
-      stubLastFm(
+      stubMusicData(
         byArtist: {
-          'Radiohead': [for (var i = 0; i < 30; i++) lf('R$i', 'Radiohead')],
+          'Radiohead': [for (var i = 0; i < 30; i++) mt('R$i', 'Radiohead')],
         },
         byTag: {
-          'alternative': [for (var i = 0; i < 60; i++) lf('T$i', 'Band')],
+          'alternative': [for (var i = 0; i < 60; i++) mt('T$i', 'Band')],
         },
       );
 
@@ -768,9 +845,11 @@ void main() {
     });
 
     test('each run gets its own budget', () async {
-      stubLastFm(byTag: {
-        'alternative': [for (var i = 0; i < 100; i++) lf('T$i', 'Band')],
-      });
+      stubMusicData(
+        byTag: {
+          'alternative': [for (var i = 0; i < 100; i++) mt('T$i', 'Band')],
+        },
+      );
 
       await repo.newFromYourGenres();
       expect(searchCount(), DiscoverRepository.maxSearchesPerRun);
@@ -781,30 +860,30 @@ void main() {
 
     test('no genres yet returns an empty draft without calls', () async {
       await db.delete(db.artistGenres).go();
-      stubLastFm();
+      stubMusicData();
 
       expect(draftOf(await repo.newFromYourGenres()).tracks, isEmpty);
       verifyNever(
-        () => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')),
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
       );
       verifyNever(
-        () => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')),
+        () => musicData.getTagTopTracks(any(), limit: any(named: 'limit')),
       );
     });
 
-    test('a Last.fm error returns Error', () async {
-      stubLastFm();
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
-          .thenThrow(const LastFmApiException(500, 'down'));
+    test('a music data error returns Error', () async {
+      stubMusicData();
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .thenThrow(Exception('down'));
 
       expect(await repo.newFromYourGenres(), isA<Error<PlaylistDraft>>());
     });
 
-    test('without Last.fm returns Error', () async {
-      final noLastFm = DiscoverRepository(api: api, db: db, lastFm: null);
+    test('without a music data source returns Error', () async {
+      final noMusicData = DiscoverRepository(api: api, db: db, musicData: null);
 
       expect(
-        await noLastFm.newFromYourGenres(),
+        await noMusicData.newFromYourGenres(),
         isA<Error<PlaylistDraft>>(),
       );
     });
@@ -831,36 +910,40 @@ void main() {
   });
 
   group('musicYouCouldLike', () {
-    void stubLastFm({
-      Map<String, List<LastFmTrack>> similarTracks = const {},
-      Map<String, List<LastFmSimilarArtist>> similarArtists = const {},
+    void stubMusicData({
+      Map<String, List<MusicTrack>> similarTracks = const {},
+      Map<String, List<SimilarArtist>> similarArtists = const {},
       Map<String, List<String>> similarTags = const {},
-      Map<String, List<LastFmTrack>> artistTop = const {},
-      Map<String, List<LastFmTrack>> tagTop = const {},
+      Map<String, List<MusicTrack>> artistTop = const {},
+      Map<String, List<MusicTrack>> tagTop = const {},
     }) {
-      when(() => lastFm.getSimilarTracks(
-            any(),
-            any(),
-            limit: any(named: 'limit'),
-          )).thenAnswer((i) async {
+      when(
+        () => musicData.getSimilarTracks(
+          any(),
+          any(),
+          limit: any(named: 'limit'),
+        ),
+      ).thenAnswer((i) async {
         final key = '${i.positionalArguments[0]}|${i.positionalArguments[1]}';
         return similarTracks[key] ?? const [];
       });
-      when(() => lastFm.getSimilarArtists(any(), limit: any(named: 'limit')))
+      when(() => musicData.getSimilarArtists(any(), limit: any(named: 'limit')))
           .thenAnswer(
-        (i) async => similarArtists[i.positionalArguments.first] ?? const [],
-      );
-      when(() => lastFm.getSimilarTags(any())).thenAnswer(
+            (i) async =>
+                similarArtists[i.positionalArguments.first] ?? const [],
+          );
+      when(() => musicData.getSimilarTags(any())).thenAnswer(
         (i) async => similarTags[i.positionalArguments.first] ?? const [],
       );
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer(
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer(
         (i) async => artistTop[i.positionalArguments.first] ?? const [],
       );
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
           .thenAnswer(
-        (i) async => tagTop[i.positionalArguments.first] ?? const [],
-      );
+            (i) async => tagTop[i.positionalArguments.first] ?? const [],
+          );
     }
 
     PlaylistDraft draftOf(Result<PlaylistDraft> result) =>
@@ -870,102 +953,125 @@ void main() {
       // Library: "Starlight" by Muse (setUp above, position 0, level 3)
       // and "Airbag" by Radiohead (position 1, level 5). Both artists
       // are "alternative".
-      await db.into(db.artists).insert(
-            ArtistsCompanion.insert(id: 'rh', name: 'Radiohead'),
+      await db
+          .into(db.artists)
+          .insert(ArtistsCompanion.insert(id: 'rh', name: 'Radiohead'));
+      await db
+          .into(db.tracks)
+          .insert(
+            TracksCompanion.insert(
+              id: 'rh1',
+              uri: 'spotify:track:rh1',
+              name: 'Airbag',
+              albumId: 'al',
+              albumName: 'OK Computer',
+              durationMs: 280000,
+              position: 1,
+            ),
           );
-      await db.into(db.tracks).insert(TracksCompanion.insert(
-            id: 'rh1',
-            uri: 'spotify:track:rh1',
-            name: 'Airbag',
-            albumId: 'al',
-            albumName: 'OK Computer',
-            durationMs: 280000,
-            position: 1,
-          ));
-      await db.into(db.trackArtists).insert(TrackArtistsCompanion.insert(
-            trackId: 'rh1',
-            artistId: 'rh',
-            position: 0,
-          ));
+      await db
+          .into(db.trackArtists)
+          .insert(
+            TrackArtistsCompanion.insert(
+              trackId: 'rh1',
+              artistId: 'rh',
+              position: 0,
+            ),
+          );
       for (final (id, level) in [('own', 3), ('rh1', 5)]) {
-        await db.into(db.trackLevels).insert(
+        await db
+            .into(db.trackLevels)
+            .insert(
               TrackLevelsCompanion.insert(trackId: id, level: Value(level)),
             );
       }
       for (final artistId in ['muse', 'rh']) {
-        await db.into(db.artistGenres).insert(ArtistGenresCompanion.insert(
-              artistId: artistId,
-              genre: 'alternative',
-              source: GenreSource.lastFm,
-            ));
+        await db
+            .into(db.artistGenres)
+            .insert(
+              ArtistGenresCompanion.insert(
+                artistId: artistId,
+                genre: 'alternative',
+                source: GenreSource.musicBrainz,
+              ),
+            );
       }
     });
 
-    test('uses favourite tracks, top artists and top genres as seeds',
-        () async {
-      stubLastFm();
+    test(
+      'uses favourite tracks, top artists and top genres as seeds',
+      () async {
+        stubMusicData();
 
-      await repo.musicYouCouldLike();
+        await repo.musicYouCouldLike();
 
-      // Highest level first: Airbag (5) before Starlight (3).
-      expect(
-        verify(() => lastFm.getSimilarTracks(
+        // Highest level first: Airbag (5) before Starlight (3).
+        expect(
+          verify(
+            () => musicData.getSimilarTracks(
               captureAny(),
               captureAny(),
               limit: DiscoverRepository.similarTracksPerSeed,
-            )).captured,
-        ['Radiohead', 'Airbag', 'Muse', 'Starlight'],
-      );
-      expect(
-        verify(() => lastFm.getSimilarArtists(
+            ),
+          ).captured,
+          ['Radiohead', 'Airbag', 'Muse', 'Starlight'],
+        );
+        expect(
+          verify(
+            () => musicData.getSimilarArtists(
               captureAny(),
               limit: DiscoverRepository.similarArtistsPerSeed,
-            )).captured,
-        ['Muse', 'Radiohead'],
-      );
-      expect(
-        verify(() => lastFm.getSimilarTags(captureAny())).captured,
-        ['alternative'],
-      );
-    });
+            ),
+          ).captured,
+          ['Muse', 'Radiohead'],
+        );
+        expect(verify(() => musicData.getSimilarTags(captureAny())).captured, [
+          'alternative',
+        ]);
+      },
+    );
 
     test('another shuffle uses other seeds', () async {
       final shuffled = DiscoverRepository(
         api: api,
         db: db,
-        lastFm: lastFm,
+        musicData: musicData,
         shuffle: reverseOrder,
       );
-      stubLastFm();
+      stubMusicData();
 
       await shuffled.musicYouCouldLike();
 
       // Pool order reversed: Starlight before Airbag, Radiohead before Muse.
       expect(
-        verify(() => lastFm.getSimilarTracks(
-              captureAny(),
-              captureAny(),
-              limit: any(named: 'limit'),
-            )).captured,
+        verify(
+          () => musicData.getSimilarTracks(
+            captureAny(),
+            captureAny(),
+            limit: any(named: 'limit'),
+          ),
+        ).captured,
         ['Muse', 'Starlight', 'Radiohead', 'Airbag'],
       );
       expect(
-        verify(() => lastFm.getSimilarArtists(
-              captureAny(),
-              limit: any(named: 'limit'),
-            )).captured,
+        verify(
+          () => musicData.getSimilarArtists(
+            captureAny(),
+            limit: any(named: 'limit'),
+          ),
+        ).captured,
         ['Radiohead', 'Muse'],
       );
     });
 
     test('mixes similar tracks, new artists and similar genres', () async {
-      stubLastFm(
+      stubMusicData(
         similarTracks: {
           'Radiohead|Airbag': [
-            lf('Creep', 'Radiohead'),
-            lf('Starlight'), // owned
+            mt('Creep', 'Radiohead'),
+            mt('Starlight'), // owned
           ],
-          'Muse|Starlight': [lf('Supermassive')],
+          'Muse|Starlight': [mt('Supermassive')],
         },
         similarArtists: {
           'Muse': [
@@ -982,11 +1088,11 @@ void main() {
           'alternative': ['Indie', 'Alternative'], // the seed is skipped
         },
         artistTop: {
-          'Coldplay': [lf('Yellow', 'Coldplay')],
-          'Placebo': [lf('Every You', 'Placebo')],
+          'Coldplay': [mt('Yellow', 'Coldplay')],
+          'Placebo': [mt('Every You', 'Placebo')],
         },
         tagTop: {
-          'indie': [lf('Song I', 'Band I')],
+          'indie': [mt('Song I', 'Band I')],
         },
       );
       for (final (id, name, artist) in [
@@ -996,29 +1102,38 @@ void main() {
         ('every', 'Every You', 'Placebo'),
         ('songi', 'Song I', 'Band I'),
       ]) {
-        spotify[q(name, artist)] = [dto(id, name, artists: [artist])];
+        spotify[q(name, artist)] = [
+          dto(id, name, artists: [artist]),
+        ];
       }
 
       final draft = draftOf(await repo.musicYouCouldLike());
 
       expect(draft.name, 'Music you could like');
-      expect(
-        draft.tracks.map((t) => t.id),
-        ['creep', 'yellow', 'songi', 'super', 'every'],
-      );
+      expect(draft.tracks.map((t) => t.id), [
+        'creep',
+        'yellow',
+        'songi',
+        'super',
+        'every',
+      ]);
       // New artists by total match: Coldplay (1.1), Placebo (0.8).
       expect(
-        verify(() => lastFm.getArtistTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerNewArtist,
-            )).captured,
+        verify(
+          () => musicData.getArtistTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerNewArtist,
+          ),
+        ).captured,
         ['Coldplay', 'Placebo'],
       );
       expect(
-        verify(() => lastFm.getTagTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerNewGenre,
-            )).captured,
+        verify(
+          () => musicData.getTagTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerNewGenre,
+          ),
+        ).captured,
         ['indie'],
       );
     });
@@ -1027,52 +1142,53 @@ void main() {
       await db.delete(db.trackArtists).go();
       await db.delete(db.artistGenres).go();
       await db.delete(db.tracks).go();
-      stubLastFm();
+      stubMusicData();
 
       expect(draftOf(await repo.musicYouCouldLike()).tracks, isEmpty);
-      verifyZeroInteractions(lastFm);
+      verifyZeroInteractions(musicData);
     });
 
-    test('a Last.fm error returns Error', () async {
-      stubLastFm();
-      when(() => lastFm.getSimilarArtists(any(), limit: any(named: 'limit')))
-          .thenThrow(const LastFmApiException(500, 'down'));
+    test('a music data error returns Error', () async {
+      stubMusicData();
+      when(() => musicData.getSimilarArtists(any(), limit: any(named: 'limit')))
+          .thenThrow(Exception('down'));
 
       expect(await repo.musicYouCouldLike(), isA<Error<PlaylistDraft>>());
     });
 
-    test('without Last.fm returns Error', () async {
-      final noLastFm = DiscoverRepository(api: api, db: db, lastFm: null);
+    test('without a music data source returns Error', () async {
+      final noMusicData = DiscoverRepository(api: api, db: db, musicData: null);
 
       expect(
-        await noLastFm.musicYouCouldLike(),
+        await noMusicData.musicYouCouldLike(),
         isA<Error<PlaylistDraft>>(),
       );
     });
   });
 
   group('musicToTry', () {
-    void stubLastFm({
-      List<LastFmTrack> chartTracks = const [],
+    void stubMusicData({
+      List<MusicTrack> chartTracks = const [],
       List<String> chartArtists = const [],
       List<String> chartTags = const [],
-      Map<String, List<LastFmTrack>> artistTop = const {},
-      Map<String, List<LastFmTrack>> tagTop = const {},
+      Map<String, List<MusicTrack>> artistTop = const {},
+      Map<String, List<MusicTrack>> tagTop = const {},
     }) {
-      when(() => lastFm.getChartTopTracks(limit: any(named: 'limit')))
+      when(() => musicData.getChartTopTracks(limit: any(named: 'limit')))
           .thenAnswer((_) async => chartTracks);
-      when(() => lastFm.getChartTopArtists(limit: any(named: 'limit')))
+      when(() => musicData.getChartTopArtists(limit: any(named: 'limit')))
           .thenAnswer((_) async => chartArtists);
-      when(() => lastFm.getChartTopTags(limit: any(named: 'limit')))
+      when(() => musicData.getChartTopTags(limit: any(named: 'limit')))
           .thenAnswer((_) async => chartTags);
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer(
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer(
         (i) async => artistTop[i.positionalArguments.first] ?? const [],
       );
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
           .thenAnswer(
-        (i) async => tagTop[i.positionalArguments.first] ?? const [],
-      );
+            (i) async => tagTop[i.positionalArguments.first] ?? const [],
+          );
     }
 
     PlaylistDraft draftOf(Result<PlaylistDraft> result) =>
@@ -1081,33 +1197,37 @@ void main() {
     setUp(() async {
       // Library: Muse ("Starlight", setUp above) with genres rock, hip-hop.
       for (final genre in ['rock', 'hip-hop']) {
-        await db.into(db.artistGenres).insert(ArtistGenresCompanion.insert(
-              artistId: 'muse',
-              genre: genre,
-              source: GenreSource.lastFm,
-            ));
+        await db
+            .into(db.artistGenres)
+            .insert(
+              ArtistGenresCompanion.insert(
+                artistId: 'muse',
+                genre: genre,
+                source: GenreSource.musicBrainz,
+              ),
+            );
       }
     });
 
     test('mixes chart tracks, new artists and new genres', () async {
-      stubLastFm(
+      stubMusicData(
         chartTracks: [
-          lf('Uprising'), // artist in the library
-          lf('Starlight'), // owned
-          lf('Hit 1', 'Star A'),
-          lf('Hit 2', 'Star B'),
+          mt('Uprising'), // artist in the library
+          mt('Starlight'), // owned
+          mt('Hit 1', 'Star A'),
+          mt('Hit 2', 'Star B'),
         ],
         chartArtists: ['Muse', 'Star C', 'Star D'],
         chartTags: ['seen live', 'Hip Hop', 'Rock', 'K-Pop', 'jazz'],
         artistTop: {
-          'Star C': [lf('C1', 'Star C')],
-          'Star D': [lf('D1', 'Star D')],
+          'Star C': [mt('C1', 'Star C')],
+          'Star D': [mt('D1', 'Star D')],
         },
         tagTop: {
-          'k-pop': [lf('K1', 'Band K')],
+          'k-pop': [mt('K1', 'Band K')],
           'jazz': [
-            lf('J1', 'Band J'),
-            lf('Supermassive'), // by Muse, in the library
+            mt('J1', 'Band J'),
+            mt('Supermassive'), // by Muse, in the library
           ],
         },
       );
@@ -1119,23 +1239,29 @@ void main() {
         ('k1', 'K1', 'Band K'),
         ('j1', 'J1', 'Band J'),
       ]) {
-        spotify[q(name, artist)] = [dto(id, name, artists: [artist])];
+        spotify[q(name, artist)] = [
+          dto(id, name, artists: [artist]),
+        ];
       }
 
       final draft = draftOf(await repo.musicToTry());
 
       expect(draft.name, 'Music to try');
-      expect(
-        draft.tracks.map((t) => t.id),
-        ['h1', 'c1', 'k1', 'h2', 'd1', 'j1'],
-      );
+      expect(draft.tracks.map((t) => t.id), [
+        'h1',
+        'c1',
+        'k1',
+        'h2',
+        'd1',
+        'j1',
+      ]);
       // Artists not in the library travel with the draft (preview names).
       expect(draft.artistNames, containsPair('ar-h1-0', 'Star A'));
       expect(draft.artistNames, containsPair('ar-j1-0', 'Band J'));
     });
 
     test('skips your artists and genres (and non-genre tags)', () async {
-      stubLastFm(
+      stubMusicData(
         chartArtists: ['MUSE', 'Star C'],
         // "Hip Hop" = your "hip-hop"; "seen live" is not a genre.
         chartTags: ['seen live', 'Hip Hop', 'rock', 'jazz'],
@@ -1144,108 +1270,116 @@ void main() {
       await repo.musicToTry();
 
       expect(
-        verify(() => lastFm.getArtistTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerChartArtist,
-            )).captured,
+        verify(
+          () => musicData.getArtistTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerChartArtist,
+          ),
+        ).captured,
         ['Star C'],
       );
       expect(
-        verify(() => lastFm.getTagTopTracks(
-              captureAny(),
-              limit: DiscoverRepository.tracksPerNewGenre,
-            )).captured,
+        verify(
+          () => musicData.getTagTopTracks(
+            captureAny(),
+            limit: DiscoverRepository.tracksPerNewGenre,
+          ),
+        ).captured,
         ['jazz'],
       );
     });
 
     test('reads each chart once and limits artists and genres', () async {
-      stubLastFm(
+      stubMusicData(
         chartArtists: [for (var i = 0; i < 8; i++) 'Artist $i'],
         chartTags: [for (var i = 0; i < 6; i++) 'genre $i'],
       );
 
       await repo.musicToTry();
 
-      verify(() => lastFm.getChartTopTracks(
-            limit: DiscoverRepository.chartSize,
-          )).called(1);
-      verify(() => lastFm.getChartTopArtists(
-            limit: DiscoverRepository.chartSize,
-          )).called(1);
-      verify(() => lastFm.getChartTopTags(
-            limit: DiscoverRepository.chartSize,
-          )).called(1);
-      verify(() => lastFm.getArtistTopTracks(
-            any(),
-            limit: any(named: 'limit'),
-          )).called(DiscoverRepository.chartArtistsPerRun);
-      verify(() => lastFm.getTagTopTracks(
-            any(),
-            limit: any(named: 'limit'),
-          )).called(DiscoverRepository.chartGenresPerRun);
+      verify(
+        () => musicData.getChartTopTracks(limit: DiscoverRepository.chartSize),
+      ).called(1);
+      verify(
+        () => musicData.getChartTopArtists(limit: DiscoverRepository.chartSize),
+      ).called(1);
+      verify(
+        () => musicData.getChartTopTags(limit: DiscoverRepository.chartSize),
+      ).called(1);
+      verify(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).called(DiscoverRepository.chartArtistsPerRun);
+      verify(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .called(DiscoverRepository.chartGenresPerRun);
     });
 
-    test('picks chart artists and genres at random among the new ones',
-        () async {
-      final shuffled = DiscoverRepository(
-        api: api,
-        db: db,
-        lastFm: lastFm,
-        shuffle: reverseOrder,
-      );
-      stubLastFm(
-        chartArtists: ['Muse', for (var i = 0; i < 8; i++) 'Artist $i'],
-        chartTags: ['rock', for (var i = 0; i < 6; i++) 'genre $i'],
-      );
+    test(
+      'picks chart artists and genres at random among the new ones',
+      () async {
+        final shuffled = DiscoverRepository(
+          api: api,
+          db: db,
+          musicData: musicData,
+          shuffle: reverseOrder,
+        );
+        stubMusicData(
+          chartArtists: ['Muse', for (var i = 0; i < 8; i++) 'Artist $i'],
+          chartTags: ['rock', for (var i = 0; i < 6; i++) 'genre $i'],
+        );
 
-      await shuffled.musicToTry();
+        await shuffled.musicToTry();
 
-      // Not always the first ones of the chart; never your Muse or rock.
-      expect(
-        verify(() => lastFm.getArtistTopTracks(
+        // Not always the first ones of the chart; never your Muse or rock.
+        expect(
+          verify(
+            () => musicData.getArtistTopTracks(
               captureAny(),
               limit: any(named: 'limit'),
-            )).captured,
-        ['Artist 7', 'Artist 6', 'Artist 5', 'Artist 4', 'Artist 3'],
-      );
-      expect(
-        verify(() => lastFm.getTagTopTracks(
+            ),
+          ).captured,
+          ['Artist 7', 'Artist 6', 'Artist 5', 'Artist 4', 'Artist 3'],
+        );
+        expect(
+          verify(
+            () => musicData.getTagTopTracks(
               captureAny(),
               limit: any(named: 'limit'),
-            )).captured,
-        ['genre 5', 'genre 4', 'genre 3'],
-      );
-    });
+            ),
+          ).captured,
+          ['genre 5', 'genre 4', 'genre 3'],
+        );
+      },
+    );
 
-    test('a Last.fm error returns Error', () async {
-      stubLastFm();
-      when(() => lastFm.getChartTopTags(limit: any(named: 'limit')))
-          .thenThrow(const LastFmApiException(500, 'down'));
+    test('a music data error returns Error', () async {
+      stubMusicData();
+      when(() => musicData.getChartTopTags(limit: any(named: 'limit')))
+          .thenThrow(Exception('down'));
 
       expect(await repo.musicToTry(), isA<Error<PlaylistDraft>>());
     });
 
-    test('without Last.fm returns Error', () async {
-      final noLastFm = DiscoverRepository(api: api, db: db, lastFm: null);
+    test('without a music data source returns Error', () async {
+      final noMusicData = DiscoverRepository(api: api, db: db, musicData: null);
 
-      expect(await noLastFm.musicToTry(), isA<Error<PlaylistDraft>>());
+      expect(await noMusicData.musicToTry(), isA<Error<PlaylistDraft>>());
     });
   });
 
   group('fromOwnParameters', () {
-    void stubLastFm({
-      Map<String, List<LastFmTrack>> artistTop = const {},
-      Map<String, List<LastFmTrack>> tagTop = const {},
+    void stubMusicData({
+      Map<String, List<MusicTrack>> artistTop = const {},
+      Map<String, List<MusicTrack>> tagTop = const {},
     }) {
-      when(() => lastFm.getArtistTopTracks(any(), limit: any(named: 'limit')))
-          .thenAnswer(
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer(
         (i) async => artistTop[i.positionalArguments.first] ?? const [],
       );
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
           .thenAnswer(
-        (i) async => tagTop[i.positionalArguments.first] ?? const [],
-      );
+            (i) async => tagTop[i.positionalArguments.first] ?? const [],
+          );
     }
 
     PlaylistDraft draftOf(Result<PlaylistDraft> result) =>
@@ -1253,11 +1387,15 @@ void main() {
 
     setUp(() async {
       // Muse ("Starlight", setUp above) is "rock".
-      await db.into(db.artistGenres).insert(ArtistGenresCompanion.insert(
-            artistId: 'muse',
-            genre: 'rock',
-            source: GenreSource.lastFm,
-          ));
+      await db
+          .into(db.artistGenres)
+          .insert(
+            ArtistGenresCompanion.insert(
+              artistId: 'muse',
+              genre: 'rock',
+              source: GenreSource.musicBrainz,
+            ),
+          );
       spotify[q('Every You', 'Placebo')] = [
         dto('every', 'Every You', artists: ['Placebo']),
       ];
@@ -1270,47 +1408,49 @@ void main() {
       final draft = draftOf(await repo.fromOwnParameters());
 
       expect(draft.tracks, isEmpty);
-      verifyZeroInteractions(lastFm);
+      verifyZeroInteractions(musicData);
     });
 
     test('artists only: mode 1 with the chosen artists', () async {
-      stubLastFm(artistTop: {
-        'Placebo': [lf('Every You', 'Placebo')],
-      });
+      stubMusicData(
+        artistTop: {
+          'Placebo': [mt('Every You', 'Placebo')],
+        },
+      );
 
-      final draft = draftOf(await repo.fromOwnParameters(
-        artists: ['Placebo'],
-      ));
+      final draft = draftOf(await repo.fromOwnParameters(artists: ['Placebo']));
 
       expect(draft.name, 'Own parameters');
       expect(draft.tracks.map((t) => t.id), ['every']);
       // Not the top artist of the library (Muse).
       expect(
-        verify(() => lastFm.getArtistTopTracks(
-              captureAny(),
-              limit: any(named: 'limit'),
-            )).captured,
+        verify(
+          () => musicData.getArtistTopTracks(
+            captureAny(),
+            limit: any(named: 'limit'),
+          ),
+        ).captured,
         ['Placebo'],
       );
     });
 
     test('few chosen artists get more suggestions each', () async {
-      stubLastFm();
+      stubMusicData();
 
       await repo.fromOwnParameters(artists: ['Placebo']);
-      verify(() => lastFm.getArtistTopTracks('Placebo', limit: 100))
+      verify(() => musicData.getArtistTopTracks('Placebo', limit: 100))
           .called(1);
 
       await repo.fromOwnParameters(artists: ['A', 'B', 'C', 'D', 'E']);
-      verify(() => lastFm.getArtistTopTracks('A', limit: 20)).called(1);
+      verify(() => musicData.getArtistTopTracks('A', limit: 20)).called(1);
     });
 
     test('chosen genres get more suggestions each', () async {
-      stubLastFm();
+      stubMusicData();
 
       await repo.fromOwnParameters(genres: ['rock']);
 
-      verify(() => lastFm.getTagTopTracks('rock', limit: 100)).called(1);
+      verify(() => musicData.getTagTopTracks('rock', limit: 100)).called(1);
     });
 
     test('ownShare splits the suggestions with a minimum', () {
@@ -1321,40 +1461,43 @@ void main() {
     });
 
     test('genres only: mode 2 with the chosen genres', () async {
-      stubLastFm(tagTop: {
-        'rock': [lf('Song R', 'Band R')],
-      });
+      stubMusicData(
+        tagTop: {
+          'rock': [mt('Song R', 'Band R')],
+        },
+      );
 
       final draft = draftOf(await repo.fromOwnParameters(genres: ['rock']));
 
       expect(draft.name, 'Own parameters');
       expect(draft.tracks.map((t) => t.id), ['songr']);
       expect(
-        verify(() => lastFm.getTagTopTracks(
-              captureAny(),
-              limit: any(named: 'limit'),
-            )).captured,
+        verify(
+          () => musicData.getTagTopTracks(
+            captureAny(),
+            limit: any(named: 'limit'),
+          ),
+        ).captured,
         ['rock'],
       );
     });
 
     test('both: mixes the two lists without repeats', () async {
-      stubLastFm(
+      stubMusicData(
         artistTop: {
-          'Placebo': [lf('Every You', 'Placebo')],
+          'Placebo': [mt('Every You', 'Placebo')],
         },
         tagTop: {
           'rock': [
-            lf('Song R', 'Band R'),
-            lf('Every You', 'Placebo'), // already from the artist part
+            mt('Song R', 'Band R'),
+            mt('Every You', 'Placebo'), // already from the artist part
           ],
         },
       );
 
-      final draft = draftOf(await repo.fromOwnParameters(
-        artists: ['Placebo'],
-        genres: ['rock'],
-      ));
+      final draft = draftOf(
+        await repo.fromOwnParameters(artists: ['Placebo'], genres: ['rock']),
+      );
 
       expect(draft.tracks.map((t) => t.id), ['every', 'songr']);
       expect(draft.artistNames, {
@@ -1364,12 +1507,12 @@ void main() {
     });
 
     test('artists and genres together share one budget', () async {
-      stubLastFm(
+      stubMusicData(
         artistTop: {
-          'Placebo': [for (var i = 0; i < 100; i++) lf('P$i', 'Placebo')],
+          'Placebo': [for (var i = 0; i < 100; i++) mt('P$i', 'Placebo')],
         },
         tagTop: {
-          'rock': [for (var i = 0; i < 100; i++) lf('R$i', 'Band')],
+          'rock': [for (var i = 0; i < 100; i++) mt('R$i', 'Band')],
         },
       );
 
@@ -1379,9 +1522,9 @@ void main() {
     });
 
     test('an error in one part returns Error', () async {
-      stubLastFm();
-      when(() => lastFm.getTagTopTracks(any(), limit: any(named: 'limit')))
-          .thenThrow(const LastFmApiException(500, 'down'));
+      stubMusicData();
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .thenThrow(Exception('down'));
 
       expect(
         await repo.fromOwnParameters(artists: ['Placebo'], genres: ['rock']),

@@ -10,7 +10,7 @@ import 'dart:async';
 /// `GET /v1/playlists/{id}/items`.
 class SpotifyRequestCounter {
   SpotifyRequestCounter({DateTime Function()? now})
-      : _now = now ?? DateTime.now {
+    : _now = now ?? DateTime.now {
     _startedAt = _now();
     _lastSummaryAt = _startedAt;
   }
@@ -84,10 +84,12 @@ class SpotifyRequestCounter {
       });
 
     final buffer = StringBuffer()
-      ..writeln('Spotify requests: $_total in ${_minutes(minutes)} '
-          '(${perMinute.toStringAsFixed(1)}/min), '
-          '$_sinceLastSummary in the last ${_minutes(interval.inSeconds / 60)}'
-          ', 429: $_rateLimited');
+      ..writeln(
+        'Spotify requests: $_total in ${_minutes(minutes)} '
+        '(${perMinute.toStringAsFixed(1)}/min), '
+        '$_sinceLastSummary in the last ${_minutes(interval.inSeconds / 60)}'
+        ', 429: $_rateLimited',
+      );
     for (final e in entries) {
       buffer.writeln('  ${e.value.toString().padLeft(5)}  ${e.key}');
     }
