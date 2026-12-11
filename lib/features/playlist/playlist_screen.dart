@@ -118,6 +118,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 showAddMusic: vm.canAddMusic,
                 onPlay: tracks.isEmpty ? null : vm.play,
                 onShuffle: tracks.isEmpty ? null : vm.shuffle,
+                shuffleMode: vm.shuffleMode,
+                onShuffleModeSelected: tracks.isEmpty ? null : vm.shuffleWith,
                 onSort: vm.totalCount == 0
                     ? null
                     : () => SortSheet.show(

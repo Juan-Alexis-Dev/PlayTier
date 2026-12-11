@@ -11,6 +11,7 @@ import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/like_level.dart';
 import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/shuffle_mode.dart';
 import 'package:playtier/domain/models/sort_option.dart';
 import 'package:playtier/domain/models/track.dart';
 import 'package:playtier/features/playlist/playlist_view_model.dart';
@@ -47,6 +48,7 @@ void main() {
     registerFallbackValue(<Track>[]);
     registerFallbackValue(track('fallback', 'a'));
     registerFallbackValue(LikeLevel.defaultLevel);
+    registerFallbackValue(ShuffleMode.byLevels);
   });
 
   setUp(() {
@@ -55,6 +57,8 @@ void main() {
     playback = MockPlayback();
     playlists = MockPlaylists();
     settings = MockSettings();
+    when(settings.getShuffleMode).thenAnswer((_) async => ShuffleMode.byLevels);
+    when(() => settings.setShuffleMode(any())).thenAnswer((_) async {});
     when(library.watchArtistGenres).thenAnswer((_) => Stream.value(const {}));
     when(levels.watchLevels).thenAnswer((_) => Stream.value(const {}));
     when(
@@ -171,8 +175,13 @@ void main() {
 
     test('a new tap is not blocked while one is starting', () async {
       final first = Completer<Result<void>>();
-      when(() => playback.playShuffled(any(), name: any(named: 'name')))
-          .thenAnswer((_) => first.future);
+      when(
+        () => playback.playShuffled(
+          any(),
+          name: any(named: 'name'),
+          mode: any(named: 'mode'),
+        ),
+      ).thenAnswer((_) => first.future);
 
       final vm = permanent();
       await vm.init();
@@ -280,8 +289,13 @@ void main() {
     });
 
     test('Shuffle plays the visible list with weights', () async {
-      when(() => playback.playShuffled(any(), name: any(named: 'name')))
-          .thenAnswer((_) async => const Result.ok(null));
+      when(
+        () => playback.playShuffled(
+          any(),
+          name: any(named: 'name'),
+          mode: any(named: 'mode'),
+        ),
+      ).thenAnswer((_) async => const Result.ok(null));
 
       final vm = permanent();
       await vm.init();
@@ -289,18 +303,67 @@ void main() {
       await vm.shuffle();
 
       final shuffled =
-          verify(() => playback.playShuffled(captureAny(), name: 'Road trip'))
-                  .captured
-                  .single
+          verify(
+                () => playback.playShuffled(
+                  captureAny(),
+                  name: 'Road trip',
+                  mode: ShuffleMode.byLevels,
+                ),
+              ).captured.single
               as List<Track>;
       expect(shuffled.map((t) => t.id), ['2']);
       expect(vm.starting, isFalse);
       expect(vm.errorMessage, isNull);
     });
 
+    test('Shuffle uses the saved mode; choosing one saves it and shuffles '
+        '(FR-4.8)', () async {
+      when(settings.getShuffleMode).thenAnswer((_) async => ShuffleMode.normal);
+      when(
+        () => playback.playShuffled(
+          any(),
+          name: any(named: 'name'),
+          mode: any(named: 'mode'),
+        ),
+      ).thenAnswer((_) async => const Result.ok(null));
+
+      final vm = permanent();
+      await vm.init();
+      expect(vm.shuffleMode, ShuffleMode.normal);
+
+      await vm.shuffle();
+      verify(
+        () => playback.playShuffled(
+          any(),
+          name: 'Road trip',
+          mode: ShuffleMode.normal,
+        ),
+      ).called(1);
+
+      await vm.shuffleWith(ShuffleMode.byLevels);
+      expect(vm.shuffleMode, ShuffleMode.byLevels);
+      verify(() => settings.setShuffleMode(ShuffleMode.byLevels)).called(1);
+      verify(
+        () => playback.playShuffled(
+          any(),
+          name: 'Road trip',
+          mode: ShuffleMode.byLevels,
+        ),
+      ).called(1);
+
+      // The same mode again: shuffles, nothing new to save.
+      await vm.shuffleWith(ShuffleMode.byLevels);
+      verifyNever(() => settings.setShuffleMode(any()));
+    });
+
     test('a Shuffle error shows a message', () async {
-      when(() => playback.playShuffled(any(), name: any(named: 'name')))
-          .thenAnswer((_) async => Result.error(Exception('offline')));
+      when(
+        () => playback.playShuffled(
+          any(),
+          name: any(named: 'name'),
+          mode: any(named: 'mode'),
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('offline')));
 
       final vm = permanent();
       await vm.init();
@@ -465,17 +528,26 @@ void main() {
     });
 
     test('Shuffle uses the shown tracks (weights come from levels)', () async {
-      when(() => playback.playShuffled(any(), name: any(named: 'name')))
-          .thenAnswer((_) async => const Result.ok(null));
+      when(
+        () => playback.playShuffled(
+          any(),
+          name: any(named: 'name'),
+          mode: any(named: 'mode'),
+        ),
+      ).thenAnswer((_) async => const Result.ok(null));
       final vm = await liked();
       vm.toggleLevel(2);
 
       await vm.shuffle();
 
       final shuffled =
-          verify(() => playback.playShuffled(captureAny(), name: 'Liked'))
-                  .captured
-                  .single
+          verify(
+                () => playback.playShuffled(
+                  captureAny(),
+                  name: 'Liked',
+                  mode: ShuffleMode.byLevels,
+                ),
+              ).captured.single
               as List<Track>;
       expect(shuffled.map((t) => t.id), ['l4']);
     });

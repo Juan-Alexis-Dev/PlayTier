@@ -1,16 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/shuffle_mode.dart';
+
 /// Play, Shuffle, Sort, New subplaylist, Add music, More options.
 ///
 /// Every callback is optional: a null callback shows a disabled button.
 /// Play, Shuffle, Sort and New subplaylist are wired; Add music (v0.5)
 /// and More options come later. [showAddMusic] false hides Add music
 /// (virtual playlists, FR-9.5).
+///
+/// Shuffle shows its mode ([shuffleMode]); the arrow next to it picks
+/// another mode and shuffles with it (FR-4.8).
 class ActionRow extends StatelessWidget {
   const ActionRow({
     super.key,
     this.onPlay,
     this.onShuffle,
+    this.shuffleMode = ShuffleMode.byLevels,
+    this.onShuffleModeSelected,
     this.onSort,
     this.onNewSubplaylist,
     this.onAddMusic,
@@ -20,11 +27,27 @@ class ActionRow extends StatelessWidget {
 
   final VoidCallback? onPlay;
   final VoidCallback? onShuffle;
+  final ShuffleMode shuffleMode;
+
+  /// A mode chosen in the menu next to Shuffle; null disables the menu.
+  final ValueChanged<ShuffleMode>? onShuffleModeSelected;
   final VoidCallback? onSort;
   final VoidCallback? onNewSubplaylist;
   final VoidCallback? onAddMusic;
   final VoidCallback? onMore;
   final bool showAddMusic;
+
+  /// Text of the Shuffle button.
+  static String shuffleLabel(ShuffleMode mode) => switch (mode) {
+    ShuffleMode.normal => 'Shuffle',
+    ShuffleMode.byLevels => 'Shuffle by levels',
+  };
+
+  /// Text of each option in the mode menu.
+  static String _modeDescription(ShuffleMode mode) => switch (mode) {
+    ShuffleMode.normal => 'Shuffle: every song once',
+    ShuffleMode.byLevels => 'Shuffle by levels: ★N plays N times',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +66,22 @@ class ActionRow extends StatelessWidget {
           FilledButton.tonalIcon(
             onPressed: onShuffle,
             icon: const Icon(Icons.shuffle),
-            label: const Text('Shuffle'),
+            label: Text(shuffleLabel(shuffleMode)),
+          ),
+          PopupMenuButton<ShuffleMode>(
+            tooltip: 'Shuffle mode',
+            enabled: onShuffleModeSelected != null,
+            icon: const Icon(Icons.arrow_drop_down),
+            initialValue: shuffleMode,
+            onSelected: onShuffleModeSelected,
+            itemBuilder: (context) => [
+              for (final mode in ShuffleMode.values)
+                CheckedPopupMenuItem(
+                  value: mode,
+                  checked: mode == shuffleMode,
+                  child: Text(_modeDescription(mode)),
+                ),
+            ],
           ),
           IconButton(
             onPressed: onSort,
