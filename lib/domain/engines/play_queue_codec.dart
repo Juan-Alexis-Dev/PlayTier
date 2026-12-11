@@ -35,10 +35,7 @@ abstract final class PlayQueueCodec {
       }
       final items = json['items'];
       if (items is! List) return const [];
-      return [
-        for (final item in items)
-          if (_item(item) case final parsed?) parsed,
-      ];
+      return [for (final item in items) ?_item(item)];
     } on FormatException {
       return const [];
     }
@@ -67,10 +64,7 @@ abstract final class PlayQueueCodec {
         contextUri: _string(json['contextUri']),
         name: _string(json['name']),
         canJump: json['canJump'] != false,
-        items: [
-          for (final item in items)
-            if (_item(item) case final parsed?) parsed,
-        ],
+        items: [for (final item in items) ?_item(item)],
       );
     } on FormatException {
       return null;
