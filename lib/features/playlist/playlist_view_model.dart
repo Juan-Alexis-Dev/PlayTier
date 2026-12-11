@@ -98,6 +98,14 @@ class PlaylistViewModel extends ChangeNotifier {
   /// Visible tracks (filtered and sorted).
   List<Track> get tracks => _tracks;
 
+  /// Index in [tracks] of the track with [trackId] (the one Spotify is
+  /// playing), or null when it is not shown here (FR-11.11).
+  int? indexOfTrack(String? trackId) {
+    if (trackId == null) return null;
+    final index = _tracks.indexWhere((t) => t.id == trackId);
+    return index < 0 ? null : index;
+  }
+
   /// Every track of the playlist (Liked: every liked track), before
   /// filters.
   int get totalCount => _baseTracks.length;

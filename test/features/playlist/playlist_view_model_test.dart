@@ -305,6 +305,21 @@ void main() {
       await vm.sync();
       verify(() => playlists.getPlaylistContent('perm1')).called(2);
     });
+
+    test('indexOfTrack finds the playing track among the visible ones '
+        '(FR-11.11)', () async {
+      final vm = permanent();
+      await vm.init();
+
+      expect(vm.indexOfTrack('2'), 1);
+      expect(vm.indexOfTrack('9'), isNull);
+      expect(vm.indexOfTrack(null), isNull);
+
+      // Hidden by a filter: not in this list any more.
+      vm.setFilters(FilterCriteria(artistIds: {'b'}));
+      expect(vm.indexOfTrack('1'), isNull);
+      expect(vm.indexOfTrack('2'), 0);
+    });
   });
 
   group('remove from playlist', () {
