@@ -1,5 +1,6 @@
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/shuffle_mode.dart';
+import '../../domain/models/sort_option.dart';
 import '../services/local/app_database.dart';
 
 /// App settings stored as key-value rows in the `settings` table.
@@ -18,6 +19,7 @@ class SettingsRepository {
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
+  static const _playlistSortPrefix = 'playlist_sort:';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
 
@@ -93,6 +95,27 @@ class SettingsRepository {
 
   Future<void> setShuffleMode(ShuffleMode mode) =>
       _set(_shuffleModeKey, mode.name);
+
+  /// Sort order saved for the playlist view [key] (FR-5.6); null keeps
+  /// the playlist's own order. Saved as `field:direction`.
+  Future<SortOption?> getPlaylistSort(String key) async {
+    final parts = (await _get('$_playlistSortPrefix$key'))?.split(':');
+    if (parts == null || parts.length != 2) return null;
+    final field = SortField.values.asNameMap()[parts[0]];
+    final direction = SortDirection.values.asNameMap()[parts[1]];
+    if (field == null || direction == null) return null;
+    return SortOption(field, direction);
+  }
+
+  /// Saves the sort order of the playlist view [key]; null (the
+  /// playlist's own order) removes it.
+  Future<void> setPlaylistSort(String key, SortOption? sort) {
+    final dbKey = '$_playlistSortPrefix$key';
+    if (sort == null) {
+      return (_db.delete(_db.settings)..where((s) => s.key.equals(dbKey))).go();
+    }
+    return _set(dbKey, '${sort.field.name}:${sort.direction.name}');
+  }
 
   /// Imported cover of the playback playlist (base64 JPEG), or null for
   /// the default one.

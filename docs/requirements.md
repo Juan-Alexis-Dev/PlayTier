@@ -105,7 +105,7 @@ Levels file format (draft):
 - FR-5.3 Filter value lists are ordered by frequency in the current list (most common genre/artist first).
 - FR-5.4 Sort options, applied to the filtered result: date added (newest/oldest), title, artist, album, duration, like level.
 - FR-5.5 A filtered result can be played (temporary) or saved (permanent) via FR-8.
-- FR-5.6 **Saved view** (v1.1): the sort option and filters of each playlist view are saved per playlist and restored on the next launch. A visible "Active filters · Clear" chip shows when filters are on. Filter values that no longer exist (e.g. a removed artist) are ignored. Does not apply to the "New subplaylist" panel.
+- FR-5.6 **Saved sort** (v1.1): the sort order of each playlist view (main, Liked, each genre, artist and permanent playlist) is saved per playlist and restored on the next launch, before the list is shown. The active-filters bar shows it with a button to go back to the playlist order. Filters are not saved: they are chosen with "New subplaylist" to create a playlist.
 - FR-5.7 **Filter search** (v1.1): the filter panel has a search field that matches every filter type at once, ignoring case and accents ("sia" → artist "Sía"; "pop" → genres pop, k-pop, synth-pop…). Results are grouped by type with their track count. Local only (0 API calls).
 
 ### FR-6 Virtual playlists
@@ -359,7 +359,7 @@ Layout must be symmetric and responsive.
 | v0.7 | About view + lyrics (if v0.0b passed) + palette import/export + levels export/import |
 | v0.8 | Playback and fixes: Play/Shuffle start the right list, tap a track to play, Android resync, add to queue, remove from playlist, playback playlist cover, Discover with any artist/genre, Last.fm replaced by free sources |
 | v1.0 | Polish and release (public Release `v1.0.0`) |
-| v1.1 *(internal)* | Cover images, now playing highlight, queue view, shuffle modes, saved view, filter search (NFR-11, FR-11.11, FR-18, FR-4.8, FR-5.6, FR-5.7) |
+| v1.1 *(internal)* | Cover images, now playing highlight, queue view, shuffle modes, saved sort, filter search (NFR-11, FR-11.11, FR-18, FR-4.8, FR-5.6, FR-5.7) |
 | v1.2 *(internal)* | Languages, light mode, new Home (FR-20, FR-15.1, NFR-12) |
 | v1.3 *(internal)* | Smart playlists, Liked Songs as main, smart shuffle (FR-17, FR-8.3, FR-16, FR-19) |
 | v1.4 *(internal)* | Android widget and notification, update check (FR-21, FR-22, FR-23) |
@@ -406,3 +406,4 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-10 | Queue view built from the app's own round (0 calls), saved locally and recalculated from the current track when the app opens; reading Spotify's real queue is an option, off by default (FR-18). |
 | 2026-12-10 | Home screen widget (only the stars of the current track) and level notification are **Android only**: Linux has no standard home screen widgets and Windows 11 widgets need packaging the app does not use. The notification adds level actions, not playback controls, because Spotify already shows its own (FR-21, FR-22). |
 | 2026-12-10 | The Statistics page idea is folded into the new Home (top genres and artists, FR-5 data, 0 calls). |
+| 2026-12-10 | FR-5.6 saves only the **sort order** per playlist: the author's request named sort fields (name, date added) and left New subplaylist out, which is where filters are chosen. |

@@ -49,6 +49,7 @@ void main() {
     registerFallbackValue(track('fallback', 'a'));
     registerFallbackValue(LikeLevel.defaultLevel);
     registerFallbackValue(ShuffleMode.byLevels);
+    registerFallbackValue(SortOption.defaultOption);
   });
 
   setUp(() {
@@ -59,6 +60,8 @@ void main() {
     settings = MockSettings();
     when(settings.getShuffleMode).thenAnswer((_) async => ShuffleMode.byLevels);
     when(() => settings.setShuffleMode(any())).thenAnswer((_) async {});
+    when(() => settings.getPlaylistSort(any())).thenAnswer((_) async => null);
+    when(() => settings.setPlaylistSort(any(), any())).thenAnswer((_) async {});
     when(library.watchArtistGenres).thenAnswer((_) => Stream.value(const {}));
     when(levels.watchLevels).thenAnswer((_) => Stream.value(const {}));
     when(
@@ -355,6 +358,41 @@ void main() {
       await vm.shuffleWith(ShuffleMode.byLevels);
       verifyNever(() => settings.setShuffleMode(any()));
     });
+
+    test('the sort is remembered per playlist (FR-5.6)', () async {
+      const byTitle = SortOption(SortField.title, SortDirection.ascending);
+      when(() => settings.getPlaylistSort('playlist:perm1'))
+          .thenAnswer((_) async => byTitle);
+
+      final vm = permanent();
+      await vm.init();
+      // Applied before the first list is shown.
+      expect(vm.sort, byTitle);
+      expect(vm.isCustomized, isTrue);
+
+      vm.setSort(SortOption.defaultOption);
+      verify(
+        () => settings.setPlaylistSort(
+          'playlist:perm1',
+          SortOption.defaultOption,
+        ),
+      ).called(1);
+
+      vm.setSort(null);
+      verify(() => settings.setPlaylistSort('playlist:perm1', null)).called(1);
+    });
+
+    test(
+      'filters are not remembered: they belong to New subplaylist',
+      () async {
+        final vm = permanent();
+        await vm.init();
+
+        vm.setFilters(FilterCriteria(artistIds: {'b'}));
+
+        verifyNever(() => settings.setPlaylistSort(any(), any()));
+      },
+    );
 
     test('a Shuffle error shows a message', () async {
       when(
