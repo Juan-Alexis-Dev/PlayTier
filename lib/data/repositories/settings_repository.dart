@@ -1,4 +1,5 @@
 import '../../domain/models/home_playlists_option.dart';
+import '../../domain/models/shuffle_mode.dart';
 import '../services/local/app_database.dart';
 
 /// App settings stored as key-value rows in the `settings` table.
@@ -16,6 +17,7 @@ class SettingsRepository {
   static const _lyricsEnabledKey = 'lyrics_enabled';
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
+  static const _shuffleModeKey = 'shuffle_mode';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
 
@@ -82,6 +84,15 @@ class SettingsRepository {
 
   Future<void> setLyricsEnabled(bool enabled) =>
       _set(_lyricsEnabledKey, '$enabled');
+
+  /// Last Shuffle mode used (FR-4.8); by levels until one is chosen, as
+  /// in v1.0.
+  Future<ShuffleMode> getShuffleMode() async =>
+      ShuffleMode.values.asNameMap()[await _get(_shuffleModeKey)] ??
+      ShuffleMode.byLevels;
+
+  Future<void> setShuffleMode(ShuffleMode mode) =>
+      _set(_shuffleModeKey, mode.name);
 
   /// Imported cover of the playback playlist (base64 JPEG), or null for
   /// the default one.

@@ -5,6 +5,7 @@ import '../../domain/engines/weighted_shuffle.dart';
 import '../../domain/models/playback_device.dart';
 import '../../domain/models/playback_state.dart';
 import '../../domain/models/result.dart';
+import '../../domain/models/shuffle_mode.dart';
 import '../../domain/models/track.dart';
 import '../services/playback/playback_service.dart';
 import 'levels_repository.dart';
@@ -17,7 +18,9 @@ import 'playlist_repository.dart';
 /// Returns [Result]s so no exception reaches a View.
 ///
 /// Weighted shuffle (FR-4): [playShuffled] writes one round to the playback
-/// playlist and plays it in order. While the session is active, this
+/// playlist and plays it in order. In [ShuffleMode.normal] every track is
+/// once per round; in [ShuffleMode.byLevels] its level is its number of
+/// copies (FR-4.8). While the session is active, this
 /// repository follows the player and, a few tracks before the end, appends
 /// a new round (with the current levels) so playback never stops (FR-4.5).
 /// If the app is closed, Spotify simply plays what was already written.
@@ -73,6 +76,7 @@ class PlaybackRepository {
 
   // Shuffle session (null tracks = no session).
   List<Track>? _shuffleTracks;
+  ShuffleMode _shuffleMode = ShuffleMode.byLevels;
   String? _shuffleContextId;
   final List<Track> _queue = [];
   int _cursor = 0;
@@ -202,15 +206,21 @@ class PlaybackRepository {
     });
   }
 
-  /// Starts a weighted shuffle of [tracks] (FR-4): writes a new first
-  /// round to the playback playlist and plays it from the start.
-  /// [name] is shown as "Playing from" in Now Playing.
-  Future<Result<void>> playShuffled(List<Track> tracks, {String? name}) {
+  /// Starts a shuffle of [tracks] (FR-4) in [mode]: writes a new first
+  /// round to the playback playlist and plays it from the start. Later
+  /// rounds use the same mode. [name] is shown as "Playing from" in Now
+  /// Playing.
+  Future<Result<void>> playShuffled(
+    List<Track> tracks, {
+    String? name,
+    ShuffleMode mode = ShuffleMode.byLevels,
+  }) {
     return _exclusive((isStale) async {
       await stopShuffle();
       if (tracks.isEmpty) return const Result.ok(null);
 
       try {
+        _shuffleMode = mode;
         final round = await _nextRound(tracks);
         if (isStale()) return const Result.ok(null);
 
@@ -486,12 +496,16 @@ class PlaybackRepository {
     }
   }
 
-  /// A new round with the current levels (they may change while playing).
+  /// A new round in [_shuffleMode], with the current levels (they may
+  /// change while playing). In normal mode the levels are not read: every
+  /// track counts as level 1.
   Future<List<Track>> _nextRound(
     List<Track> tracks, {
     String? avoidFirst,
   }) async {
-    final levels = await _levels.watchLevels().first;
+    final levels = _shuffleMode == ShuffleMode.byLevels
+        ? await _levels.watchLevels().first
+        : const <String, int>{};
     return WeightedShuffle.generate(
       tracks,
       levels: levels,

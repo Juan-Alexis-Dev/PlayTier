@@ -180,6 +180,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `artist.dart` | Id, name, genres. |
 | `playlist_summary.dart` | Id, name, cover, track count, type (main, liked, genre, artist, permanent). |
 | `like_level.dart` | Value 1–5 with validation. |
+| `shuffle_mode.dart` | Shuffle mode: normal (each track once) or by levels (FR-4.8). The last one used is saved in `settings` (`shuffle_mode`). |
 | `filter_criteria.dart` | Selected genres, artists, albums, levels, year range, date-added range. |
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |

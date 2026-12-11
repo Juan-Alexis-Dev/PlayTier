@@ -12,6 +12,7 @@ import 'package:playtier/domain/models/playback_device.dart';
 import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/playback_state.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/shuffle_mode.dart';
 import 'package:playtier/domain/models/track.dart';
 
 class MockCover extends Mock implements PlaybackCoverRepository {}
@@ -144,6 +145,41 @@ void main() {
       verify(() => service.playContext(playbackContext, startIndex: 0))
           .called(1);
       expect(repository.isShuffleActive, isTrue);
+    });
+
+    test(
+      'normal mode: every track once, levels are not read (FR-4.8)',
+      () async {
+        when(() => levels.watchLevels())
+            .thenAnswer((_) => Stream.value({'A': 3, 'B': 5}));
+
+        await repository.playShuffled(tracks, mode: ShuffleMode.normal);
+
+        final round = writtenRound();
+        expect(round, hasLength(5));
+        expect(round.toSet(), hasLength(5));
+        verifyNever(() => levels.watchLevels());
+      },
+    );
+
+    test('normal mode also for the rounds added while playing', () async {
+      when(() => levels.watchLevels())
+          .thenAnswer((_) => Stream.value({'A': 3}));
+      await repository.playShuffled(tracks, mode: ShuffleMode.normal);
+      final round = writtenRound();
+
+      player.add(playing(round[0]));
+      player.add(playing(round[2]));
+      await settle();
+
+      final appended =
+          verify(() => playlists.appendToPlaybackPlaylist(captureAny()))
+                  .captured
+                  .single
+              as List<String>;
+      expect(appended, hasLength(5));
+      expect(appended.toSet(), hasLength(5));
+      verifyNever(() => levels.watchLevels());
     });
 
     test('an empty list does nothing', () async {
