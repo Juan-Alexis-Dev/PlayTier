@@ -253,10 +253,10 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 4. Now playing highlight in the playlist view (FR-11.11).
 5. Queue view: from the saved round, follows playback, recalculated when the app opens; optional sync with Spotify's queue (FR-18).
 6. Shuffle modes: normal and by levels (FR-4.8; smart comes in v1.3).
-7. Saved sort and filters per playlist (FR-5.6).
+7. Saved sort per playlist (FR-5.6).
 8. Search in the filter panel (FR-5.7).
 
-**Definition of done:** covers show without gaps on Android while scrolling fast and are not downloaded again on a second launch; the queue matches the next 5 tracks and stays right after closing the app for 3 tracks; normal shuffle plays each track once; filters survive a restart; tag `v1.1.0`.
+**Definition of done:** covers show without gaps on Android while scrolling fast and are not downloaded again on a second launch; the queue matches the next 5 tracks and stays right after closing the app for 3 tracks; normal shuffle plays each track once; each playlist's sort survives a restart; tag `v1.1.0`.
 
 ---
 
