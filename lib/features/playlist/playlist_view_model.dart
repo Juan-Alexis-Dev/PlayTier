@@ -341,6 +341,7 @@ class PlaylistViewModel extends ChangeNotifier {
         'spotify:playlist:$id',
         startIndex: startIndex,
         name: name,
+        tracks: _tracks,
       );
     }
     return _playback.playTracks(_tracks, startIndex: startIndex, name: name);

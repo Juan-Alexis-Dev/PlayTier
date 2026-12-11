@@ -229,10 +229,10 @@ Palette file format (draft):
 
 ### FR-18 Queue view (v1.1)
 - FR-18.1 A **Queue** sheet, opened from Now Playing and the mini-player, shows: the current track, the tracks queued from PlayTier (FR-11.8) and the rest of the current round.
-- FR-18.2 The round is saved locally, so it survives closing the app.
+- FR-18.2 The round and the tracks queued from PlayTier are saved locally, so they survive closing the app. Logging out forgets them. Spotify always plays queued tracks before the next track of the list, so when the round has moved on (not "previous") the queued tracks still listed already played and are dropped.
 - FR-18.3 The queue **follows playback**: when the track changes it moves forward on its own, from the player state already known (0 API calls).
 - FR-18.4 When the app opens or comes back from the background, the current track is found in the saved round and the position is recalculated, even if several tracks played while the app was closed. If the current track is not in the round (something else was started from Spotify), the queue says so instead of guessing.
-- FR-18.5 Tapping a track of the round jumps to it.
+- FR-18.5 Tapping a track of the round jumps to it. Not available after **Play** of a Spotify playlist in its order: the list on screen skips local, unplayable and repeated items, so its positions may not be the playlist's (tap the track in the playlist instead).
 - FR-18.6 Optional setting **"Sync queue with Spotify"** (off by default): reads Spotify's real queue on each track change and when the app opens, to also show tracks queued from the Spotify app (1 call per track change). Requires the Web API queue endpoint to be available in Development Mode (checked before building it).
 
 ### FR-19 Smart shuffle (v1.3)
