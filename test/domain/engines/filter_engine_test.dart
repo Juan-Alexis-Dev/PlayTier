@@ -124,13 +124,41 @@ void main() {
     });
   });
 
-  test('AND across types', () {
-    // (rock OR pop) AND artist jazzArtist → only the track with both.
+  test('genres, artists and albums add up (OR across them, FR-5.2)', () {
+    // Every rock or pop track, plus every track of jazzArtist.
+    expect(run(FilterCriteria(genres: {'rock'}, artistIds: {'jazzArtist'})), [
+      'rock',
+      'jazz',
+      'feat',
+    ]);
+    // An album adds its tracks too.
+    final albumTrack = track('album', artists: ['noGenres'], album: 'al9');
     expect(
-      run(FilterCriteria(genres: {'rock', 'pop'}, artistIds: {'jazzArtist'})),
-      ['feat'],
+      ids(
+        FilterEngine.apply(
+          [...all, albumTrack],
+          FilterCriteria(genres: {'pop'}, albumIds: {'al9'}),
+          genresByArtist: genres,
+        ),
+      ),
+      ['pop', 'feat', 'album'],
     );
-    // A type with no match empties the result.
+  });
+
+  test('level, year and date added narrow that music (AND)', () {
+    // (rock OR artist jazzArtist) AND level 5.
+    expect(
+      run(
+        FilterCriteria(
+          genres: {'rock'},
+          artistIds: {'jazzArtist'},
+          levels: {5},
+        ),
+        levels: {'rock': 5, 'jazz': 2, 'feat': 5},
+      ),
+      ['rock', 'feat'],
+    );
+    // A narrowing type with no match empties the result.
     expect(run(FilterCriteria(genres: {'rock'}, levels: {5})), isEmpty);
   });
 
