@@ -11,6 +11,7 @@ import '../services/spotify/spotify_api_exception.dart';
 import '../services/spotify/spotify_api_service.dart';
 import 'playlist_repository.dart';
 import 'settings_repository.dart';
+import '../../l10n/app_text.dart';
 
 /// Why the cover could not be imported or uploaded.
 enum CoverErrorKind {
@@ -113,7 +114,9 @@ class PlaybackCoverRepository {
   /// image; or saved but not uploaded).
   Future<Result<bool>> importCover() async {
     try {
-      final file = await _files.pickImage(title: 'Choose a cover image');
+      final file = await _files.pickImage(
+        title: AppText.current.coverChooseImage,
+      );
       if (file == null) return const Result.ok(false);
 
       final String cover;

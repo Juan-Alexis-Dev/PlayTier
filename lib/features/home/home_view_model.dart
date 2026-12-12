@@ -10,6 +10,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
 import '../../shared/error_message.dart';
+import '../../l10n/app_text.dart';
 
 /// State of Home: Main and Liked cards, "Your playlists" grid.
 ///
@@ -35,7 +36,7 @@ class HomeViewModel extends ChangeNotifier {
   StreamSubscription<void>? _appPlaylistsSub;
   StreamSubscription<void>? _homeSettingsSub;
 
-  String _mainName = 'Main playlist';
+  String _mainName = AppText.current.settingsMainPlaylist;
   String? _mainCoverUrl;
   int _trackCount = 0;
   int _likedCount = 0;
@@ -94,9 +95,9 @@ class HomeViewModel extends ChangeNotifier {
     if (result case Error(:final error)) {
       final reason = describeError(
         error,
-        fallback: 'Could not sync with Spotify.',
+        fallback: AppText.current.errorSync,
       );
-      _syncError = '$reason Showing saved data.';
+      _syncError = AppText.current.showingSavedData(reason);
     }
     await _loadMainInfo();
 
@@ -131,7 +132,7 @@ class HomeViewModel extends ChangeNotifier {
       case Error(:final error):
         _playlistsError = describeError(
           error,
-          fallback: 'Could not load your playlists.',
+          fallback: AppText.current.errorLoadPlaylists,
         );
     }
 

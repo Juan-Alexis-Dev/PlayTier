@@ -13,6 +13,7 @@ import '../../domain/models/filter_criteria.dart';
 import '../../domain/models/playlist_draft.dart';
 import '../../domain/models/result.dart';
 import '../../shared/error_message.dart' as shared;
+import '../../l10n/app_text.dart';
 
 /// State of Discover (FR-10): which mode is running, the last error and
 /// the own-parameter chips (FR-10.5). A successful run returns a
@@ -71,9 +72,8 @@ class DiscoverViewModel extends ChangeNotifier {
   /// Most suggestions shown under the input.
   static const maxSuggestions = 8;
 
-  static const errorText =
-      'Could not get suggestions. Check your connection and try again.';
-  static const emptyText = 'No new tracks found. Try another option.';
+  static String get errorText => AppText.current.discoverError;
+  static String get emptyText => AppText.current.discoverEmpty;
 
   /// A service is limiting requests (too many in a short time).
   static String rateLimitedText(String service) =>

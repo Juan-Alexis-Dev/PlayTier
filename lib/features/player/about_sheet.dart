@@ -8,6 +8,7 @@ import '../../domain/models/track_about.dart';
 import '../../shared/widgets/level_stars.dart';
 import 'about_view_model.dart';
 import 'player_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Bottom sheet with the artist biography (Wikipedia), genres
 /// (MusicBrainz), like level and basic metadata (FR-14). The metadata is
@@ -66,7 +67,7 @@ class AboutSheet extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: vm.load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(context.l10n.commonRetry),
                 ),
               ),
             ],
@@ -116,14 +117,14 @@ class _Level extends StatelessWidget {
 
     if (value == null) {
       return Text(
-        'Not in your main playlist, so it has no level.',
+        context.l10n.notInMainNoLevel,
         style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
       );
     }
     // Read-only here: the level is set in Now Playing.
     return Row(
       children: [
-        Text('Like level', style: text.titleSmall),
+        Text(context.l10n.likeLevel, style: text.titleSmall),
         const SizedBox(width: 8),
         LevelStars(level: value, size: 20),
       ],
@@ -144,6 +145,7 @@ class _Info extends StatelessWidget {
     final trackText = about.trackDescription;
     final bio = about.artistBio;
     final url = about.moreInfoUrl;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,16 +161,18 @@ class _Info extends StatelessWidget {
           ),
         ],
         if (trackText != null)
-          _Section(title: 'About the track', body: trackText),
+          _Section(title: l10n.aboutTheTrack, body: trackText),
         if (bio != null)
           _Section(
-            title: 'About ${about.artistName ?? 'the artist'}',
+            title: l10n.aboutTheArtist(
+              about.artistName ?? l10n.aboutArtistFallback,
+            ),
             body: bio,
           ),
         if (!about.hasDescription) ...[
           const SizedBox(height: 16),
           Text(
-            'No description found for this track or artist.',
+            l10n.aboutNoDescription,
             style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
@@ -181,7 +185,7 @@ class _Info extends StatelessWidget {
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text(_linkLabel(url)),
+              label: Text(_linkLabel(l10n, url)),
             ),
           ),
       ],
@@ -190,11 +194,11 @@ class _Info extends StatelessWidget {
 }
 
 /// "Read more on Wikipedia", "More on MusicBrainz"… from the link.
-String _linkLabel(String url) {
+String _linkLabel(AppLocalizations l10n, String url) {
   final host = Uri.tryParse(url)?.host ?? '';
-  if (host.endsWith('wikipedia.org')) return 'Read more on Wikipedia';
-  if (host.endsWith('musicbrainz.org')) return 'More on MusicBrainz';
-  return 'Read more';
+  if (host.endsWith('wikipedia.org')) return l10n.readMoreWikipedia;
+  if (host.endsWith('musicbrainz.org')) return l10n.moreOnMusicBrainz;
+  return l10n.readMore;
 }
 
 class _Section extends StatelessWidget {
@@ -236,11 +240,12 @@ class _Details extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Details', style: text.titleMedium),
+        Text(context.l10n.aboutDetails, style: text.titleMedium),
         const SizedBox(height: 4),
-        _Row(label: 'Album', value: track.albumName),
-        if (date != null) _Row(label: 'Released', value: date),
-        _Row(label: 'Duration', value: _format(track.duration)),
+        _Row(label: context.l10n.sortAlbum, value: track.albumName),
+        if (date != null)
+          _Row(label: context.l10n.aboutReleased, value: date),
+        _Row(label: context.l10n.sortDuration, value: _format(track.duration)),
       ],
     );
   }

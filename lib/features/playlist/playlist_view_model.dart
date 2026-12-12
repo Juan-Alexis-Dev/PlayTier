@@ -21,6 +21,7 @@ import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../filters/filter_view_model.dart';
+import '../../l10n/app_text.dart';
 
 /// State of the playlist screen, for the main playlist (cached in the
 /// database), the Liked page ([isLiked], main tracks with level 2–5), a
@@ -85,12 +86,12 @@ class PlaylistViewModel extends ChangeNotifier {
   Set<int> _shownLevels = likedLevels;
 
   late String _name = isLiked
-      ? 'Liked'
+      ? AppText.current.homeLiked
       : isMain
-      ? 'Main playlist'
+      ? AppText.current.settingsMainPlaylist
       : genre != null
       ? VirtualPlaylists.genreName(genre!)
-      : 'Playlist';
+      : AppText.current.playlistKindPlaylist;
   String? _coverUrl;
   bool _loaded = false;
   bool _syncing = false;
@@ -144,7 +145,9 @@ class PlaylistViewModel extends ChangeNotifier {
 
   /// Artist playlists use the artist's name once it is known.
   String get name =>
-      artistId != null ? _artistNames[artistId] ?? 'Artist' : _name;
+      artistId != null
+      ? _artistNames[artistId] ?? AppText.current.playlistKindArtist
+      : _name;
 
   String? get coverUrl => _coverUrl;
 
@@ -184,7 +187,7 @@ class PlaylistViewModel extends ChangeNotifier {
     final result = await _levels.setLevel(track.id, LikeLevel(level));
     return switch (result) {
       Ok() => null,
-      Error() => 'Could not save the level.',
+      Error() => AppText.current.errorSaveLevel,
     };
   }
 
@@ -205,7 +208,7 @@ class PlaylistViewModel extends ChangeNotifier {
     final result = id == null
         ? await _library.removeFromMain(track)
         : await _playlists.removeTrack(id, track.uri);
-    if (result is Error) return 'Could not remove the track.';
+    if (result is Error) return AppText.current.errorRemoveTrack;
     if (id != null) {
       _allTracks = [
         for (final t in _allTracks)
@@ -351,9 +354,9 @@ class PlaylistViewModel extends ChangeNotifier {
       if (result case Error(:final error)) {
         final reason = describeError(
           error,
-          fallback: 'Could not sync with Spotify.',
+          fallback: AppText.current.errorSync,
         );
-        _errorMessage = '$reason Showing saved data.';
+        _errorMessage = AppText.current.showingSavedData(reason);
       }
       if (isMain) await _loadInfo();
     } else {
@@ -500,7 +503,7 @@ class PlaylistViewModel extends ChangeNotifier {
       case Error(:final error):
         _errorMessage = describeError(
           error,
-          fallback: 'Could not load this playlist from Spotify.',
+          fallback: AppText.current.errorLoadPlaylist,
         );
     }
     _loaded = true;

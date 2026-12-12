@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Three equalizer bars for the track that is playing (FR-11.11).
 ///
@@ -77,7 +78,7 @@ class _NowPlayingIndicatorState extends State<NowPlayingIndicator>
     final barWidth = size / 5;
 
     return Semantics(
-      label: widget.playing ? 'Now playing' : 'Paused',
+      label: widget.playing ? context.l10n.nowPlaying : context.l10n.paused,
       child: ExcludeSemantics(
         child: SizedBox.square(
           dimension: size,

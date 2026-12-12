@@ -7,6 +7,7 @@ import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/loading_view.dart';
 import '../../playlist/widgets/track_tile.dart';
 import '../search_view_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Search bar and result list with an "Add" button per track.
 ///
@@ -42,10 +43,11 @@ class _SearchPanelState extends State<SearchPanel> {
     final error = await vm.add(item);
     if (!mounted) return;
     final target = vm.targetName;
-    final where = target == null ? 'your main playlist' : '"$target"';
-    messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Added "${item.track.name}" to $where.')),
-    );
+    final l10n = context.l10n;
+    final added = target == null
+        ? l10n.searchAddedToMain(item.track.name)
+        : l10n.searchAddedTo(item.track.name, target);
+    messenger.showSnackBar(SnackBar(content: Text(error ?? added)));
   }
 
   @override
@@ -63,7 +65,7 @@ class _SearchPanelState extends State<SearchPanel> {
                 child: SearchBar(
                   controller: _searchController,
                   autoFocus: widget.autofocus,
-                  hintText: 'Search tracks, artists or albums',
+                  hintText: context.l10n.searchHint,
                   leading: const Icon(Icons.search),
                   textInputAction: TextInputAction.search,
                   onChanged: vm.setQuery,
@@ -71,7 +73,7 @@ class _SearchPanelState extends State<SearchPanel> {
                   trailing: [
                     if (vm.query.isNotEmpty)
                       IconButton(
-                        tooltip: 'Clear',
+                        tooltip: context.l10n.commonClear,
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _searchController.clear();
@@ -118,11 +120,11 @@ class _SearchPanelState extends State<SearchPanel> {
             action: _AddButton(
               done: vm.isDone(item),
               doneTooltip: vm.hasTarget
-                  ? 'In this playlist'
-                  : 'In main playlist',
+                  ? context.l10n.searchInThisPlaylist
+                  : context.l10n.searchInMainPlaylist,
               addTooltip: vm.hasTarget
-                  ? 'Add to this playlist'
-                  : 'Add to main playlist',
+                  ? context.l10n.searchAddToThis
+                  : context.l10n.searchAddToMain,
               adding: vm.isAdding(item.track.id),
               onAdd: () => _add(vm, item),
             ),
@@ -138,7 +140,7 @@ class _SearchPanelState extends State<SearchPanel> {
                   ? const CircularProgressIndicator()
                   : TextButton(
                       onPressed: vm.loadMore,
-                      child: const Text('Load more'),
+                      child: Text(context.l10n.searchLoadMore),
                     ),
             ),
           ),
@@ -153,14 +155,14 @@ class _SearchPanelState extends State<SearchPanel> {
       return EmptyState(
         icon: Icons.search,
         message: vm.hasTarget
-            ? 'Search Spotify for tracks to add to this playlist.'
-            : 'Search Spotify by track, artist or album.',
+            ? context.l10n.searchHintTarget
+            : context.l10n.searchHintMain,
       );
     }
     if (!vm.canSearch) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search,
-        message: 'Type at least ${SearchViewModel.minQueryLength} characters.',
+        message: context.l10n.searchTypeMore(SearchViewModel.minQueryLength),
       );
     }
     if (vm.loading) return const LoadingView();
@@ -168,7 +170,7 @@ class _SearchPanelState extends State<SearchPanel> {
     if (vm.hasSearched && vm.results.isEmpty) {
       return EmptyState(
         icon: Icons.search_off,
-        message: 'No results for "${vm.query.trim()}".',
+        message: context.l10n.searchNoResults(vm.query.trim()),
       );
     }
     // Typing, waiting for the debounce: nothing to show yet.

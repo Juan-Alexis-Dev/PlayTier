@@ -63,7 +63,10 @@ void main() {
           FileServiceException(FileErrorKind.io, 'Could not save.'),
         ),
       );
-      expect(await vm.export(), (failed: true, message: 'Could not save.'));
+      expect(await vm.export(), (
+        failed: true,
+        message: 'Could not read or save the file.',
+      ));
     });
 
     test('busy while the dialog is open; a second tap does nothing', () async {
@@ -164,7 +167,7 @@ void main() {
 
     test('minimal summary leaves out empty lines', () {
       expect(LevelsBackupViewModel.summaryLines(preview(tracksWithLevel: 1)), [
-        '1 track will get their level.',
+        '1 track will get its level.',
         'Every other track goes back to level 1.',
       ]);
     });

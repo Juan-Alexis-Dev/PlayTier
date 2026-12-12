@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'api_key_form.dart';
 import 'api_key_info.dart';
 import 'api_key_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Edit one API key (Settings → API keys, or "Add token" in Discover).
 /// Needs an [ApiKeyViewModel] above it.
@@ -14,24 +15,21 @@ class ApiKeyScreen extends StatelessWidget {
   Future<void> _save(BuildContext context, String value) async {
     final vm = context.read<ApiKeyViewModel>();
     final info = ApiKeyInfo.of(vm.kind);
+    final l10n = context.l10n;
     if (vm.changesSession(value)) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Use another Spotify app?'),
-          content: const Text(
-            'Your session belongs to the current Client ID, so you will be '
-            'logged out and need to log in again. Your levels and '
-            'playlists stay on this device.',
-          ),
+          title: Text(l10n.apiKeyChangeAppTitle),
+          content: Text(l10n.apiKeyChangeAppBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Save and log out'),
+              child: Text(l10n.apiKeySaveAndLogOut),
             ),
           ],
         ),
@@ -42,22 +40,22 @@ class ApiKeyScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final saved = await vm.save(value);
     if (!saved || !context.mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text('${info.title} saved')));
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.apiKeySaved(info.title))),
+    );
     if (context.canPop()) context.pop(true);
   }
 
   Future<void> _remove(BuildContext context) async {
     final vm = context.read<ApiKeyViewModel>();
     final info = ApiKeyInfo.of(vm.kind);
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final removed = await vm.remove();
     if (!removed || !context.mounted) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          '${info.title} removed. ${info.service} '
-          'features are off.',
-        ),
+        content: Text(l10n.apiKeyRemoved(info.title, info.service)),
       ),
     );
     if (context.canPop()) context.pop(false);
@@ -85,7 +83,7 @@ class ApiKeyScreen extends StatelessWidget {
                 if (!vm.kind.isRequired && vm.hasValue)
                   TextButton(
                     onPressed: vm.busy ? null : () => _remove(context),
-                    child: const Text('Remove'),
+                    child: Text(context.l10n.commonRemove),
                   ),
               ],
             ),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/discover_mode.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/discover_mode_text.dart';
 
 /// One Discover option: icon, title and description (FR-10).
 ///
@@ -24,7 +26,8 @@ class DiscoverCard extends StatelessWidget {
   final Duration? waitLeft;
 
   /// Text shown under the title during a cooldown.
-  static String waitText(Duration left) => 'Try again in ${left.inSeconds} s';
+  static String waitText(AppLocalizations l10n, Duration left) =>
+      l10n.discoverWait(left.inSeconds);
 
   static IconData iconOf(DiscoverMode mode) => switch (mode) {
     DiscoverMode.fromArtists => Icons.person_search,
@@ -65,15 +68,15 @@ class DiscoverCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                mode.title,
+                mode.titleIn(context.l10n),
                 style: theme.textTheme.titleMedium?.copyWith(color: foreground),
               ),
               const SizedBox(height: 4),
               Text(
                 switch ((comingSoon, waitLeft)) {
-                  (true, _) => 'Coming soon',
-                  (_, final Duration left) => waitText(left),
-                  _ => mode.description,
+                  (true, _) => context.l10n.discoverComingSoon,
+                  (_, final Duration left) => waitText(context.l10n, left),
+                  _ => mode.descriptionIn(context.l10n),
                 },
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,

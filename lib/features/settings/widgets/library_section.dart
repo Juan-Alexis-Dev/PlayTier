@@ -5,6 +5,7 @@ import '../../../domain/models/home_playlists_option.dart';
 import '../../../domain/models/playlist_summary.dart';
 import '../../../shared/widgets/cover_image.dart';
 import '../library_settings_view_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Settings → Account and Library: main playlist, Home playlists option,
 /// manual sync and log out (FR-1.5). Creates its own ViewModel.
@@ -38,15 +39,16 @@ class _Tiles extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<LibrarySettingsViewModel>();
     final busy = vm.syncing || vm.loadingChoices;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header('Library'),
+        header(l10n.settingsLibrary),
         ListTile(
           leading: const Icon(Icons.queue_music),
-          title: const Text('Main playlist'),
-          subtitle: Text(vm.mainName ?? 'Not selected'),
+          title: Text(l10n.settingsMainPlaylist),
+          subtitle: Text(vm.mainName ?? l10n.settingsNotSelected),
           trailing: vm.loadingChoices
               ? const _SmallSpinner()
               : const Icon(Icons.chevron_right),
@@ -55,8 +57,8 @@ class _Tiles extends StatelessWidget {
         ),
         SwitchListTile(
           secondary: const Icon(Icons.library_music_outlined),
-          title: const Text('Show my other Spotify playlists in Home'),
-          subtitle: const Text('Off: only playlists created with PlayTier'),
+          title: Text(l10n.settingsShowSpotifyPlaylists),
+          subtitle: Text(l10n.settingsShowSpotifyPlaylistsSubtitle),
           value: vm.homeOption == HomePlaylistsOption.includeSpotify,
           onChanged: (on) => vm.setHomeOption(
             on
@@ -66,8 +68,10 @@ class _Tiles extends StatelessWidget {
         ),
         ListTile(
           leading: const Icon(Icons.sync),
-          title: const Text('Sync now'),
-          subtitle: Text('Last sync: ${_format(vm.lastSyncedAt)}'),
+          title: Text(l10n.settingsSyncNow),
+          subtitle: Text(
+            l10n.settingsLastSync(_format(l10n, vm.lastSyncedAt)),
+          ),
           trailing: vm.syncing ? const _SmallSpinner() : null,
           enabled: !busy,
           onTap: () async {
@@ -77,11 +81,11 @@ class _Tiles extends StatelessWidget {
           },
         ),
         const Divider(),
-        header('Account'),
+        header(l10n.settingsAccount),
         ListTile(
           leading: const Icon(Icons.logout),
-          title: const Text('Log out of Spotify'),
-          subtitle: const Text('Levels and settings stay on this device'),
+          title: Text(l10n.settingsLogOutSpotify),
+          subtitle: Text(l10n.settingsLogOutSubtitle),
           onTap: () => _logout(context, vm),
         ),
       ],
@@ -93,11 +97,12 @@ class _Tiles extends StatelessWidget {
     LibrarySettingsViewModel vm,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final choices = await vm.loadChoices();
     if (!context.mounted) return;
     if (choices == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not load your playlists.')),
+        SnackBar(content: Text(l10n.errorLoadPlaylists)),
       );
       return;
     }
@@ -117,7 +122,7 @@ class _Tiles extends StatelessWidget {
             ListTile(
               leading: _Cover(url: p.coverUrl),
               title: Text(p.name),
-              subtitle: Text('${p.trackCount} tracks'),
+              subtitle: Text(l10n.trackCount(p.trackCount)),
               trailing: p.id == vm.mainPlaylistId
                   ? const Icon(Icons.check)
                   : null,
@@ -132,19 +137,16 @@ class _Tiles extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Use "${chosen.name}" as main playlist?'),
-        content: const Text(
-          'Tracks that are not in it leave PlayTier, and their like levels '
-          'are deleted. Export your like levels first if you may come back.',
-        ),
+        title: Text(l10n.settingsUseAsMainTitle(chosen.name)),
+        content: Text(l10n.settingsUseAsMainBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Change'),
+            child: Text(l10n.settingsChange),
           ),
         ],
       ),
@@ -162,22 +164,20 @@ class _Tiles extends StatelessWidget {
     BuildContext context,
     LibrarySettingsViewModel vm,
   ) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text(
-          'You will need to log in to Spotify again. Your levels, '
-          'playlists and settings stay on this device.',
-        ),
+        title: Text(l10n.settingsLogOutTitle),
+        content: Text(l10n.settingsLogOutBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Log out'),
+            child: Text(l10n.settingsLogOut),
           ),
         ],
       ),
@@ -185,8 +185,8 @@ class _Tiles extends StatelessWidget {
     if (confirmed == true) await vm.logout();
   }
 
-  static String _format(DateTime? date) {
-    if (date == null) return 'never';
+  static String _format(AppLocalizations l10n, DateTime? date) {
+    if (date == null) return l10n.settingsNever;
     final d = date.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
     return '${d.year}-${two(d.month)}-${two(d.day)} '

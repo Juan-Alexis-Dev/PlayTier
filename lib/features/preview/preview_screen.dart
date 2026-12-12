@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../shared/widgets/cover_mosaic.dart';
 import '../playlist/widgets/track_tile.dart';
 import 'preview_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Preview before creating a playlist (FR-8.1): editable name, cover
 /// mosaic, removable tracks, and Temporary / Permanent (FR-8.2).
@@ -50,8 +51,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
       return;
     }
     final text = switch (vm.outcome) {
-      PreviewOutcome.played => 'Playing "${vm.nameToSave}" in Spotify.',
-      PreviewOutcome.saved => 'Saved "${vm.nameToSave}" to your Spotify.',
+      PreviewOutcome.played => context.l10n.previewPlaying(vm.nameToSave),
+      PreviewOutcome.saved => context.l10n.previewSaved(vm.nameToSave),
       null => null,
     };
     if (text == null) return;
@@ -65,9 +66,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Removed "${track.name}".'),
+          content: Text(context.l10n.removedTrack(track.name)),
           action: SnackBarAction(
-            label: 'Undo',
+            label: context.l10n.undo,
             onPressed: () => vm.undoRemove(index, track),
           ),
         ),
@@ -80,9 +81,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final draft = vm.draft;
     final tracks = draft.tracks;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New playlist')),
+      appBar: AppBar(title: Text(l10n.previewTitle)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -100,8 +102,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       maxLength: 100,
                       textAlign: TextAlign.center,
                       style: textTheme.headlineSmall,
-                      decoration: const InputDecoration(
-                        labelText: 'Name',
+                      decoration: InputDecoration(
+                        labelText: l10n.previewName,
                         counterText: '',
                       ),
                       onChanged: vm.rename,
@@ -109,8 +111,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${tracks.length} tracks · '
-                    '${_formatTotal(draft.totalDuration)}',
+                    l10n.playlistHeaderSubtitle(
+                      tracks.length,
+                      _formatTotal(draft.totalDuration),
+                    ),
                     style: textTheme.bodyMedium,
                   ),
                 ],
@@ -118,9 +122,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
             ),
           ),
           if (tracks.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: Text('No tracks left.')),
+              child: Center(child: Text(l10n.previewNoTracks)),
             )
           else
             SliverList.builder(
@@ -141,7 +145,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Temporary'),
+                  label: Text(l10n.previewTemporary),
                   onPressed: vm.canFinish ? () => _run(vm.playTemporary) : null,
                 ),
               ),
@@ -154,7 +158,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.library_add),
-                  label: const Text('Permanent'),
+                  label: Text(l10n.previewPermanent),
                   onPressed: vm.canFinish ? () => _run(vm.savePermanent) : null,
                 ),
               ),
