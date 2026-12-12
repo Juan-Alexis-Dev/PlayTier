@@ -3,6 +3,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/data/repositories/theme_repository.dart';
 import 'package:playtier/domain/models/app_language.dart';
+import 'package:playtier/domain/models/app_theme_mode.dart';
 import 'package:playtier/features/settings/settings_view_model.dart';
 
 class MockSettings extends Mock implements SettingsRepository {}
@@ -23,6 +24,8 @@ void main() {
     when(() => settings.isLyricsEnabled()).thenAnswer((_) async => true);
     when(() => settings.getLanguage())
         .thenAnswer((_) async => AppLanguage.spanish);
+    when(() => settings.getThemeMode())
+        .thenAnswer((_) async => AppThemeMode.system);
     when(() => settings.setLanguage(any())).thenAnswer((_) async {});
     when(() => themes.getImported()).thenAnswer((_) async => const []);
     vm = SettingsViewModel(settings, themes: themes);

@@ -1,4 +1,5 @@
-/// A dark color palette (FR-15).
+/// A color palette (FR-15). The seed gives the dark and light schemes;
+/// the overrides are dark colors, used in dark mode only (FR-15.3).
 ///
 /// Colors are stored as ARGB integers (e.g. `0xFF12C66B`) so the domain
 /// stays free of Flutter imports. `app_theme.dart` converts them with
@@ -15,7 +16,7 @@ class Palette {
   /// Display name, also used as the palette key.
   final String name;
 
-  /// Seed color for `ColorScheme.fromSeed` (dark).
+  /// Seed color for `ColorScheme.fromSeed` (both modes).
   final int seed;
 
   /// Optional override for the scaffold background.
