@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Centered error: icon, message, an optional Retry button and an
 /// optional second action (e.g. "Open Spotify").
 class ErrorView extends StatelessWidget {
@@ -52,7 +54,7 @@ class ErrorView extends StatelessWidget {
                   FilledButton.tonalIcon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text(context.l10n.commonRetry),
                   ),
                 if (actionLabel != null && onAction != null)
                   OutlinedButton(onPressed: onAction, child: Text(actionLabel)),

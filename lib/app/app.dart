@@ -7,6 +7,7 @@ import '../features/settings/settings_view_model.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 /// Root widget. Expects the providers from `dependencies.dart` above it.
 class App extends StatefulWidget {
@@ -43,6 +44,12 @@ class _AppState extends State<App> {
       locale: languageCode == null ? null : Locale(languageCode),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
+      // ViewModels and helpers have no context: give them the texts of
+      // the language on screen (FR-20.2).
+      builder: (context, child) {
+        AppText.use(context.l10n);
+        return child ?? const SizedBox.shrink();
+      },
       routerConfig: _router,
     );
   }

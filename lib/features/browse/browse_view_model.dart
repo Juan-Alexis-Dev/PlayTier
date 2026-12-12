@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/engines/text_folder.dart';
 import '../../domain/engines/virtual_playlists.dart';
+import '../../l10n/app_text.dart';
 
 /// One card of the Browse grid (a genre or an artist virtual playlist).
 typedef BrowseItem = VirtualPlaylist;
@@ -46,7 +47,7 @@ class BrowseViewModel extends ChangeNotifier {
       onError: (Object error) {
         debugPrint('Browse source failed: $error');
         _loading = false;
-        _errorMessage = 'Could not load this page.';
+        _errorMessage = AppText.current.browseLoadFailed;
         notifyListeners();
       },
     );

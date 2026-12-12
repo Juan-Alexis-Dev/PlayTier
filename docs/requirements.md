@@ -243,7 +243,7 @@ Palette file format (draft):
 
 ### FR-20 Languages (v1.2)
 - FR-20.1 The app is available in **English and Spanish**. Settings has a language selector: **System** (default), **Español**, **English**; the choice persists.
-- FR-20.2 Every UI text comes from translation files (ARB, `gen-l10n`), with plurals and dates formatted per language. ViewModels return message types, not finished English text (NFR-12).
+- FR-20.2 Every UI text comes from translation files (ARB, `gen-l10n`), with plurals and dates formatted per language (NFR-12). Code without a `BuildContext` (ViewModels, repositories) reads texts from `AppText.current`, which follows the language in use.
 - FR-20.3 Spotify data (track, artist, playlist names) and genre names are never translated.
 
 ### FR-21 Android home screen widget (v1.4)
@@ -408,3 +408,4 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-10 | The Statistics page idea is folded into the new Home (top genres and artists, FR-5 data, 0 calls). |
 | 2026-12-10 | FR-5.6 saves only the **sort order** per playlist: the author's request named sort fields (name, date added) and left New subplaylist out, which is where filters are chosen. |
 | 2026-12-10 | FR-5.2 changed at the author's request: choosing genres and artists together gave only the tracks with both (often none). Genres, artists and albums now add up (OR); level, year and date added still narrow (AND). The provisional playlist name joins the first group with ` + `. |
+| 2026-12-11 | Translated messages from ViewModels and repositories come from `AppText.current` (set from the app's locale in `MaterialApp.builder`, English by default) instead of message types mapped in the UI. Simpler, and tests keep their English asserts; a message already on screen keeps its language until it is shown again. Domain validator messages, debug logs and preset palette names stay in English. |

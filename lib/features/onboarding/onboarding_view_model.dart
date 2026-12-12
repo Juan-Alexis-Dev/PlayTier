@@ -11,6 +11,7 @@ import '../../domain/models/result.dart';
 import '../../shared/error_message.dart';
 import '../api_keys/api_key_info.dart';
 import '../settings/settings_view_model.dart';
+import '../../l10n/app_text.dart';
 
 /// Onboarding steps, in order (FR-1). The first two ask for the API keys:
 /// one screen per API.
@@ -139,7 +140,7 @@ class OnboardingViewModel extends ChangeNotifier {
       case Error(:final error):
         _errorMessage = describeError(
           error,
-          fallback: 'Login failed. Please try again.',
+          fallback: AppText.current.onboardingLoginFailed,
         );
         _setBusy(false);
     }
@@ -152,14 +153,12 @@ class OnboardingViewModel extends ChangeNotifier {
       case Ok(:final value):
         _playlistOptions = value;
         if (value.isEmpty) {
-          _errorMessage =
-              'You have no playlists of your own. '
-              'Create one in Spotify and retry.';
+          _errorMessage = AppText.current.onboardingNoPlaylists;
         }
       case Error(:final error):
         _errorMessage = describeError(
           error,
-          fallback: 'Could not load your playlists.',
+          fallback: AppText.current.errorLoadPlaylists,
         );
     }
     _setBusy(false);
@@ -209,7 +208,7 @@ class OnboardingViewModel extends ChangeNotifier {
         palette: _palette,
       );
     } on Exception {
-      _errorMessage = 'Could not save your choices.';
+      _errorMessage = AppText.current.onboardingSaveFailed;
       _setBusy(false);
     }
   }

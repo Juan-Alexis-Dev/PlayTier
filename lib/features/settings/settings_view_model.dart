@@ -9,6 +9,8 @@ import '../../domain/models/app_language.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/palette.dart';
 import '../../domain/models/result.dart';
+import '../../l10n/app_text.dart';
+import '../../shared/error_message.dart';
 
 /// Outcome of an import/export for the View: a short [message], and
 /// whether it failed (shown as a dialog) or worked (a snack bar).
@@ -100,9 +102,15 @@ class SettingsViewModel extends ChangeNotifier {
       case Ok(:final value?):
         _imported = await _themes.getImported();
         await selectPalette(value);
-        return (failed: false, message: 'Palette "${value.name}" imported.');
+        return (
+          failed: false,
+          message: AppText.current.paletteImportedMessage(value.name),
+        );
       case Error(:final error):
-        return (failed: true, message: _errorText(error, 'import'));
+        return (
+          failed: true,
+          message: _errorText(error, AppText.current.paletteImportFailed),
+        );
     }
   }
 
@@ -115,10 +123,13 @@ class SettingsViewModel extends ChangeNotifier {
 
     return switch (result) {
       Ok(value: null) => null,
-      Ok(:final value?) => (failed: false, message: 'Saved to $value'),
+      Ok(:final value?) => (
+        failed: false,
+        message: AppText.current.savedTo(value),
+      ),
       Error(:final error) => (
         failed: true,
-        message: _errorText(error, 'export'),
+        message: _errorText(error, AppText.current.paletteExportFailed),
       ),
     };
   }
@@ -127,7 +138,7 @@ class SettingsViewModel extends ChangeNotifier {
   /// default. Returns an error message, or null.
   Future<String?> deletePalette(Palette palette) async {
     final result = await _themes.deleteImported(palette.name);
-    if (result case Error()) return 'Could not delete the palette.';
+    if (result case Error()) return AppText.current.paletteDeleteFailed;
     _imported = await _themes.getImported();
     if (_palette.name == palette.name) {
       await selectPalette(PresetPalettes.defaultPalette);
@@ -164,9 +175,9 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _errorText(Exception error, String action) => switch (error) {
+  static String _errorText(Exception error, String fallback) => switch (error) {
     PaletteImportException(:final errors) => errors.join('\n'),
-    FileServiceException(:final message) => message,
-    _ => 'Could not $action the palette.',
+    final FileServiceException e => fileErrorText(e),
+    _ => fallback,
   };
 }
