@@ -308,6 +308,21 @@ void main() {
       expect(vm.canAddToMain, isFalse);
     });
 
+    test(
+      'a smart shuffle suggestion offers "Not interested" (FR-19.3)',
+      () async {
+        when(() => playback.isSuggestion('spotify:track:t1')).thenReturn(true);
+        when(() => playback.dismissSuggestion(any()))
+            .thenAnswer((_) async => const Result.ok(null));
+        await startPlaying(const {});
+
+        expect(vm.canAddToMain, isTrue);
+        expect(vm.isSuggestion, isTrue);
+        expect(await vm.notInterested(), isNull);
+        verify(() => playback.dismissSuggestion('t1')).called(1);
+      },
+    );
+
     test('not offered before the levels arrive', () async {
       vm.init();
       player.add(playing());

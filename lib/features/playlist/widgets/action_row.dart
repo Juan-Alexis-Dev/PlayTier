@@ -43,6 +43,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormal,
         ShuffleMode.byLevels => l10n.shuffleByLevels,
+        ShuffleMode.smart => l10n.shuffleSmart,
       };
 
   /// Text of each option in the mode menu.
@@ -50,6 +51,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormalDescription,
         ShuffleMode.byLevels => l10n.shuffleByLevelsDescription,
+        ShuffleMode.smart => l10n.shuffleSmartDescription,
       };
 
   @override

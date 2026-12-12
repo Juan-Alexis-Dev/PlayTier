@@ -1364,4 +1364,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get likedSongsSubtitle => 'Your saved songs in Spotify';
+
+  @override
+  String get shuffleSmart => 'Smart shuffle';
+
+  @override
+  String get shuffleSmartDescription =>
+      'Smart shuffle: by levels, with 1 song like this list every 4';
+
+  @override
+  String get smartShuffleFeature => 'Smart shuffle';
+
+  @override
+  String get suggestion => 'Suggestion';
+
+  @override
+  String get suggestionNotInMain =>
+      'Suggested by Discover: it is not in your main playlist.';
+
+  @override
+  String get notInterested => 'Not interested';
+
+  @override
+  String smartShuffleWait(int seconds) {
+    return 'New suggestions in $seconds s: this round has none.';
+  }
+
+  @override
+  String get smartShuffleNone =>
+      'No suggestions found for this list: the round is by levels.';
+
+  @override
+  String get smartShuffleFailed =>
+      'Could not get suggestions: the round is by levels.';
 }

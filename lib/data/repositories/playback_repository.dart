@@ -12,6 +12,9 @@ import 'levels_repository.dart';
 import 'play_queue_repository.dart';
 import 'playback_cover_repository.dart';
 import 'playlist_repository.dart';
+import '../../domain/engines/smart_shuffle.dart';
+import '../../domain/models/search_result.dart';
+import 'shuffle_suggestions_repository.dart';
 
 /// Playback of Spotify playlists through the platform [PlaybackService].
 ///
@@ -43,6 +46,7 @@ class PlaybackRepository {
     this.startTimeout = const Duration(seconds: 4),
     this._cover,
     this._playQueue,
+    this._suggestions,
   }) : _random = random ?? Random();
 
   final PlaybackService _service;
@@ -56,6 +60,9 @@ class PlaybackRepository {
 
   /// Told what PlayTier starts, so the Queue sheet can show it (FR-18).
   final PlayQueueRepository? _playQueue;
+
+  /// Discover suggestions for [ShuffleMode.smart] (FR-19).
+  final ShuffleSuggestionsRepository? _suggestions;
 
   /// How long to wait for the expected first track before starting the
   /// playback playlist again.
@@ -79,6 +86,17 @@ class PlaybackRepository {
   ShuffleMode _shuffleMode = ShuffleMode.byLevels;
   String? _shuffleContextId;
   final List<Track> _queue = [];
+
+  // Smart shuffle: the suggestions loaded once per session (FR-19.2), by
+  // track id, and the ones mixed in so far (by URI, as the player says).
+  Map<String, SearchResult> _suggestionPool = const {};
+  final Set<String> _suggestedUris = {};
+  SuggestionsLoad? _lastSuggestions;
+
+  /// What the last smart shuffle start got: suggestions, a wait (search
+  /// cooldown) or an error. Null when the last start was not smart. The
+  /// View tells the user when a round has no suggestions.
+  SuggestionsLoad? get lastSuggestions => _lastSuggestions;
   int _cursor = 0;
 
   /// Track that must play before the session follows the player: the
@@ -220,7 +238,16 @@ class PlaybackRepository {
       if (tracks.isEmpty) return const Result.ok(null);
 
       try {
-        _shuffleMode = mode;
+        // Without the ListenBrainz token the normal shuffle is used
+        // (FR-19.4; the View has already shown the missing-key dialog).
+        _shuffleMode = mode == ShuffleMode.smart && !canSmartShuffle
+            ? ShuffleMode.normal
+            : mode;
+        _lastSuggestions = null;
+        if (_shuffleMode == ShuffleMode.smart) {
+          _suggestionPool = await _loadSuggestions(tracks);
+          if (isStale()) return const Result.ok(null);
+        }
         final round = await _nextRound(tracks);
         if (isStale()) return const Result.ok(null);
 
@@ -247,7 +274,12 @@ class PlaybackRepository {
 
         await _startChecked(contextUri, 0, round.first.uri);
         _setContext(contextUri, name);
-        await _playQueue?.start(round, contextUri: contextUri, name: name);
+        await _playQueue?.start(
+          round,
+          contextUri: contextUri,
+          name: name,
+          suggested: _suggestedNames(round),
+        );
         return const Result.ok(null);
       } on Exception catch (e) {
         await stopShuffle();
@@ -264,6 +296,8 @@ class PlaybackRepository {
     _shuffleTracks = null;
     _shuffleContextId = null;
     _queue.clear();
+    _suggestionPool = const {};
+    _suggestedUris.clear();
     await _shuffleSub?.cancel();
     _shuffleSub = null;
   }
@@ -486,7 +520,7 @@ class PlaybackRepository {
       ]);
       if (result is Ok && session == _sessionId) {
         _queue.addAll(round);
-        unawaited(_playQueue?.append(round));
+        unawaited(_playQueue?.append(round, suggested: _suggestedNames(round)));
       }
       // On error nothing is added; the next player state retries.
     } on Exception {
@@ -503,16 +537,80 @@ class PlaybackRepository {
     List<Track> tracks, {
     String? avoidFirst,
   }) async {
-    final levels = _shuffleMode == ShuffleMode.byLevels
-        ? await _levels.watchLevels().first
-        : const <String, int>{};
-    return WeightedShuffle.generate(
+    final levels = _shuffleMode == ShuffleMode.normal
+        ? const <String, int>{}
+        : await _levels.watchLevels().first;
+    final round = WeightedShuffle.generate(
       tracks,
       levels: levels,
       avoidFirst: avoidFirst,
       random: _random,
     );
+    if (_shuffleMode != ShuffleMode.smart || _suggestionPool.isEmpty) {
+      return round;
+    }
+    final mixed = SmartShuffle.mix(round, [
+      for (final s in _suggestionPool.values) s.track,
+    ], random: _random);
+    final roundIds = {for (final t in round) t.id};
+    _suggestedUris.addAll([
+      for (final t in mixed)
+        if (!roundIds.contains(t.id)) t.uri,
+    ]);
+    return mixed;
   }
+
+  /// The smart shuffle can add suggestions: Discover has its token
+  /// (FR-19.4).
+  bool get canSmartShuffle => _suggestions?.isAvailable ?? false;
+
+  /// Whether [trackUri] is a suggestion of the current smart shuffle
+  /// (FR-19.3): it gets "Not interested" in Now Playing.
+  bool isSuggestion(String? trackUri) =>
+      trackUri != null &&
+      _shuffleTracks != null &&
+      _suggestedUris.contains(trackUri);
+
+  /// "Not interested" (FR-19.3), from Now Playing while it plays: never
+  /// suggested again, not in the next rounds of this session either, and
+  /// skipped now.
+  Future<Result<void>> dismissSuggestion(String trackId) async {
+    final uri = _suggestionPool[trackId]?.track.uri;
+    _suggestionPool = {
+      for (final MapEntry(:key, :value) in _suggestionPool.entries)
+        if (key != trackId) key: value,
+    };
+    if (uri != null) _suggestedUris.remove(uri);
+    try {
+      await _suggestions?.dismiss(trackId);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+    return next();
+  }
+
+  /// Suggestions like [tracks], by id; empty when there are none yet
+  /// (the round is then by levels only, playback goes on).
+  Future<Map<String, SearchResult>> _loadSuggestions(List<Track> tracks) async {
+    final suggestions = _suggestions;
+    if (suggestions == null) return const {};
+    try {
+      final load = await suggestions.load(tracks);
+      _lastSuggestions = load;
+      return {for (final s in load.suggestions) s.track.id: s};
+    } on Exception catch (e) {
+      _lastSuggestions = (suggestions: const [], wait: null, error: e);
+      return const {};
+    }
+  }
+
+  /// Artist names of the suggestions in [round], by track id, for the
+  /// queue (they are not in the library).
+  Map<String, String> _suggestedNames(List<Track> round) => {
+    for (final t in round)
+      if (_suggestedUris.contains(t.uri))
+        if (_suggestionPool[t.id] case final s?) t.id: s.artistNames.join(', '),
+  };
 
   Future<Result<void>> _run(Future<void> Function() action) async {
     try {

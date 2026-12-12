@@ -11,6 +11,7 @@ class QueueItem {
     required this.artists,
     required this.duration,
     this.coverUrl,
+    this.suggested = false,
   });
 
   /// Spotify track id.
@@ -27,6 +28,10 @@ class QueueItem {
   final Duration duration;
   final String? coverUrl;
 
+  /// A Discover suggestion of the smart shuffle (FR-19.3), not a track of
+  /// the main playlist.
+  final bool suggested;
+
   QueueItem copyWith({
     String? id,
     String? uri,
@@ -34,6 +39,7 @@ class QueueItem {
     String? artists,
     Duration? duration,
     String? coverUrl,
+    bool? suggested,
   }) {
     return QueueItem(
       id: id ?? this.id,
@@ -42,6 +48,7 @@ class QueueItem {
       artists: artists ?? this.artists,
       duration: duration ?? this.duration,
       coverUrl: coverUrl ?? this.coverUrl,
+      suggested: suggested ?? this.suggested,
     );
   }
 
@@ -54,10 +61,12 @@ class QueueItem {
           other.name == name &&
           other.artists == artists &&
           other.duration == duration &&
-          other.coverUrl == coverUrl;
+          other.coverUrl == coverUrl &&
+          other.suggested == suggested;
 
   @override
-  int get hashCode => Object.hash(id, uri, name, artists, duration, coverUrl);
+  int get hashCode =>
+      Object.hash(id, uri, name, artists, duration, coverUrl, suggested);
 
   @override
   String toString() => 'QueueItem($name)';

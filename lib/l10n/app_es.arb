@@ -362,5 +362,14 @@
   "smartAdded": "{count, plural, =1{1 canción agregada a {name}} other{{count} canciones agregadas a {name}}}",
   "likedSongs": "Tus me gusta",
   "errorLikedSongsAccess": "PlayTier todavía no puede leer tus \"Tus me gusta\". Cierra sesión y vuelve a entrar desde Ajustes para permitirlo.",
-  "likedSongsSubtitle": "Las canciones que guardaste en Spotify"
+  "likedSongsSubtitle": "Las canciones que guardaste en Spotify",
+  "shuffleSmart": "Aleatorio inteligente",
+  "shuffleSmartDescription": "Aleatorio inteligente: por niveles, con 1 canción parecida a esta lista cada 4",
+  "smartShuffleFeature": "El aleatorio inteligente",
+  "suggestion": "Sugerencia",
+  "suggestionNotInMain": "Sugerida por Descubrir: no está en tu playlist principal.",
+  "notInterested": "No me interesa",
+  "smartShuffleWait": "Nuevas sugerencias en {seconds} s: esta ronda va sin sugerencias.",
+  "smartShuffleNone": "No se encontraron sugerencias para esta lista: la ronda va por niveles.",
+  "smartShuffleFailed": "No se pudieron obtener sugerencias: la ronda va por niveles."
 }

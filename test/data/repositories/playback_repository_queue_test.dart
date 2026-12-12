@@ -9,11 +9,14 @@ import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/play_queue_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
 import 'package:playtier/data/repositories/playlist_repository.dart';
+import 'package:playtier/data/repositories/shuffle_suggestions_repository.dart';
 import 'package:playtier/data/services/local/app_database.dart';
 import 'package:playtier/data/services/playback/playback_service.dart';
 import 'package:playtier/domain/models/playback_state.dart';
 import 'package:playtier/domain/models/queue_item.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/search_result.dart';
+import 'package:playtier/domain/models/shuffle_mode.dart';
 import 'package:playtier/domain/models/track.dart';
 
 class MockPlaybackService extends Mock implements PlaybackService {}
@@ -21,6 +24,8 @@ class MockPlaybackService extends Mock implements PlaybackService {}
 class MockPlaylistRepository extends Mock implements PlaylistRepository {}
 
 class MockLevelsRepository extends Mock implements LevelsRepository {}
+
+class MockSuggestions extends Mock implements ShuffleSuggestionsRepository {}
 
 const playbackContext = 'spotify:playlist:pb';
 
@@ -70,7 +75,10 @@ void main() {
     for (final id in ['A', 'B', 'C', 'D', 'E']) track(id),
   ];
 
-  setUpAll(() => registerFallbackValue(<String>[]));
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+    registerFallbackValue(<Track>[]);
+  });
 
   setUp(() async {
     service = MockPlaybackService();
@@ -123,6 +131,68 @@ void main() {
   List<String> uris(List<QueueItem> items) => [
     for (final item in items) item.uri,
   ];
+
+  group('smart shuffle (FR-19)', () {
+    late MockSuggestions suggestions;
+    final suggestion = SearchResult(
+      track: track('S'),
+      artistNames: const ['Someone'],
+      inMain: false,
+    );
+
+    setUp(() {
+      suggestions = MockSuggestions();
+      when(() => suggestions.isAvailable).thenReturn(true);
+      when(() => suggestions.load(any())).thenAnswer(
+        (_) async => (suggestions: [suggestion], wait: null, error: null),
+      );
+      when(() => suggestions.dismiss(any())).thenAnswer((_) async {});
+      when(service.next).thenAnswer((_) async {});
+      repository = PlaybackRepository(
+        service,
+        playlists: playlists,
+        levels: levels,
+        random: Random(1),
+        playQueue: queue,
+        suggestions: suggestions,
+      );
+    });
+
+    test('a suggestion after 4 tracks, marked in the queue', () async {
+      await repository.playShuffled(tracks, mode: ShuffleMode.smart);
+
+      final round = writtenRound();
+      expect(round.length, 6);
+      expect(round[4], 'spotify:track:S');
+      final item = queue.current.items[4];
+      expect(item.suggested, isTrue);
+      expect(item.artists, 'Someone', reason: 'not in the library');
+      expect(queue.current.items.first.suggested, isFalse);
+      expect(repository.isSuggestion('spotify:track:S'), isTrue);
+      expect(repository.isSuggestion('spotify:track:A'), isFalse);
+      verify(() => suggestions.load(tracks)).called(1);
+      expect(repository.lastSuggestions?.suggestions, [suggestion]);
+    });
+
+    test('"Not interested" saves it and skips it', () async {
+      await repository.playShuffled(tracks, mode: ShuffleMode.smart);
+
+      await repository.dismissSuggestion('S');
+
+      verify(() => suggestions.dismiss('S')).called(1);
+      verify(service.next).called(1);
+      expect(repository.isSuggestion('spotify:track:S'), isFalse);
+    });
+
+    test('without the token it is the normal shuffle (FR-19.4)', () async {
+      when(() => suggestions.isAvailable).thenReturn(false);
+
+      await repository.playShuffled(tracks, mode: ShuffleMode.smart);
+
+      expect(writtenRound().length, tracks.length);
+      verifyNever(() => suggestions.load(any()));
+    });
+  });
 
   test('a shuffle shows its round from the first track', () async {
     await repository.playShuffled(tracks, name: 'Rock');
