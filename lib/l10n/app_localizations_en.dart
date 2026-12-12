@@ -1308,4 +1308,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchAddedTo(String name, String playlist) {
     return 'Added \"$name\" to \"$playlist\".';
   }
+
+  @override
+  String get settingsThemeMode => 'Mode';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
 }

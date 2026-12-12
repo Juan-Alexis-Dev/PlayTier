@@ -24,9 +24,8 @@ void main() {
     when(() => settings.isLyricsEnabled()).thenAnswer((_) async => true);
     when(() => settings.getLanguage())
         .thenAnswer((_) async => AppLanguage.spanish);
-    when(
-      () => settings.getThemeMode(),
-    ).thenAnswer((_) async => AppThemeMode.system);
+    when(() => settings.getThemeMode())
+        .thenAnswer((_) async => AppThemeMode.system);
     when(() => settings.setLanguage(any())).thenAnswer((_) async {});
     when(() => themes.getImported()).thenAnswer((_) async => const []);
     vm = SettingsViewModel(settings, themes: themes);

@@ -22,12 +22,10 @@ void main() {
     when(() => settings.getPaletteName()).thenAnswer((_) async => null);
     when(() => settings.isOnboardingDone()).thenAnswer((_) async => true);
     when(() => settings.isLyricsEnabled()).thenAnswer((_) async => true);
-    when(
-      () => settings.getLanguage(),
-    ).thenAnswer((_) async => AppLanguage.system);
-    when(
-      () => settings.getThemeMode(),
-    ).thenAnswer((_) async => AppThemeMode.light);
+    when(() => settings.getLanguage())
+        .thenAnswer((_) async => AppLanguage.system);
+    when(() => settings.getThemeMode())
+        .thenAnswer((_) async => AppThemeMode.light);
     when(() => settings.setThemeMode(any())).thenAnswer((_) async {});
     when(() => themes.getImported()).thenAnswer((_) async => const []);
     vm = SettingsViewModel(settings, themes: themes);
