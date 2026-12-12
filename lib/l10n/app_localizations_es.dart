@@ -1362,4 +1362,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get previewAutoUpdateSubtitle =>
       'Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist.';
+
+  @override
+  String smartAdded(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canciones agregadas a $name',
+      one: '1 canción agregada a $name',
+    );
+    return '$_temp0';
+  }
 }

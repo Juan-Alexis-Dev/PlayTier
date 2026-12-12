@@ -2258,6 +2258,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When saved as Permanent: songs you add to your main playlist that match it join this playlist.'**
   String get previewAutoUpdateSubtitle;
+
+  /// No description provided for @smartAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song added to {name}} other{{count} songs added to {name}}}'**
+  String smartAdded(int count, String name);
 }
 
 class _AppLocalizationsDelegate
