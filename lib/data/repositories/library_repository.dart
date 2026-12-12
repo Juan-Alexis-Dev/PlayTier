@@ -11,6 +11,7 @@ import '../services/spotify/dto/spotify_artist_dto.dart';
 import '../services/spotify/dto/spotify_playlist_item_dto.dart';
 import '../services/spotify/spotify_api_service.dart';
 import 'settings_repository.dart';
+import 'library_source.dart';
 
 /// Local copy of the main playlist (FR-2).
 class LibraryRepository {
@@ -142,8 +143,8 @@ class LibraryRepository {
     List<String> artistNames,
   ) async {
     try {
-      final playlistId = await _settings.getMainPlaylistId();
-      if (playlistId == null) {
+      final source = await _source();
+      if (source == null) {
         return Result.error(Exception('No main playlist selected'));
       }
 
@@ -158,11 +159,11 @@ class LibraryRepository {
       }
       if (_pendingAdds.contains(trackUri)) return const Result.ok(null);
 
-      final snapshotId = await _api.addPlaylistItems(playlistId, [trackUri]);
+      final snapshotId = await source.add([trackUri]);
       _pendingAdds.add(trackUri);
 
       if (await _insertAdded(
-        playlistId,
+        source,
         trackUri,
         snapshotId,
         track,
@@ -186,7 +187,7 @@ class LibraryRepository {
   ///
   /// Uses [track] when given; otherwise asks Spotify for it (1 request).
   Future<bool> _insertAdded(
-    String playlistId,
+    LibrarySource source,
     String trackUri,
     String? snapshotId,
     Track? track,
@@ -205,10 +206,8 @@ class LibraryRepository {
         return false;
       }
 
-      final last = await _db
-          .customSelect('SELECT COALESCE(MAX(position), -1) AS p FROM tracks')
-          .getSingle();
-      final position = last.read<int>('p') + 1;
+      final position = await _newPosition(first: source.newestFirst);
+      final playlistId = source.id;
       final previous = await (_db.select(
         _db.syncState,
       )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
@@ -265,13 +264,12 @@ class LibraryRepository {
   /// `snapshot_id` Spotify returns, so nothing is downloaded again.
   Future<Result<void>> removeFromMain(Track track) async {
     try {
-      final playlistId = await _settings.getMainPlaylistId();
-      if (playlistId == null) {
+      final source = await _source();
+      if (source == null) {
         return Result.error(Exception('No main playlist selected'));
       }
-      final snapshotId = await _api.removePlaylistItems(playlistId, [
-        track.uri,
-      ]);
+      final playlistId = source.id;
+      final snapshotId = await source.remove([track.uri]);
       _pendingAdds.remove(track.uri);
 
       final previous = await (_db.select(
@@ -346,18 +344,19 @@ class LibraryRepository {
   /// already up to date. [force] skips the snapshot check (manual sync).
   Future<Result<bool>> syncIfChanged({bool force = false}) async {
     try {
-      final playlistId = await _settings.getMainPlaylistId();
-      if (playlistId == null) {
+      final source = await _source();
+      if (source == null) {
         return Result.error(Exception('No main playlist selected'));
       }
+      final playlistId = source.id;
 
-      final info = await _api.getPlaylistInfo(playlistId);
+      final info = await source.info();
       await _settings.setMainPlaylistInfo(
         name: info.name,
-        coverUrl: info.imageUrl,
+        coverUrl: info.coverUrl,
       );
 
-      final snapshotId = info.snapshotId;
+      final snapshotId = info.version;
       final state = await (_db.select(
         _db.syncState,
       )..where((s) => s.playlistId.equals(playlistId))).getSingleOrNull();
@@ -380,7 +379,7 @@ class LibraryRepository {
         'local snapshot: ${_short(state?.snapshotId)}, '
         'Spotify snapshot: ${_short(snapshotId)})',
       );
-      final items = await _api.getPlaylistItems(playlistId);
+      final items = await source.items();
       await _write(playlistId, snapshotId ?? '', items);
       // A full read is the truth: added tracks are no longer pending
       // (and a manual sync lets a track removed in Spotify be added again).
@@ -393,6 +392,21 @@ class LibraryRepository {
     } on Exception catch (e) {
       return Result.error(e);
     }
+  }
+
+  /// Position of a track just added: after the last one, or before the
+  /// first in Liked Songs (newest first, FR-16).
+  Future<int> _newPosition({required bool first}) async {
+    final query = first
+        ? 'SELECT COALESCE(MIN(position), 1) - 1 AS p FROM tracks'
+        : 'SELECT COALESCE(MAX(position), -1) + 1 AS p FROM tracks';
+    return (await _db.customSelect(query).getSingle()).read<int>('p');
+  }
+
+  /// Where the main playlist lives (FR-16); null before one is chosen.
+  Future<LibrarySource?> _source() async {
+    final id = await _settings.getMainPlaylistId();
+    return id == null ? null : librarySourceFor(id, _api);
   }
 
   /// Tracks joined with their artist links, in playlist order.

@@ -61,6 +61,58 @@ class SpotifyApiService {
     return tracks;
   }
 
+  /// Liked Songs at a glance (FR-16.3): how many, and when the newest was
+  /// liked. One call (`GET /me/tracks?limit=1`), to tell if anything
+  /// changed since the last sync.
+  Future<({int total, DateTime? newestAddedAt})> getSavedTracksSummary() async {
+    final json = await _getJson(
+      Uri.parse('$_baseUrl/me/tracks').replace(queryParameters: {'limit': '1'}),
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    final first = items.firstOrNull;
+    return (
+      total: json['total'] as int? ?? 0,
+      newestAddedAt: first is Map<String, dynamic>
+          ? DateTime.tryParse(first['added_at'] as String? ?? '')
+          : null,
+    );
+  }
+
+  /// Liked Songs, newest first (FR-16.2): 1 call per 50 tracks. Local
+  /// files and unplayable tracks are skipped.
+  Future<List<SpotifyPlaylistItemDto>> getSavedTracks() async {
+    final tracks = <SpotifyPlaylistItemDto>[];
+    final firstPage = Uri.parse('$_baseUrl/me/tracks')
+        .replace(queryParameters: {'market': 'from_token', 'limit': '50'});
+    await _forEachPage(firstPage, (item) {
+      final track = SpotifyPlaylistItemDto.tryParse(item);
+      if (track != null) tracks.add(track);
+    });
+    return tracks;
+  }
+
+  /// Most URIs per `PUT`/`DELETE /me/library` request.
+  static const libraryUrisPerRequest = 40;
+
+  /// Saves [uris] to Liked Songs (`PUT /me/library`, FR-16.4), in chunks
+  /// of [libraryUrisPerRequest].
+  Future<void> saveToLibrary(List<String> uris) async {
+    for (final chunk in _chunks(uris, libraryUrisPerRequest)) {
+      await _send('PUT', _libraryUri(chunk));
+    }
+  }
+
+  /// Removes [uris] from Liked Songs (`DELETE /me/library`, FR-16.4).
+  Future<void> removeFromLibrary(List<String> uris) async {
+    for (final chunk in _chunks(uris, libraryUrisPerRequest)) {
+      await _send('DELETE', _libraryUri(chunk));
+    }
+  }
+
+  Uri _libraryUri(List<String> uris) =>
+      Uri.parse('$_baseUrl/me/library')
+          .replace(queryParameters: {'uris': uris.join(',')});
+
   /// One artist with its genres (used by genre enrichment in v0.4).
   Future<SpotifyArtistDto> getArtist(String artistId) async {
     final json = await _getJson(Uri.parse('$_baseUrl/artists/$artistId'));
@@ -212,12 +264,12 @@ class SpotifyApiService {
   Uri _itemsUri(String playlistId) =>
       Uri.parse('$_baseUrl/playlists/$playlistId/items');
 
-  static List<List<String>> _chunks(List<String> uris) => [
-    for (var i = 0; i < uris.length; i += itemsPerRequest)
-      uris.sublist(
-        i,
-        i + itemsPerRequest < uris.length ? i + itemsPerRequest : uris.length,
-      ),
+  static List<List<String>> _chunks(
+    List<String> uris, [
+    int size = itemsPerRequest,
+  ]) => [
+    for (var i = 0; i < uris.length; i += size)
+      uris.sublist(i, i + size < uris.length ? i + size : uris.length),
   ];
 
   // ---------------------------------------------------------------------

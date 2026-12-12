@@ -12,6 +12,7 @@ import '../data/services/spotify/spotify_auth_exception.dart';
 import '../domain/models/playback_exception.dart';
 import '../domain/models/rate_limited_exception.dart';
 import '../l10n/app_text.dart';
+import '../data/repositories/liked_songs_access_exception.dart';
 
 /// Common reasons why a request failed. Every screen explains them with
 /// the same words (see [describeError]).
@@ -31,6 +32,9 @@ enum ErrorKind {
   /// ListenBrainz refused `LISTENBRAINZ_TOKEN` (HTTP 401).
   listenBrainzToken,
 
+  /// The session cannot read Liked Songs yet: log in again (FR-16.2).
+  likedSongsAccess,
+
   /// Anything else: the screen uses its own message.
   other,
 }
@@ -48,6 +52,7 @@ ErrorKind errorKindOf(Exception error) {
     SpotifyAuthException(isInvalidGrant: true) => ErrorKind.sessionExpired,
     PlaybackException(kind: PlaybackErrorKind.noDevice) => ErrorKind.noDevice,
     ListenBrainzApiException(statusCode: 401) => ErrorKind.listenBrainzToken,
+    LikedSongsAccessException() => ErrorKind.likedSongsAccess,
     _ => ErrorKind.other,
   };
 }
@@ -73,6 +78,8 @@ String get sessionExpiredText => AppText.current.errorSessionExpired;
 
 String get listenBrainzTokenText => AppText.current.errorListenBrainzToken;
 
+String get likedSongsAccessText => AppText.current.errorLikedSongsAccess;
+
 /// Text for a file that could not be read or saved (`FileService`).
 String fileErrorText(FileServiceException error) => switch (error.kind) {
   FileErrorKind.tooLarge => AppText.current.fileTooLarge,
@@ -91,6 +98,7 @@ String describeError(Exception error, {required String fallback}) {
     ErrorKind.rateLimited => rateLimitedText(rateLimitedService(error)!),
     ErrorKind.sessionExpired => sessionExpiredText,
     ErrorKind.listenBrainzToken => listenBrainzTokenText,
+    ErrorKind.likedSongsAccess => likedSongsAccessText,
     ErrorKind.noDevice || ErrorKind.other => fallback,
   };
 }

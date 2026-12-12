@@ -660,7 +660,6 @@
   "errorRemoveTrack": "Could not remove the track.",
   "errorLoadPlaylist": "Could not load this playlist from Spotify.",
   "onboardingLoginFailed": "Login failed. Please try again.",
-  "onboardingNoPlaylists": "You have no playlists of your own. Create one in Spotify and retry.",
   "onboardingSaveFailed": "Could not save your choices.",
   "discoverFromArtistsTitle": "New music from your artists",
   "discoverFromArtistsDescription": "Popular tracks of your artists that you don't have yet.",
@@ -801,5 +800,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "likedSongs": "Liked Songs",
+  "errorLikedSongsAccess": "PlayTier cannot read your Liked Songs yet. Log out and log in again in Settings to allow it.",
+  "likedSongsSubtitle": "Your saved songs in Spotify"
 }

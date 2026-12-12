@@ -1154,10 +1154,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo iniciar sesión. Vuelve a intentarlo.';
 
   @override
-  String get onboardingNoPlaylists =>
-      'No tienes playlists propias. Crea una en Spotify y vuelve a intentarlo.';
-
-  @override
   String get onboardingSaveFailed => 'No se pudieron guardar tus elecciones.';
 
   @override
@@ -1373,4 +1369,14 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get likedSongs => 'Tus me gusta';
+
+  @override
+  String get errorLikedSongsAccess =>
+      'PlayTier todavía no puede leer tus \"Tus me gusta\". Cierra sesión y vuelve a entrar desde Ajustes para permitirlo.';
+
+  @override
+  String get likedSongsSubtitle => 'Las canciones que guardaste en Spotify';
 }

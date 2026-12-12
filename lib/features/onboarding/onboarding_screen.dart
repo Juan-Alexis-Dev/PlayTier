@@ -11,6 +11,8 @@ import '../api_keys/api_key_info.dart';
 import 'onboarding_view_model.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/widgets/skeleton.dart';
+import '../../domain/models/main_playlist.dart';
+import '../../shared/widgets/liked_songs_cover.dart';
 
 /// API keys (one screen per API) → login → main playlist → Home playlists
 /// option → palette (FR-1).
@@ -254,18 +256,37 @@ class _MainPlaylistStep extends StatelessWidget {
                   physics: NeverScrollableScrollPhysics(),
                   child: SkeletonTrackList(),
                 )
-              : playlists.isEmpty
-              ? Center(
-                  child: OutlinedButton.icon(
-                    onPressed: vm.loadPlaylists,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l10n.commonRetry),
-                  ),
-                )
               : ListView.builder(
-                  itemCount: playlists.length,
+                  // Liked Songs first, then the user's playlists (FR-16.1);
+                  // Retry when they could not be loaded.
+                  itemCount: playlists.length + (playlists.isEmpty ? 2 : 1),
                   itemBuilder: (context, index) {
-                    final playlist = playlists[index];
+                    if (index == 0) {
+                      final selected = MainPlaylist.isLikedSongs(
+                        vm.mainPlaylistId,
+                      );
+                      return ListTile(
+                        leading: const LikedSongsCover(),
+                        title: Text(l10n.likedSongs),
+                        subtitle: Text(l10n.likedSongsSubtitle),
+                        selected: selected,
+                        trailing: selected
+                            ? const Icon(Icons.check_circle)
+                            : null,
+                        onTap: () =>
+                            vm.selectMainPlaylist(MainPlaylist.likedSongsId),
+                      );
+                    }
+                    if (playlists.isEmpty) {
+                      return Center(
+                        child: OutlinedButton.icon(
+                          onPressed: vm.loadPlaylists,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.commonRetry),
+                        ),
+                      );
+                    }
+                    final playlist = playlists[index - 1];
                     final selected = playlist.id == vm.mainPlaylistId;
                     return ListTile(
                       leading: _Cover(playlist.coverUrl),
