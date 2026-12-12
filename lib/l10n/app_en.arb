@@ -771,5 +771,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsThemeMode": "Mode",
+  "themeModeSystem": "System",
+  "themeModeLight": "Light",
+  "themeModeDark": "Dark"
 }

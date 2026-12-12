@@ -347,5 +347,9 @@
   "searchTypeMore": "Escribe al menos {count} caracteres.",
   "searchNoResults": "Sin resultados para \"{query}\".",
   "searchAddedToMain": "Se agregó \"{name}\" a tu playlist principal.",
-  "searchAddedTo": "Se agregó \"{name}\" a \"{playlist}\"."
+  "searchAddedTo": "Se agregó \"{name}\" a \"{playlist}\".",
+  "settingsThemeMode": "Modo",
+  "themeModeSystem": "Sistema",
+  "themeModeLight": "Claro",
+  "themeModeDark": "Oscuro"
 }
