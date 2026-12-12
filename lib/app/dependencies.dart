@@ -45,6 +45,7 @@ import '../data/services/wikipedia/wikipedia_service.dart';
 import '../features/player/player_view_model.dart';
 import '../features/settings/settings_view_model.dart';
 import 'config.dart';
+import '../data/repositories/smart_playlist_repository.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -202,6 +203,16 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     playQueue: playQueueRepository,
   );
 
+  // Smart playlists (FR-17): add new matching songs after syncs and
+  // genre enrichment.
+  final smartPlaylistRepository = SmartPlaylistRepository(
+    db: database,
+    library: libraryRepository,
+    levels: levelsRepository,
+    playlists: playlistRepository,
+    loggedIn: authRepository.isLoggedIn,
+  )..start();
+
   // App-wide ViewModels
   final themeRepository = ThemeRepository(db: database, files: fileService);
   final settingsViewModel = SettingsViewModel(
@@ -236,6 +247,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: levelsBackupRepository),
     Provider.value(value: playbackRepository),
     Provider.value(value: playQueueRepository),
+    Provider.value(value: smartPlaylistRepository),
     Provider.value(value: playbackCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
