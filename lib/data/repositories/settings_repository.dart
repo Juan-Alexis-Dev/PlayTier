@@ -3,6 +3,7 @@ import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/shuffle_mode.dart';
 import '../../domain/models/sort_option.dart';
 import '../services/local/app_database.dart';
+import '../../domain/models/app_theme_mode.dart';
 
 /// App settings stored as key-value rows in the `settings` table.
 class SettingsRepository {
@@ -21,6 +22,7 @@ class SettingsRepository {
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
   static const _languageKey = 'language';
+  static const _themeModeKey = 'theme_mode';
   static const _playlistSortPrefix = 'playlist_sort:';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
@@ -105,6 +107,15 @@ class SettingsRepository {
 
   Future<void> setLanguage(AppLanguage language) =>
       _set(_languageKey, language.name);
+
+  /// Light or dark mode chosen in Settings (FR-15.1); the device's by
+  /// default.
+  Future<AppThemeMode> getThemeMode() async =>
+      AppThemeMode.values.asNameMap()[await _get(_themeModeKey)] ??
+      AppThemeMode.system;
+
+  Future<void> setThemeMode(AppThemeMode mode) =>
+      _set(_themeModeKey, mode.name);
 
   /// Sort order saved for the playlist view [key] (FR-5.6); null keeps
   /// the playlist's own order. Saved as `field:direction`.

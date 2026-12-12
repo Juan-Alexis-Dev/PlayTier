@@ -10,6 +10,7 @@ import 'widgets/levels_backup_section.dart';
 import 'widgets/library_section.dart';
 import 'widgets/palette_picker.dart';
 import 'widgets/playback_cover_section.dart';
+import '../../domain/models/app_theme_mode.dart';
 
 /// Settings tab (screen 5): library and account (FR-1.5), API keys, like
 /// levels file (FR-3.5), playback playlist cover, palettes (FR-15), lyrics
@@ -71,6 +72,34 @@ class SettingsScreen extends StatelessWidget {
               const PlaybackCoverSection(),
               const Divider(),
               _header(l10n.settingsPalette),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: SegmentedButton<AppThemeMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: AppThemeMode.system,
+                      icon: const Icon(Icons.brightness_auto),
+                      label: Text(l10n.themeModeSystem),
+                    ),
+                    ButtonSegment(
+                      value: AppThemeMode.light,
+                      icon: const Icon(Icons.light_mode),
+                      label: Text(l10n.themeModeLight),
+                    ),
+                    ButtonSegment(
+                      value: AppThemeMode.dark,
+                      icon: const Icon(Icons.dark_mode),
+                      label: Text(l10n.themeModeDark),
+                    ),
+                  ],
+                  selected: {vm.themeMode},
+                  onSelectionChanged: (selected) =>
+                      vm.setThemeMode(selected.single),
+                ),
+              ),
               PalettePicker(vm: vm),
               const Divider(),
               _header(l10n.settingsLyrics),

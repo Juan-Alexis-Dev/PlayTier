@@ -1,13 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:playtier/app/theme/app_colors.dart';
 import 'package:playtier/app/theme/app_theme.dart';
 import 'package:playtier/app/theme/preset_palettes.dart';
 import 'package:playtier/domain/engines/palette_validator.dart';
 import 'package:playtier/domain/models/palette.dart';
 
 /// WCAG contrast of the color pairs the app draws text and icons with, in
-/// every preset palette (v1.0 accessibility) and in an imported palette
-/// that just passes `PaletteValidator`.
+/// every preset palette, in dark and light mode (v1.0 accessibility,
+/// FR-15.1), and in an imported palette that just passes
+/// `PaletteValidator`.
 void main() {
   double contrast(Color a, Color b) =>
       PaletteValidator.contrast(a.toARGB32(), b.toARGB32());
@@ -43,20 +45,73 @@ void main() {
     ];
   }
 
-  void expectReadable(Palette palette) {
-    final theme = AppTheme.fromPalette(palette);
+  void expectReadable(Palette palette, {bool light = false}) {
+    final theme = light ? AppTheme.light(palette) : AppTheme.dark(palette);
+    final mode = light ? 'light' : 'dark';
     for (final (what, foreground, background, minimum) in pairs(theme)) {
       expect(
         contrast(foreground, background),
         greaterThanOrEqualTo(minimum),
-        reason: '${palette.name}: $what',
+        reason: '${palette.name} ($mode): $what',
       );
     }
+    expect(
+      contrast(
+        theme.extension<AppColors>()!.lyricsHighlight,
+        theme.scaffoldBackgroundColor,
+      ),
+      greaterThanOrEqualTo(icons),
+      reason: '${palette.name} ($mode): lyrics highlight on page',
+    );
   }
 
-  group('preset palettes', () {
+  group('preset palettes, dark', () {
     for (final palette in PresetPalettes.all) {
       test(palette.name, () => expectReadable(palette));
+    }
+  });
+
+  group('preset palettes, light', () {
+    for (final palette in PresetPalettes.all) {
+      test(palette.name, () => expectReadable(palette, light: true));
+    }
+  });
+
+  test('light mode ignores the dark overrides', () {
+    const palette = Palette(
+      name: 'Overrides',
+      seed: 0xFF12C66B,
+      background: 0xFF0E1210,
+      surface: 0xFF17201B,
+      lyricsHighlight: 0xFF7CFFB2,
+    );
+    final light = AppTheme.light(palette);
+
+    expect(light.brightness, Brightness.light);
+    expect(light.scaffoldBackgroundColor, light.colorScheme.surface);
+    expect(
+      light.extension<AppColors>()!.lyricsHighlight,
+      light.colorScheme.primary,
+    );
+    expect(AppTheme.dark(palette).scaffoldBackgroundColor, Color(0xFF0E1210));
+  });
+
+  // Imported palettes are only checked for dark mode; light mode comes
+  // from the seed alone, so any seed must give a readable light theme.
+  group('any seed is readable in light mode', () {
+    const seeds = {
+      'yellow': 0xFFFFFF00,
+      'cyan': 0xFF00FFFF,
+      'red': 0xFFFF0000,
+      'white': 0xFFFFFFFF,
+      'black': 0xFF000000,
+      'grey': 0xFF808080,
+    };
+    for (final MapEntry(key: name, value: seed) in seeds.entries) {
+      test(
+        name,
+        () => expectReadable(Palette(name: name, seed: seed), light: true),
+      );
     }
   });
 

@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 import '../l10n/app_text.dart';
+import '../domain/models/app_theme_mode.dart';
 
 /// Root widget. Expects the providers from `dependencies.dart` above it.
 class App extends StatefulWidget {
@@ -38,7 +39,13 @@ class _AppState extends State<App> {
     return MaterialApp.router(
       title: 'PlayTier',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.fromPalette(settings.palette),
+      theme: AppTheme.light(settings.palette),
+      darkTheme: AppTheme.dark(settings.palette),
+      themeMode: switch (settings.themeMode) {
+        AppThemeMode.system => ThemeMode.system,
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+      },
       // Null follows the device; a language it does not have is English
       // (the first supported locale).
       locale: languageCode == null ? null : Locale(languageCode),
