@@ -93,10 +93,7 @@ class HomeViewModel extends ChangeNotifier {
 
     final result = await _library.syncIfChanged();
     if (result case Error(:final error)) {
-      final reason = describeError(
-        error,
-        fallback: AppText.current.errorSync,
-      );
+      final reason = describeError(error, fallback: AppText.current.errorSync);
       _syncError = AppText.current.showingSavedData(reason);
     }
     await _loadMainInfo();

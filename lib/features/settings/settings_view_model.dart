@@ -175,10 +175,9 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _errorText(Exception error, String fallback) =>
-      switch (error) {
-        PaletteImportException(:final errors) => errors.join('\n'),
-        final FileServiceException e => fileErrorText(e),
-        _ => fallback,
-      };
+  static String _errorText(Exception error, String fallback) => switch (error) {
+    PaletteImportException(:final errors) => errors.join('\n'),
+    final FileServiceException e => fileErrorText(e),
+    _ => fallback,
+  };
 }

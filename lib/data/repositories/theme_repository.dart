@@ -45,9 +45,7 @@ class ThemeRepository {
     Set<String> reservedNames = const {},
   }) async {
     try {
-      final file = await _files.pickJson(
-        title: AppText.current.paletteImport,
-      );
+      final file = await _files.pickJson(title: AppText.current.paletteImport);
       if (file == null) return const Result.ok(null);
 
       final Object? json;

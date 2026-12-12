@@ -10,9 +10,7 @@ import 'app_localizations.dart';
 /// already on screen keeps its language until it is shown again. English
 /// until `App` runs, so unit tests see English texts.
 abstract final class AppText {
-  static AppLocalizations _current = lookupAppLocalizations(
-    const Locale('en'),
-  );
+  static AppLocalizations _current = lookupAppLocalizations(const Locale('en'));
 
   /// The texts of the language on screen.
   static AppLocalizations get current => _current;

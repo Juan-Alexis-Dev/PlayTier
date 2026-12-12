@@ -243,8 +243,7 @@ class _Details extends StatelessWidget {
         Text(context.l10n.aboutDetails, style: text.titleMedium),
         const SizedBox(height: 4),
         _Row(label: context.l10n.sortAlbum, value: track.albumName),
-        if (date != null)
-          _Row(label: context.l10n.aboutReleased, value: date),
+        if (date != null) _Row(label: context.l10n.aboutReleased, value: date),
         _Row(label: context.l10n.sortDuration, value: _format(track.duration)),
       ],
     );

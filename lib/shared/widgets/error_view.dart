@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../l10n/l10n.dart';
 
 /// Centered error: icon, message, an optional Retry button and an

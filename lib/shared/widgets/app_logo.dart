@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../l10n/l10n.dart';
 
 /// The PlayTier logo (`assets/icon/icon.png`), e.g. in onboarding and

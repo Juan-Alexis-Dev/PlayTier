@@ -48,8 +48,7 @@ class AboutSection extends StatelessWidget {
           applicationName: AppInfo.name,
           applicationIcon: const AppLogo(size: 48),
           applicationVersion: AppInfo.version,
-          applicationLegalese:
-              '${AppInfo.license}\n${l10n.aboutNotAffiliated}',
+          applicationLegalese: '${AppInfo.license}\n${l10n.aboutNotAffiliated}',
           child: Text(l10n.aboutApp(AppInfo.name, AppInfo.version)),
         ),
         ListTile(

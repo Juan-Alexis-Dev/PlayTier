@@ -29,9 +29,8 @@ void main() {
 
   test('every Discover mode has a Spanish title', () {
     expect(DiscoverMode.toTry.titleIn(es), 'Música para probar');
-    expect(
-      {for (final mode in DiscoverMode.values) mode.titleIn(es)},
-      hasLength(DiscoverMode.values.length),
-    );
+    expect({
+      for (final mode in DiscoverMode.values) mode.titleIn(es),
+    }, hasLength(DiscoverMode.values.length));
   });
 }

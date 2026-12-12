@@ -69,9 +69,7 @@ class _Tiles extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.sync),
           title: Text(l10n.settingsSyncNow),
-          subtitle: Text(
-            l10n.settingsLastSync(_format(l10n, vm.lastSyncedAt)),
-          ),
+          subtitle: Text(l10n.settingsLastSync(_format(l10n, vm.lastSyncedAt))),
           trailing: vm.syncing ? const _SmallSpinner() : null,
           enabled: !busy,
           onTap: () async {
@@ -101,9 +99,7 @@ class _Tiles extends StatelessWidget {
     final choices = await vm.loadChoices();
     if (!context.mounted) return;
     if (choices == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.errorLoadPlaylists)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorLoadPlaylists)));
       return;
     }
 

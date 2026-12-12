@@ -28,6 +28,7 @@ class ApiKeyForm extends StatefulWidget {
   /// Current key (or the compiled default), to edit or confirm.
   final String initialValue;
   final ValueChanged<String> onSave;
+
   /// Text of the save button; "Save" when null.
   final String? saveLabel;
   final bool busy;

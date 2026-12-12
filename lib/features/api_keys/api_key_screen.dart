@@ -54,9 +54,7 @@ class ApiKeyScreen extends StatelessWidget {
     final removed = await vm.remove();
     if (!removed || !context.mounted) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.apiKeyRemoved(info.title, info.service)),
-      ),
+      SnackBar(content: Text(l10n.apiKeyRemoved(info.title, info.service))),
     );
     if (context.canPop()) context.pop(false);
   }

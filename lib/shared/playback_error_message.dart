@@ -7,10 +7,7 @@ import '../l10n/app_text.dart';
 String playbackErrorMessage(Exception error) {
   if (error is! PlaybackException) {
     // No network, rate limit, expired session… or a generic message.
-    return describeError(
-      error,
-      fallback: AppText.current.errorPlaybackFailed,
-    );
+    return describeError(error, fallback: AppText.current.errorPlaybackFailed);
   }
   final texts = AppText.current;
   return switch (error.kind) {

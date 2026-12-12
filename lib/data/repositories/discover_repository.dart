@@ -376,7 +376,10 @@ class DiscoverRepository {
   }) async {
     if (artists.isEmpty && genres.isEmpty) {
       return Result.ok(
-        PlaylistDraft(name: DiscoverMode.custom.titleIn(AppText.current), tracks: const []),
+        PlaylistDraft(
+          name: DiscoverMode.custom.titleIn(AppText.current),
+          tracks: const [],
+        ),
       );
     }
     if (genres.isEmpty) {
@@ -405,7 +408,11 @@ class DiscoverRepository {
     if (byGenres case Error(:final error)) {
       // Rate limited in the genre part: keep the artist part.
       if (error is RateLimitedException && artistTracks.isNotEmpty) {
-        return Result.ok(artistDraft.copyWith(name: DiscoverMode.custom.titleIn(AppText.current)));
+        return Result.ok(
+          artistDraft.copyWith(
+            name: DiscoverMode.custom.titleIn(AppText.current),
+          ),
+        );
       }
       return Result.error(error);
     }

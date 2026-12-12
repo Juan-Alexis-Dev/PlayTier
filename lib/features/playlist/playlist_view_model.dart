@@ -144,8 +144,7 @@ class PlaylistViewModel extends ChangeNotifier {
   bool get isCustomized => _criteria.isNotEmpty || _sort != null;
 
   /// Artist playlists use the artist's name once it is known.
-  String get name =>
-      artistId != null
+  String get name => artistId != null
       ? _artistNames[artistId] ?? AppText.current.playlistKindArtist
       : _name;
 
