@@ -65,16 +65,13 @@ void main() {
       song('k2', 'kendrick', hoursAfter: 2),
     ];
     when(() => library.watchTracks()).thenAnswer((_) => Stream.value(tracks));
-    when(
-      () => library.watchArtistGenres(),
-    ).thenAnswer((_) => Stream.value(const {}));
+    when(() => library.watchArtistGenres())
+        .thenAnswer((_) => Stream.value(const {}));
     when(() => levels.watchLevels()).thenAnswer((_) => Stream.value(const {}));
-    when(
-      () => playlists.getSmartPlaylists(),
-    ).thenAnswer((_) async => Result.ok([goodKid]));
-    when(
-      () => playlists.addTracks(any(), any()),
-    ).thenAnswer((_) async => const Result.ok(null));
+    when(() => playlists.getSmartPlaylists())
+        .thenAnswer((_) async => Result.ok([goodKid]));
+    when(() => playlists.addTracks(any(), any()))
+        .thenAnswer((_) async => const Result.ok(null));
     await db
         .into(db.appPlaylists)
         .insert(
@@ -121,9 +118,8 @@ void main() {
   });
 
   test('a failed add is tried again next time', () async {
-    when(
-      () => playlists.addTracks(any(), any()),
-    ).thenAnswer((_) async => Result.error(Exception('offline')));
+    when(() => playlists.addTracks(any(), any()))
+        .thenAnswer((_) async => Result.error(Exception('offline')));
 
     await repo.checkAll();
 

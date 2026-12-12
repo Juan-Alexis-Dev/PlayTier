@@ -129,7 +129,9 @@ void main() {
     test('a rule without genres does not wait for them', () {
       final plan = SmartPlaylistPlanner.plan(
         rule: rule(SmartRule.artist('new artist')),
-        tracks: [song('s', artists: ['new artist'])],
+        tracks: [
+          song('s', artists: ['new artist']),
+        ],
         checkedSince: created,
         now: now,
         pendingArtistIds: {'new artist'},
@@ -140,7 +142,9 @@ void main() {
     test('an artist waiting for days no longer holds the playlist', () {
       final plan = SmartPlaylistPlanner.plan(
         rule: rule(SmartRule.genre('rock')),
-        tracks: [song('stuck', artists: ['new artist'])],
+        tracks: [
+          song('stuck', artists: ['new artist']),
+        ],
         checkedSince: created,
         now: created.add(const Duration(days: 4)),
         pendingArtistIds: {'new artist'},

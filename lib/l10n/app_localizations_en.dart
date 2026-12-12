@@ -1347,4 +1347,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get previewAutoUpdateSubtitle =>
       'When saved as Permanent: songs you add to your main playlist that match it join this playlist.';
+
+  @override
+  String smartAdded(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs added to $name',
+      one: '1 song added to $name',
+    );
+    return '$_temp0';
+  }
 }
