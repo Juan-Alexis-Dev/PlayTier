@@ -1335,4 +1335,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get themeModeDark => 'Oscuro';
+
+  @override
+  String get loading => 'Cargando';
+
+  @override
+  String get homeContinue => 'Continuar';
+
+  @override
+  String homeFrom(String name) {
+    return 'De $name';
+  }
+
+  @override
+  String get homeSummaryTitle => 'Tu playlist principal';
+
+  @override
+  String get homeTopGenres => 'Géneros principales';
+
+  @override
+  String get homeTopArtists => 'Artistas principales';
+
+  @override
+  String get previewAutoUpdate => 'Agregar canciones nuevas automáticamente';
+
+  @override
+  String get previewAutoUpdateSubtitle =>
+      'Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist.';
 }

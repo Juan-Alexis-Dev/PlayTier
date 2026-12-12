@@ -33,7 +33,9 @@ class SmartRule {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SmartRule && other.source == source && other.criteria == criteria;
+      other is SmartRule &&
+          other.source == source &&
+          other.criteria == criteria;
 
   @override
   int get hashCode => Object.hash(source, criteria);

@@ -87,10 +87,8 @@ class HomeViewModel extends ChangeNotifier {
   bool get tracksLoaded => _tracksLoaded;
 
   /// Total length of the main playlist.
-  Duration get totalDuration => _mainTracks.fold(
-    Duration.zero,
-    (total, track) => total + track.duration,
-  );
+  Duration get totalDuration =>
+      _mainTracks.fold(Duration.zero, (total, track) => total + track.duration);
 
   /// Genres and artists with the most tracks in the main playlist.
   List<VirtualPlaylist> get topGenres => _topGenres;

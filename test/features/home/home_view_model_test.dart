@@ -87,34 +87,27 @@ void main() {
     when(() => library.watchTrackCount()).thenAnswer((_) => Stream.value(3));
     when(() => library.watchTracks()).thenAnswer((_) => tracks.stream);
     when(() => library.watchGenrePlaylists()).thenAnswer((_) => genres.stream);
-    when(
-      () => library.watchArtistPlaylists(),
-    ).thenAnswer((_) => const Stream.empty());
-    when(
-      () => library.getMainPlaylistInfo(),
-    ).thenAnswer((_) async => (name: 'Mine', coverUrl: null));
-    when(
-      () => library.syncIfChanged(),
-    ).thenAnswer((_) async => const Result.ok(false));
-    when(
-      () => genreRepo.enrichMissing(),
-    ).thenAnswer((_) async => const Result.ok(0));
+    when(() => library.watchArtistPlaylists())
+        .thenAnswer((_) => const Stream.empty());
+    when(() => library.getMainPlaylistInfo())
+        .thenAnswer((_) async => (name: 'Mine', coverUrl: null));
+    when(() => library.syncIfChanged())
+        .thenAnswer((_) async => const Result.ok(false));
+    when(() => genreRepo.enrichMissing())
+        .thenAnswer((_) async => const Result.ok(0));
     when(() => levels.watchLikedCount()).thenAnswer((_) => Stream.value(0));
-    when(
-      () => playlists.watchAppPlaylistChanges(),
-    ).thenAnswer((_) => const Stream.empty());
+    when(() => playlists.watchAppPlaylistChanges())
+        .thenAnswer((_) => const Stream.empty());
     when(
       () => playlists.getHomePlaylists(
         option: any(named: 'option'),
         mainPlaylistId: any(named: 'mainPlaylistId'),
       ),
     ).thenAnswer((_) async => const Result.ok(<PlaylistSummary>[]));
-    when(
-      () => settings.watchHomeSettings(),
-    ).thenAnswer((_) => const Stream.empty());
-    when(
-      () => settings.getHomePlaylistsOption(),
-    ).thenAnswer((_) async => HomePlaylistsOption.appOnly);
+    when(() => settings.watchHomeSettings())
+        .thenAnswer((_) => const Stream.empty());
+    when(() => settings.getHomePlaylistsOption())
+        .thenAnswer((_) async => HomePlaylistsOption.appOnly);
     when(() => settings.getMainPlaylistId()).thenAnswer((_) async => 'main');
     when(() => queue.current).thenReturn(PlayQueue.empty);
     when(() => queue.watch()).thenAnswer((_) => queueChanges.stream);

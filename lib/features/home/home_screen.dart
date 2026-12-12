@@ -410,8 +410,7 @@ class _Summary extends StatelessWidget {
               _TopRow(
                 title: l10n.homeTopGenres,
                 items: vm.topGenres,
-                onOpen: (item) =>
-                    context.go(AppRoutes.genrePlaylist(item.id)),
+                onOpen: (item) => context.go(AppRoutes.genrePlaylist(item.id)),
               ),
             ],
             if (vm.topArtists.isNotEmpty) ...[
@@ -419,8 +418,7 @@ class _Summary extends StatelessWidget {
               _TopRow(
                 title: l10n.homeTopArtists,
                 items: vm.topArtists,
-                onOpen: (item) =>
-                    context.go(AppRoutes.artistPlaylist(item.id)),
+                onOpen: (item) => context.go(AppRoutes.artistPlaylist(item.id)),
                 withCover: true,
               ),
             ],

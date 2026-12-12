@@ -695,9 +695,8 @@ void main() {
   });
 
   test('a Spotify playlist gives no rule: it cannot be smart', () async {
-    when(() => playlists.getPlaylistContent('perm1')).thenAnswer(
-      (_) async => Result.error(Exception('offline')),
-    );
+    when(() => playlists.getPlaylistContent('perm1'))
+        .thenAnswer((_) async => Result.error(Exception('offline')));
     final vm = permanent();
     await vm.init();
 

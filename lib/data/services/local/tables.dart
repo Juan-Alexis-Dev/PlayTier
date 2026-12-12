@@ -162,8 +162,7 @@ class AppPlaylists extends Table {
   TextColumn get criteria => text().nullable()();
 
   /// Adds new matching songs of the main playlist (FR-17.5).
-  BoolColumn get autoUpdate =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get autoUpdate => boolean().withDefault(const Constant(false))();
 
   /// Tracks added to the main playlist after this were not checked yet
   /// (FR-17.3).

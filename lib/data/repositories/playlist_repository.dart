@@ -370,9 +370,7 @@ class PlaylistRepository {
             autoUpdate: smart == null
                 ? const Value.absent()
                 : Value(smart.autoUpdate),
-            lastEvaluatedAt: smart == null
-                ? const Value.absent()
-                : Value(now),
+            lastEvaluatedAt: smart == null ? const Value.absent() : Value(now),
           ),
         );
   }

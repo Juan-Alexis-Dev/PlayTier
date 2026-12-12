@@ -69,9 +69,8 @@ void main() {
     when(() => playlists.findInLibrary(any())).thenAnswer(
       (_) async => const Result.ok([(id: 'alive', name: 'Alive now')]),
     );
-    when(
-      () => playlists.getSmartPlaylists(),
-    ).thenAnswer((_) async => const Result.ok(<SmartPlaylist>[]));
+    when(() => playlists.getSmartPlaylists())
+        .thenAnswer((_) async => const Result.ok(<SmartPlaylist>[]));
   });
 
   void pick(String? text) {
@@ -238,10 +237,8 @@ void main() {
       when(() => levels.replaceLevels(any()))
           .thenAnswer((_) async => const Result.ok(1));
       when(
-        () => playlists.addPermanentPlaylists(
-          any(),
-          smart: any(named: 'smart'),
-        ),
+        () =>
+            playlists.addPermanentPlaylists(any(), smart: any(named: 'smart')),
       ).thenAnswer((_) async => const Result.ok(1));
     });
 
@@ -302,10 +299,8 @@ void main() {
 
       expect(await repo.applyImport(preview), isA<Error<int>>());
       verifyNever(
-        () => playlists.addPermanentPlaylists(
-          any(),
-          smart: any(named: 'smart'),
-        ),
+        () =>
+            playlists.addPermanentPlaylists(any(), smart: any(named: 'smart')),
       );
     });
   });

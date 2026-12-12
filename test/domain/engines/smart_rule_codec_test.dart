@@ -60,7 +60,10 @@ void main() {
       <String, dynamic>{},
       {'source': 'playlist:x'},
       {'source': 'genre:'},
-      {'source': 'main', 'levels': [6]},
+      {
+        'source': 'main',
+        'levels': [6],
+      },
       {'source': 'main', 'genres': 'rock'},
       {'source': 'main', 'yearFrom': 2000, 'yearTo': 1990},
       {'source': 'main', 'addedFrom': 'yesterday'},

@@ -161,12 +161,14 @@ void main() {
 
   group('Permanent', () {
     test('creates the playlist with the name and tracks', () async {
-      when(() => playlists.createPermanent(
+      when(
+        () => playlists.createPermanent(
           any(),
           any(),
           rule: any(named: 'rule'),
           autoUpdate: any(named: 'autoUpdate'),
-        )).thenAnswer(
+        ),
+      ).thenAnswer(
         (_) async => const Result.ok(
           PlaylistSummary(
             id: 'new1',
@@ -195,12 +197,14 @@ void main() {
     test(
       'a Discover draft is saved without touching the main playlist',
       () async {
-        when(() => playlists.createPermanent(
-          any(),
-          any(),
-          rule: any(named: 'rule'),
-          autoUpdate: any(named: 'autoUpdate'),
-        )).thenAnswer(
+        when(
+          () => playlists.createPermanent(
+            any(),
+            any(),
+            rule: any(named: 'rule'),
+            autoUpdate: any(named: 'autoUpdate'),
+          ),
+        ).thenAnswer(
           (_) async => const Result.ok(
             PlaylistSummary(
               id: 'new2',
@@ -281,13 +285,14 @@ void main() {
     });
 
     test('errors become a message', () async {
-      when(() => playlists.createPermanent(
+      when(
+        () => playlists.createPermanent(
           any(),
           any(),
           rule: any(named: 'rule'),
           autoUpdate: any(named: 'autoUpdate'),
-        ))
-          .thenAnswer((_) async => Result.error(Exception('403')));
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('403')));
 
       final vm = create();
       await vm.savePermanent();

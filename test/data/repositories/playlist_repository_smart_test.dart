@@ -41,9 +41,8 @@ void main() {
         trackCount: 0,
       ),
     );
-    when(
-      () => api.addPlaylistItems(any(), any()),
-    ).thenAnswer((_) async => null);
+    when(() => api.addPlaylistItems(any(), any()))
+        .thenAnswer((_) async => null);
   });
   tearDown(() => db.close());
 
@@ -54,11 +53,7 @@ void main() {
 
   test('a Permanent with a rule is saved as a smart playlist', () async {
     final before = DateTime.now();
-    ok(
-      await repo.createPermanent('good kid', [
-        'spotify:track:1',
-      ], rule: rule),
-    );
+    ok(await repo.createPermanent('good kid', ['spotify:track:1'], rule: rule));
 
     final smart = ok(await repo.getSmartPlaylists()).single;
     expect(smart.id, 'new1');
@@ -94,11 +89,7 @@ void main() {
   });
 
   test('the rule is stored as JSON in the criteria column', () async {
-    ok(
-      await repo.createPermanent('good kid', [
-        'spotify:track:1',
-      ], rule: rule),
-    );
+    ok(await repo.createPermanent('good kid', ['spotify:track:1'], rule: rule));
     final row = await db.select(db.appPlaylists).getSingle();
 
     expect(row.criteria, SmartRuleCodec.toText(rule));
