@@ -151,10 +151,9 @@ class OnboardingViewModel extends ChangeNotifier {
     final result = await _playlists.getOwnedSpotifyPlaylists();
     switch (result) {
       case Ok(:final value):
+        // No playlists of their own is fine: Liked Songs is an option
+        // too (FR-16.1).
         _playlistOptions = value;
-        if (value.isEmpty) {
-          _errorMessage = AppText.current.onboardingNoPlaylists;
-        }
       case Error(:final error):
         _errorMessage = describeError(
           error,

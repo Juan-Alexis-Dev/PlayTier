@@ -1911,12 +1911,6 @@ abstract class AppLocalizations {
   /// **'Login failed. Please try again.'**
   String get onboardingLoginFailed;
 
-  /// No description provided for @onboardingNoPlaylists.
-  ///
-  /// In en, this message translates to:
-  /// **'You have no playlists of your own. Create one in Spotify and retry.'**
-  String get onboardingNoPlaylists;
-
   /// No description provided for @onboardingSaveFailed.
   ///
   /// In en, this message translates to:
@@ -2264,6 +2258,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 song added to {name}} other{{count} songs added to {name}}}'**
   String smartAdded(int count, String name);
+
+  /// No description provided for @likedSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked Songs'**
+  String get likedSongs;
+
+  /// No description provided for @errorLikedSongsAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'PlayTier cannot read your Liked Songs yet. Log out and log in again in Settings to allow it.'**
+  String get errorLikedSongsAccess;
+
+  /// No description provided for @likedSongsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved songs in Spotify'**
+  String get likedSongsSubtitle;
 }
 
 class _AppLocalizationsDelegate

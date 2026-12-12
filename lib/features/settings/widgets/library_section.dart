@@ -6,6 +6,8 @@ import '../../../domain/models/playlist_summary.dart';
 import '../../../shared/widgets/cover_image.dart';
 import '../library_settings_view_model.dart';
 import '../../../l10n/l10n.dart';
+import '../../../domain/models/main_playlist.dart';
+import '../../../shared/widgets/liked_songs_cover.dart';
 
 /// Settings → Account and Library: main playlist, Home playlists option,
 /// manual sync and log out (FR-1.5). Creates its own ViewModel.
@@ -114,6 +116,24 @@ class _Tiles extends StatelessWidget {
       builder: (sheetContext) => ListView(
         shrinkWrap: true,
         children: [
+          // Liked Songs first: one more option, not instead of the
+          // user's playlists (FR-16.1).
+          ListTile(
+            leading: const LikedSongsCover(),
+            title: Text(l10n.likedSongs),
+            subtitle: Text(l10n.likedSongsSubtitle),
+            trailing: MainPlaylist.isLikedSongs(vm.mainPlaylistId)
+                ? const Icon(Icons.check)
+                : null,
+            onTap: () => Navigator.of(sheetContext).pop(
+              PlaylistSummary(
+                id: MainPlaylist.likedSongsId,
+                name: l10n.likedSongs,
+                trackCount: 0,
+                type: PlaylistType.spotify,
+              ),
+            ),
+          ),
           for (final p in choices)
             ListTile(
               leading: _Cover(url: p.coverUrl),

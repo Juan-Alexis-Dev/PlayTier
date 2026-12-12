@@ -257,6 +257,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `levels_file_exception.dart` | Refused levels file, with every error for the UI. |
 | `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist, remove a track from a playlist; permanent playlists for the levels file (list, check in Spotify, add). |
 | `playback_repository.dart` | Wraps `PlaybackService`; play list / play tracks / play shuffled, one at a time with start check; round regeneration; add to queue (shuffle keeps going); jump to a queue position; position stream. Tells `PlayQueueRepository` what it starts. |
+| `library_source.dart` | Where the main playlist lives (FR-16): `PlaylistSource` (snapshot_id) or `LikedSongsSource` (`/me/tracks`, `/me/library`, version from the first page); used only by `library_repository.dart`. |
 | `smart_playlist_repository.dart` | Adds new matching songs to smart playlists after the library changes (FR-17.2); `additions` feeds the notice in the tab shell (`features/smart/smart_notices.dart`). |
 | `play_queue_repository.dart` | Queue sheet data (FR-18): what PlayTier started, followed with the player state (0 calls, only while logged in), saved in `settings` (`play_queue`, `play_queue_cursor`, `play_queue_queued`). |
 | `playback_cover_repository.dart` | Cover of the playback playlist: default asset or imported image (`CoverEncoder`), uploaded once per playlist/cover. |

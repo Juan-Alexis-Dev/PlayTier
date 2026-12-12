@@ -46,6 +46,10 @@ class SpotifyAuthService {
     'user-read-playback-state',
     'user-modify-playback-state',
     'user-read-currently-playing',
+    // Liked Songs as the main playlist (FR-16.2, v1.3). Sessions from
+    // older versions need one logout and login.
+    'user-library-read',
+    'user-library-modify',
     // Cover of the playback playlist (v0.8). Sessions from before need a
     // new login to grant it.
     'ugc-image-upload',

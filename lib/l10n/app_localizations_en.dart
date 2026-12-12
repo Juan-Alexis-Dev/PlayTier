@@ -1142,10 +1142,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingLoginFailed => 'Login failed. Please try again.';
 
   @override
-  String get onboardingNoPlaylists =>
-      'You have no playlists of your own. Create one in Spotify and retry.';
-
-  @override
   String get onboardingSaveFailed => 'Could not save your choices.';
 
   @override
@@ -1358,4 +1354,14 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get likedSongs => 'Liked Songs';
+
+  @override
+  String get errorLikedSongsAccess =>
+      'PlayTier cannot read your Liked Songs yet. Log out and log in again in Settings to allow it.';
+
+  @override
+  String get likedSongsSubtitle => 'Your saved songs in Spotify';
 }

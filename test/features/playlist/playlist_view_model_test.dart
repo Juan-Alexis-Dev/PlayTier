@@ -9,6 +9,7 @@ import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
 import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/like_level.dart';
+import 'package:playtier/domain/models/main_playlist.dart';
 import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/result.dart';
 import 'package:playtier/domain/models/smart_rule.dart';
@@ -491,6 +492,67 @@ void main() {
       verify(() => library.removeFromMain(song)).called(1);
       verifyNever(() => playlists.removeTrack(any(), any()));
     });
+  });
+
+  group('main playlist', () {
+    final tracks = [track('m1', 'a'), track('m2', 'a')];
+
+    setUp(() {
+      when(library.watchTracks).thenAnswer((_) => Stream.value(tracks));
+      when(library.watchArtistNames)
+          .thenAnswer((_) => Stream.value(const {'a': 'Muse'}));
+      when(() => library.syncIfChanged())
+          .thenAnswer((_) async => const Result.ok(false));
+      when(library.getMainPlaylistInfo)
+          .thenAnswer((_) async => (name: 'Mine', coverUrl: null));
+    });
+
+    PlaylistViewModel main() => PlaylistViewModel(
+      library: library,
+      levels: levels,
+      playback: playback,
+      playlists: playlists,
+      settings: settings,
+    );
+
+    test('Play starts the playlist itself in order', () async {
+      when(settings.getMainPlaylistId).thenAnswer((_) async => 'main1');
+      final vm = main();
+      await vm.init();
+
+      await vm.play();
+
+      verify(
+        () => playback.playList(
+          'spotify:playlist:main1',
+          startIndex: 0,
+          name: 'Mine',
+          tracks: any(named: 'tracks'),
+        ),
+      ).called(1);
+    });
+
+    test(
+      'Liked Songs cannot be a context: Play writes the list (FR-16.5)',
+      () async {
+        when(settings.getMainPlaylistId)
+            .thenAnswer((_) async => MainPlaylist.likedSongsId);
+        final vm = main();
+        await vm.init();
+
+        await vm.play();
+
+        expect(playedIds(name: 'Mine'), ['m1', 'm2']);
+        verifyNever(
+          () => playback.playList(
+            any(),
+            startIndex: any(named: 'startIndex'),
+            name: any(named: 'name'),
+            tracks: any(named: 'tracks'),
+          ),
+        );
+      },
+    );
   });
 
   group('Liked page', () {

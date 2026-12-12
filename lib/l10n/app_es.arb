@@ -302,7 +302,6 @@
   "errorRemoveTrack": "No se pudo quitar la canción.",
   "errorLoadPlaylist": "No se pudo cargar esta playlist desde Spotify.",
   "onboardingLoginFailed": "No se pudo iniciar sesión. Vuelve a intentarlo.",
-  "onboardingNoPlaylists": "No tienes playlists propias. Crea una en Spotify y vuelve a intentarlo.",
   "onboardingSaveFailed": "No se pudieron guardar tus elecciones.",
   "discoverFromArtistsTitle": "Música nueva de tus artistas",
   "discoverFromArtistsDescription": "Canciones populares de tus artistas que aún no tienes.",
@@ -360,5 +359,8 @@
   "homeTopArtists": "Artistas principales",
   "previewAutoUpdate": "Agregar canciones nuevas automáticamente",
   "previewAutoUpdateSubtitle": "Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist.",
-  "smartAdded": "{count, plural, =1{1 canción agregada a {name}} other{{count} canciones agregadas a {name}}}"
+  "smartAdded": "{count, plural, =1{1 canción agregada a {name}} other{{count} canciones agregadas a {name}}}",
+  "likedSongs": "Tus me gusta",
+  "errorLikedSongsAccess": "PlayTier todavía no puede leer tus \"Tus me gusta\". Cierra sesión y vuelve a entrar desde Ajustes para permitirlo.",
+  "likedSongsSubtitle": "Las canciones que guardaste en Spotify"
 }

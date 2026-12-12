@@ -23,6 +23,7 @@ import '../../shared/playback_error_message.dart';
 import '../filters/filter_view_model.dart';
 import '../../l10n/app_text.dart';
 import '../../domain/models/smart_rule.dart';
+import '../../domain/models/main_playlist.dart';
 
 /// State of the playlist screen, for the main playlist (cached in the
 /// database), the Liked page ([isLiked], main tracks with level 2–5), a
@@ -392,12 +393,20 @@ class PlaylistViewModel extends ChangeNotifier {
   /// Without filters or custom order it plays the playlist itself;
   /// otherwise the visible list is written to the playback playlist and
   /// played from there (temporary, FR-5.5). Virtual playlists have no
-  /// Spotify playlist, so they always write the list. A new tap replaces
-  /// one still starting.
+  /// Spotify playlist, so they always write the list; neither does Liked
+  /// Songs as the main playlist, which Spotify cannot start in order
+  /// (FR-16.5). A new tap replaces one still starting.
   Future<void> play({int startIndex = 0}) => _start(() async {
     if (!isCustomized && !isVirtual) {
       final id = playlistId ?? await _settings.getMainPlaylistId();
       if (id == null) return const Result.ok(null);
+      if (MainPlaylist.isLikedSongs(id)) {
+        return _playback.playTracks(
+          _tracks,
+          startIndex: startIndex,
+          name: name,
+        );
+      }
       return _playback.playList(
         'spotify:playlist:$id',
         startIndex: startIndex,
