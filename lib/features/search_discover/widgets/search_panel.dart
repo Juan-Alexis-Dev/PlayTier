@@ -4,10 +4,10 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/search_result.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
-import '../../../shared/widgets/loading_view.dart';
 import '../../playlist/widgets/track_tile.dart';
 import '../search_view_model.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Search bar and result list with an "Add" button per track.
 ///
@@ -165,7 +165,7 @@ class _SearchPanelState extends State<SearchPanel> {
         message: context.l10n.searchTypeMore(SearchViewModel.minQueryLength),
       );
     }
-    if (vm.loading) return const LoadingView();
+    if (vm.loading) return const SkeletonTrackList(count: 6);
     if (error != null) return ErrorView(message: error, onRetry: vm.submit);
     if (vm.hasSearched && vm.results.isEmpty) {
       return EmptyState(

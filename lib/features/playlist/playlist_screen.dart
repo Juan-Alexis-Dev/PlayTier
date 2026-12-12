@@ -9,7 +9,6 @@ import '../../app/router.dart';
 import '../../domain/models/track.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
-import '../../shared/widgets/loading_view.dart';
 import '../filters/filter_sheet.dart';
 import '../player/player_view_model.dart';
 import '../search_discover/add_music_screen.dart';
@@ -22,6 +21,7 @@ import 'widgets/sort_sheet.dart';
 import 'widgets/track_options_sheet.dart';
 import 'widgets/track_tile.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Spotify-like playlist view: header, action row and track list.
 ///
@@ -174,13 +174,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 ),
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 8)),
-            if (tracks.isEmpty)
+            if (tracks.isEmpty && (!vm.loaded || vm.syncing))
+              const SliverToBoxAdapter(child: SkeletonTrackList())
+            else if (tracks.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: !vm.loaded || vm.syncing
-                      ? const LoadingView()
-                      : failedEmpty
+                  child: failedEmpty
                       ? ErrorView(message: error, onRetry: vm.sync)
                       : _emptyState(context, vm),
                 ),

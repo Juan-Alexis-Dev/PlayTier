@@ -775,5 +775,18 @@
   "settingsThemeMode": "Mode",
   "themeModeSystem": "System",
   "themeModeLight": "Light",
-  "themeModeDark": "Dark"
+  "themeModeDark": "Dark",
+  "loading": "Loading",
+  "homeContinue": "Continue",
+  "homeFrom": "From {name}",
+  "@homeFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSummaryTitle": "Your main playlist",
+  "homeTopGenres": "Top genres",
+  "homeTopArtists": "Top artists"
 }

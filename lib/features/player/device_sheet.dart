@@ -4,10 +4,10 @@ import '../../domain/models/playback_device.dart';
 import '../../shared/open_spotify.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
-import '../../shared/widgets/loading_view.dart';
 import 'mini_player.dart';
 import 'player_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Bottom sheet to choose where Spotify plays (FR-11.2), e.g. the PC
 /// while the app runs on the phone. Only devices with Spotify open appear.
@@ -84,7 +84,7 @@ class _DeviceSheetState extends State<DeviceSheet> {
               future: _load,
               builder: (context, snapshot) {
                 final data = snapshot.data;
-                if (data == null) return const Center(child: LoadingView());
+                if (data == null) return const SkeletonTrackList(count: 3);
                 final error = data.error;
                 if (error != null) {
                   return ErrorView(
