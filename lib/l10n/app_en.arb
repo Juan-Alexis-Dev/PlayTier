@@ -790,5 +790,16 @@
   "homeTopGenres": "Top genres",
   "homeTopArtists": "Top artists",
   "previewAutoUpdate": "Add new songs automatically",
-  "previewAutoUpdateSubtitle": "When saved as Permanent: songs you add to your main playlist that match it join this playlist."
+  "previewAutoUpdateSubtitle": "When saved as Permanent: songs you add to your main playlist that match it join this playlist.",
+  "smartAdded": "{count, plural, =1{1 song added to {name}} other{{count} songs added to {name}}}",
+  "@smartAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
