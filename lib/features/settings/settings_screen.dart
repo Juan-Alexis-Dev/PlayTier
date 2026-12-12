@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/models/app_language.dart';
+import '../../l10n/l10n.dart';
 import 'settings_view_model.dart';
 import 'widgets/about_section.dart';
 import 'widgets/api_keys_section.dart';
@@ -18,15 +20,46 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SettingsViewModel>();
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.navSettings)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
             children: [
               const LibrarySection(header: _header),
+              const Divider(),
+              _header(l10n.settingsLanguage),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                // Language names in their own language, so anyone can
+                // find theirs (FR-20.1).
+                child: SegmentedButton<AppLanguage>(
+                  segments: [
+                    ButtonSegment(
+                      value: AppLanguage.system,
+                      icon: const Icon(Icons.phone_android),
+                      label: Text(l10n.languageSystem),
+                    ),
+                    const ButtonSegment(
+                      value: AppLanguage.spanish,
+                      label: Text('Español'),
+                    ),
+                    const ButtonSegment(
+                      value: AppLanguage.english,
+                      label: Text('English'),
+                    ),
+                  ],
+                  selected: {vm.language},
+                  onSelectionChanged: (selected) =>
+                      vm.setLanguage(selected.single),
+                ),
+              ),
               const Divider(),
               _header('API keys'),
               const ApiKeysSection(),

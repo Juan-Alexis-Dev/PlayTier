@@ -4,6 +4,7 @@ import '../../../domain/models/like_level.dart';
 import '../../../domain/models/track.dart';
 import '../../../shared/widgets/cover_image.dart';
 import '../../../shared/widgets/level_stars.dart';
+import '../../../l10n/l10n.dart';
 
 /// What the user chose in [TrackOptionsSheet].
 sealed class TrackOption {
@@ -114,7 +115,7 @@ class TrackOptionsSheet extends StatelessWidget {
             ),
             if (level == null)
               Text(
-                'Not in your main playlist, so it has no level.',
+                context.l10n.notInMainNoLevel,
                 textAlign: TextAlign.center,
                 style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
@@ -122,14 +123,14 @@ class TrackOptionsSheet extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.queue_music),
-              title: const Text('Add to queue'),
+              title: Text(context.l10n.addToQueue),
               onTap: () => Navigator.of(context).pop(const AddToQueueOption()),
             ),
             if (canRemove)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.remove_circle_outline),
-                title: const Text('Remove from playlist'),
+                title: Text(context.l10n.removeFromPlaylist),
                 onTap: () => Navigator.of(context).pop(const RemoveOption()),
               ),
           ],

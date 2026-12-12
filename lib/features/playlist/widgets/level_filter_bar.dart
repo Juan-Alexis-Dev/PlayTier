@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// Level chips 2–5 of the Liked page (FR-7.2). They only show or hide
 /// tracks; all are selected by default.
 class LevelFilterBar extends StatelessWidget {
@@ -29,7 +31,7 @@ class LevelFilterBar extends StatelessWidget {
             FilterChip(
               avatar: const Icon(Icons.star, size: 18),
               label: Text('$level'),
-              tooltip: 'Level $level',
+              tooltip: context.l10n.levelN(level),
               showCheckmark: false,
               selected: shown.contains(level),
               onSelected: (_) => onToggle(level),
