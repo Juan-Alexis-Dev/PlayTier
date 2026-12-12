@@ -357,5 +357,7 @@
   "homeFrom": "De {name}",
   "homeSummaryTitle": "Tu playlist principal",
   "homeTopGenres": "Géneros principales",
-  "homeTopArtists": "Artistas principales"
+  "homeTopArtists": "Artistas principales",
+  "previewAutoUpdate": "Agregar canciones nuevas automáticamente",
+  "previewAutoUpdateSubtitle": "Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist."
 }

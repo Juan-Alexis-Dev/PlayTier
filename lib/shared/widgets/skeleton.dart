@@ -61,12 +61,7 @@ class _SkeletonState extends State<Skeleton>
 
 /// A grey block: cover, text line or button placeholder.
 class SkeletonBox extends StatelessWidget {
-  const SkeletonBox({
-    super.key,
-    this.width,
-    this.height = 14,
-    this.radius = 6,
-  });
+  const SkeletonBox({super.key, this.width, this.height = 14, this.radius = 6});
 
   /// Null fills the available width.
   final double? width;

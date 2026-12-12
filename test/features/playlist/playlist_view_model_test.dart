@@ -11,6 +11,7 @@ import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/like_level.dart';
 import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/smart_rule.dart';
 import 'package:playtier/domain/models/shuffle_mode.dart';
 import 'package:playtier/domain/models/sort_option.dart';
 import 'package:playtier/domain/models/track.dart';
@@ -672,6 +673,34 @@ void main() {
       final vm = await liked();
       expect(vm.createDraft().name, 'Liked');
     });
+
+    test('the draft rule keeps the shown levels as a filter', () async {
+      final vm = await liked();
+      expect(
+        vm.createDraft().rule,
+        SmartRule(source: SmartRule.liked, criteria: FilterCriteria.empty),
+      );
+
+      vm.toggleLevel(2);
+      vm.toggleLevel(3);
+
+      expect(
+        vm.createDraft().rule,
+        SmartRule(
+          source: SmartRule.liked,
+          criteria: FilterCriteria(levels: {4, 5}),
+        ),
+      );
+    });
+  });
+
+  test('a Spotify playlist gives no rule: it cannot be smart', () async {
+    when(() => playlists.getPlaylistContent('perm1'))
+        .thenAnswer((_) async => Result.error(Exception('offline')));
+    final vm = permanent();
+    await vm.init();
+
+    expect(vm.createDraft().rule, isNull);
   });
 
   test('a load error shows a message and an empty list', () async {
@@ -795,6 +824,24 @@ void main() {
       await pump();
 
       expect(vm.createDraft().name, 'Britpop');
+    });
+
+    test('the draft rule is the genre page plus its filters', () async {
+      final vm = create(genre: 'britpop');
+      await vm.init();
+      genres.add(const {
+        'b': ['britpop'],
+      });
+      await pump();
+      vm.setFilters(FilterCriteria(levels: {5}));
+
+      expect(
+        vm.createDraft().rule,
+        SmartRule(
+          source: SmartRule.genre('britpop'),
+          criteria: FilterCriteria(levels: {5}),
+        ),
+      );
     });
 
     test('main and permanent playlists can add music', () {

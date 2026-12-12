@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playtier/domain/engines/levels_backup_codec.dart';
+import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/levels_backup.dart';
 import 'package:playtier/domain/models/like_level.dart';
+import 'package:playtier/domain/models/smart_rule.dart';
 
 /// A levels file as text; pass null to leave a key out.
 String file({
@@ -91,6 +93,66 @@ void main() {
       expect(errorsOf(text), isEmpty);
     });
 
+    test('version 1 files are still read, without smart playlists', () {
+      final backup = LevelsBackupCodec.decode(file(version: 1)).backup;
+      expect(backup?.permanentPlaylists.single.id, 'p1');
+      expect(backup?.smartPlaylists, isEmpty);
+    });
+
+    test('version 2: smart playlists come with their rule (FR-17.6)', () {
+      final backup = LevelsBackupCodec.decode(
+        file(
+          version: 2,
+          permanentPlaylists: [
+            {'id': 'p1', 'name': 'Plain'},
+            {
+              'id': 'p2',
+              'name': 'good kid',
+              'smart': {
+                'autoUpdate': false,
+                'rule': {
+                  'source': 'artist:a1',
+                  'levels': [4, 5],
+                },
+              },
+            },
+          ],
+        ),
+      ).backup;
+
+      expect(backup?.permanentPlaylists.length, 2);
+      expect(backup?.smartPlaylists.keys, ['p2']);
+      final smart = backup!.smartPlaylists['p2']!;
+      expect(smart.autoUpdate, isFalse);
+      expect(
+        smart.rule,
+        SmartRule(
+          source: 'artist:a1',
+          criteria: FilterCriteria(levels: {4, 5}),
+        ),
+      );
+    });
+
+    test('a smart playlist without a valid rule refuses the file', () {
+      expect(
+        errorsOf(
+          file(
+            version: 2,
+            permanentPlaylists: [
+              {
+                'id': 'p1',
+                'name': 'Odd',
+                'smart': {
+                  'rule': {'source': 'playlist:x'},
+                },
+              },
+            ],
+          ),
+        ),
+        ['1 smart playlist is without a valid "rule".'],
+      );
+    });
+
     test('not JSON', () {
       expect(errorsOf('{oops'), ['The file is not valid JSON.']);
     });
@@ -110,7 +172,7 @@ void main() {
 
     test('version: missing, newer and unsupported', () {
       expect(errorsOf(file(version: null)), ['"version" is required.']);
-      expect(errorsOf(file(version: 2)).single, contains('newer PlayTier'));
+      expect(errorsOf(file(version: 3)).single, contains('newer PlayTier'));
       expect(
         errorsOf(file(version: '1')).single,
         startsWith('Unsupported version'),
@@ -202,7 +264,7 @@ void main() {
 
       expect(json, {
         'app': 'PlayTier',
-        'version': 1,
+        'version': 2,
         'exportedAt': '2026-11-26T11:30:00.000Z',
         'levels': {'a': 5, 'b': 3},
         'permanentPlaylists': [
@@ -218,6 +280,28 @@ void main() {
       expect(
         decoded,
         backup.copyWith(levels: {'a': LikeLevel(5), 'b': LikeLevel(3)}),
+      );
+    });
+
+    test('smart playlists round-trip', () {
+      final smart = backup.copyWith(
+        levels: {'a': LikeLevel(5)},
+        smartPlaylists: {
+          'p1': (
+            rule: SmartRule(
+              source: SmartRule.genre('rock'),
+              criteria: FilterCriteria(
+                genres: {'indie rock'},
+                addedFrom: DateTime(2026, 1, 1),
+              ),
+            ),
+            autoUpdate: true,
+          ),
+        },
+      );
+      expect(
+        LevelsBackupCodec.decode(LevelsBackupCodec.encode(smart)).backup,
+        smart,
       );
     });
 

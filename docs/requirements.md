@@ -85,6 +85,8 @@ Levels file format (draft):
 }
 ```
 
+From v1.3 the file is `"version": 2`: a smart playlist (FR-17.6) adds `"smart": { "autoUpdate": true, "rule": { "source": "artist:<id>", "levels": [4, 5] } }` to its entry. The rule is the page it was created from (`main`, `liked`, `genre:<genre>`, `artist:<id>`) plus its filters (`genres`, `artists`, `albums`, `levels`, `yearFrom`, `yearTo`, `addedFrom`, `addedTo`; empty ones left out). Version 1 files are still imported.
+
 ### FR-4 Weighted shuffle
 - FR-4.1 Applies to any list: main playlist, virtual playlist, filter result, Liked page.
 - FR-4.2 Each track appears **as many times as its level** in one shuffle round (level 3 → 3 times).
@@ -220,7 +222,7 @@ Palette file format (draft):
 - FR-16.6 Switching the main playlist between a playlist and Liked Songs keeps the levels of the tracks that are in both.
 
 ### FR-17 Smart playlists (v1.3)
-- FR-17.1 A smart playlist (FR-8.3) stores the `FilterCriteria` it was created with. Permanent playlists created before v1.3 have no criteria and stay as they are.
+- FR-17.1 A smart playlist (FR-8.3) stores the page it was created from (main, Liked, a genre or an artist) and the `FilterCriteria` applied to it; on Liked, hidden levels count as a level filter. Permanent playlists created before v1.3, and those made from another Spotify playlist, have no criteria and stay as they are.
 - FR-17.2 After each sync **and** after genre enrichment (genres arrive later than the sync, FR-2.5), the tracks added to the main playlist since the playlist's last check that match its criteria are added to it. Batched: 1 call per 100 tracks per playlist.
 - FR-17.3 Only tracks added to the main playlist after the last check are considered, so a track the user removes by hand from a smart playlist is not added back.
 - FR-17.4 Removing a track from the main playlist does **not** remove it from smart playlists (same rule as FR-2.4).
@@ -411,3 +413,4 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-10 | FR-5.2 changed at the author's request: choosing genres and artists together gave only the tracks with both (often none). Genres, artists and albums now add up (OR); level, year and date added still narrow (AND). The provisional playlist name joins the first group with ` + `. |
 | 2026-12-11 | Translated messages from ViewModels and repositories come from `AppText.current` (set from the app's locale in `MaterialApp.builder`, English by default) instead of message types mapped in the UI. Simpler, and tests keep their English asserts; a message already on screen keeps its language until it is shown again. Domain validator messages, debug logs and preset palette names stay in English. |
 | 2026-12-11 | Loading states use skeletons instead of spinners (NFR-13). Home "Continue" resumes the last round PlayTier started (FR-18.5), so it works only for rounds written to the playback playlist; a Spotify playlist played with Play is not offered. "Recent subplaylists" stays the "Your playlists" grid, already newest first, with one cover each: a mosaic would need the tracks of every playlist (more API calls). |
+| 2026-12-11 | A smart playlist stores its source page with the filters (`SmartRule`), because genres, artists and albums add up (OR): "Rock page + artist filter" cannot be written as filters alone. Saved in `app_playlists` (schema 4: `criteria`, `auto_update`, `last_evaluated_at`). Playlists made from another Spotify playlist cannot be smart. The levels file keeps one entry per playlist, with an optional `smart` object. |

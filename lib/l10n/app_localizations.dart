@@ -2210,6 +2210,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeModeDark;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @homeContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get homeContinue;
+
+  /// No description provided for @homeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String homeFrom(String name);
+
+  /// No description provided for @homeSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your main playlist'**
+  String get homeSummaryTitle;
+
+  /// No description provided for @homeTopGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Top genres'**
+  String get homeTopGenres;
+
+  /// No description provided for @homeTopArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Top artists'**
+  String get homeTopArtists;
+
+  /// No description provided for @previewAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new songs automatically'**
+  String get previewAutoUpdate;
+
+  /// No description provided for @previewAutoUpdateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When saved as Permanent: songs you add to your main playlist that match it join this playlist.'**
+  String get previewAutoUpdateSubtitle;
 }
 
 class _AppLocalizationsDelegate
