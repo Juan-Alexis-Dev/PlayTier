@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
 import '../../l10n/l10n.dart';
 
 /// Three equalizer bars for the track that is playing (FR-11.11).

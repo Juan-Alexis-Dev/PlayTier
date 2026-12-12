@@ -84,10 +84,7 @@ class DiscoverSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.l10n.discoverWantNew,
-            style: theme.textTheme.titleLarge,
-          ),
+          Text(context.l10n.discoverWantNew, style: theme.textTheme.titleLarge),
           const SizedBox(height: 12),
           if (!available) ...[
             _MissingTokenBanner(onAdd: () => _askForToken(context)),
