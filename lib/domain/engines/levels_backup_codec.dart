@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../models/levels_backup.dart';
 import '../models/like_level.dart';
+import 'smart_rule_codec.dart';
 
 /// Result of reading a levels file: the backup, or why it was refused.
 typedef LevelsBackupCheck = ({LevelsBackup? backup, List<String> errors});
@@ -11,20 +12,30 @@ typedef LevelsBackupCheck = ({LevelsBackup? backup, List<String> errors});
 /// ```json
 /// {
 ///   "app": "PlayTier",
-///   "version": 1,
+///   "version": 2,
 ///   "exportedAt": "2026-11-26T11:30:00.000Z",
 ///   "levels": { "4uLU6hMCjMI75M1A2tKUQC": 5 },
-///   "permanentPlaylists": [{ "id": "37i9dQZF1DXcBWIGoYBM5M", "name": "Rock + Pop" }]
+///   "permanentPlaylists": [
+///     { "id": "37i9dQZF1DXcBWIGoYBM5M", "name": "Rock + Pop" },
+///     {
+///       "id": "1a2b3c", "name": "good kid",
+///       "smart": { "autoUpdate": true, "rule": { "source": "artist:3TVXt…" } }
+///     }
+///   ]
 /// }
 /// ```
 ///
-/// Validation (FR-3.5): `app` must be [app]; `version` must be [version];
-/// `levels` is required, its values whole numbers 1–5; `exportedAt` and
-/// `permanentPlaylists` are optional. Unknown keys are ignored, so a
-/// newer file with extra data still loads if its version matches.
+/// Validation (FR-3.5): `app` must be [app]; `version` must be
+/// [oldestVersion]–[version] (version 1 files have no `smart`, FR-17.6);
+/// `levels` is required, its values whole numbers 1–5; `exportedAt`,
+/// `permanentPlaylists` and `smart` are optional; a `smart` needs a valid
+/// rule (`SmartRuleCodec`). Unknown keys are ignored.
 abstract final class LevelsBackupCodec {
   static const app = 'PlayTier';
-  static const version = 1;
+  static const version = 2;
+
+  /// Files from v1.0–v1.2 (no smart playlists) are still imported.
+  static const oldestVersion = 1;
 
   /// Invalid entries named in an error before "and N more".
   static const maxExamples = 3;
@@ -43,7 +54,16 @@ abstract final class LevelsBackupCodec {
         'exportedAt': date.toUtc().toIso8601String(),
       'levels': {for (final id in ids) id: backup.levels[id]!.value},
       'permanentPlaylists': [
-        for (final p in backup.permanentPlaylists) {'id': p.id, 'name': p.name},
+        for (final p in backup.permanentPlaylists)
+          {
+            'id': p.id,
+            'name': p.name,
+            if (backup.smartPlaylists[p.id] case final smart?)
+              'smart': {
+                'autoUpdate': smart.autoUpdate,
+                'rule': SmartRuleCodec.encode(smart.rule),
+              },
+          },
       ],
     };
     return '${const JsonEncoder.withIndent('  ').convert(json)}\n';
@@ -69,7 +89,7 @@ abstract final class LevelsBackupCodec {
     _checkVersion(json['version'], errors);
     final exportedAt = _date(json['exportedAt'], errors);
     final levels = _levels(json['levels'], errors);
-    final playlists = _playlists(json['permanentPlaylists'], errors);
+    final (playlists, smart) = _playlists(json['permanentPlaylists'], errors);
 
     if (errors.isNotEmpty) return _refused(errors);
     return (
@@ -77,6 +97,7 @@ abstract final class LevelsBackupCodec {
         exportedAt: exportedAt,
         levels: levels,
         permanentPlaylists: playlists,
+        smartPlaylists: smart,
       ),
       errors: const <String>[],
     );
@@ -93,7 +114,7 @@ abstract final class LevelsBackupCodec {
         'The file was made by a newer PlayTier (version $value). '
         'Update the app.',
       );
-    } else if (value != version) {
+    } else if (value is! int || value < oldestVersion) {
       errors.add('Unsupported version: $value (expected $version).');
     }
   }
@@ -140,16 +161,21 @@ abstract final class LevelsBackupCodec {
     return levels;
   }
 
-  static List<BackupPlaylist> _playlists(Object? value, List<String> errors) {
-    if (value == null) return const [];
+  static (List<BackupPlaylist>, Map<String, BackupSmart>) _playlists(
+    Object? value,
+    List<String> errors,
+  ) {
+    if (value == null) return (const [], const {});
     if (value is! List) {
       errors.add('"permanentPlaylists" must be a list.');
-      return const [];
+      return (const [], const {});
     }
 
     final playlists = <BackupPlaylist>[];
+    final smart = <String, BackupSmart>{};
     final seen = <String>{};
     var invalid = 0;
+    var invalidSmart = 0;
     for (final item in value) {
       final id = item is Map<String, dynamic> ? item['id'] : null;
       final name = item is Map<String, dynamic> ? item['name'] : null;
@@ -160,7 +186,22 @@ abstract final class LevelsBackupCodec {
         invalid++;
         continue;
       }
-      if (seen.add(id)) playlists.add((id: id, name: name.trim()));
+      if (!seen.add(id)) continue;
+      playlists.add((id: id, name: name.trim()));
+
+      final rawSmart = (item as Map<String, dynamic>)['smart'];
+      if (rawSmart == null) continue;
+      final rule = rawSmart is Map<String, dynamic>
+          ? SmartRuleCodec.decode(rawSmart['rule'])
+          : null;
+      final autoUpdate = rawSmart is Map<String, dynamic>
+          ? rawSmart['autoUpdate'] ?? true
+          : null;
+      if (rule == null || autoUpdate is! bool) {
+        invalidSmart++;
+        continue;
+      }
+      smart[id] = (rule: rule, autoUpdate: autoUpdate);
     }
     if (invalid > 0) {
       errors.add(
@@ -168,7 +209,13 @@ abstract final class LevelsBackupCodec {
         '"id" and "name".',
       );
     }
-    return playlists;
+    if (invalidSmart > 0) {
+      errors.add(
+        '${_count(invalidSmart, 'smart playlist')} without a valid '
+        '"rule".',
+      );
+    }
+    return (playlists, smart);
   }
 
   /// "1 level is" / "3 levels are".

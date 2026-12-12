@@ -32,7 +32,8 @@ typedef LevelsImportPreview = ({
 });
 
 /// Export and import of the levels file (FR-3.5): like levels 2–5 and the
-/// app's permanent playlists, to copy them between devices.
+/// app's permanent playlists with the rules of smart ones (FR-17.6), to
+/// copy them between devices.
 ///
 /// Import is two steps so the UI can show a summary first:
 /// [pickImport] reads, validates and previews; [applyImport] replaces the
@@ -55,12 +56,17 @@ class LevelsBackupRepository {
     try {
       final levels = _value(await _levels.getLikedLevels());
       final playlists = _value(await _playlists.getPermanentPlaylists());
+      final smart = _value(await _playlists.getSmartPlaylists());
       final now = _clock();
       final text = LevelsBackupCodec.encode(
         LevelsBackup(
           exportedAt: now,
           levels: levels,
           permanentPlaylists: playlists,
+          smartPlaylists: {
+            for (final p in smart)
+              p.id: (rule: p.rule, autoUpdate: p.autoUpdate),
+          },
         ),
       );
       final saved = await _files.saveJson(
@@ -126,7 +132,12 @@ class LevelsBackupRepository {
       final applied = _value(
         await _levels.replaceLevels(preview.backup.levels),
       );
-      _value(await _playlists.addPermanentPlaylists(preview.playlistsToAdd));
+      _value(
+        await _playlists.addPermanentPlaylists(
+          preview.playlistsToAdd,
+          smart: preview.backup.smartPlaylists,
+        ),
+      );
       return Result.ok(applied);
     } on Exception catch (e) {
       return Result.error(e);

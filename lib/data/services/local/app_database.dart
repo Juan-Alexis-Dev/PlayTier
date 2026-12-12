@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'playtier'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +49,13 @@ class AppDatabase extends _$AppDatabase {
       // main playlist once, which rewrites every `cover_url`. Tracks and
       // levels are kept (the sync upserts them).
       if (from < 3) await delete(syncState).go();
+      // Version 4 (v1.3): smart playlists keep their rule (FR-17.1).
+      // Existing permanent playlists stay as they are: no rule.
+      if (from < 4) {
+        await m.addColumn(appPlaylists, appPlaylists.criteria);
+        await m.addColumn(appPlaylists, appPlaylists.autoUpdate);
+        await m.addColumn(appPlaylists, appPlaylists.lastEvaluatedAt);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys (and cascades) unless enabled.

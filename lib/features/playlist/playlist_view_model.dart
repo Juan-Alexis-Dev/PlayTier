@@ -22,6 +22,7 @@ import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../filters/filter_view_model.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/smart_rule.dart';
 
 /// State of the playlist screen, for the main playlist (cached in the
 /// database), the Liked page ([isLiked], main tracks with level 2–5), a
@@ -286,7 +287,27 @@ class PlaylistViewModel extends ChangeNotifier {
       albumNames: {for (final t in _allTracks) t.albumId: t.albumName},
     );
     final fallback = isVirtual && name == PlaylistNameGenerator.fallback;
-    return PlaylistDraft(name: fallback ? this.name : name, tracks: _tracks);
+    return PlaylistDraft(
+      name: fallback ? this.name : name,
+      tracks: _tracks,
+      rule: _smartRule,
+    );
+  }
+
+  /// What this view takes from the main playlist, for a smart playlist
+  /// (FR-17.1): the page plus its filters. On Liked, hidden levels count
+  /// as a level filter. Null for a Spotify playlist: new songs of the main
+  /// playlist cannot belong to it.
+  SmartRule? get _smartRule {
+    if (playlistId != null) return null;
+    var criteria = _criteria;
+    if (isLiked && _shownLevels.length != likedLevels.length) {
+      final levels = criteria.levels.isEmpty
+          ? _shownLevels
+          : criteria.levels.intersection(_shownLevels);
+      criteria = criteria.copyWith(levels: levels);
+    }
+    return SmartRule(source: _sortKey, criteria: criteria);
   }
 
   void setFilters(FilterCriteria criteria) {
