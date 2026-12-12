@@ -5,4 +5,8 @@ enum ShuffleMode {
 
   /// A track appears as many times as its like level (FR-4.2).
   byLevels,
+
+  /// By levels, with about one Discover suggestion every
+  /// `SmartShuffle.every` tracks (FR-19, v1.3).
+  smart,
 }

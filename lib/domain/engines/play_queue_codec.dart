@@ -48,6 +48,7 @@ abstract final class PlayQueueCodec {
     'artists': item.artists,
     'durationMs': item.duration.inMilliseconds,
     'coverUrl': ?item.coverUrl,
+    if (item.suggested) 'suggested': true,
   };
 
   /// The saved queue at position 0, or null when [text] is not a queue
@@ -90,6 +91,7 @@ abstract final class PlayQueueCodec {
         },
       ),
       coverUrl: _string(json['coverUrl']),
+      suggested: json['suggested'] == true,
     );
   }
 

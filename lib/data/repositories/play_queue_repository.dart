@@ -129,16 +129,19 @@ class PlayQueueRepository {
 
   /// PlayTier started [tracks] (in this order) in [contextUri] from
   /// [index]. Tracks added with "Add to queue" stay: Spotify keeps them.
-  /// [canJump]: see [PlayQueue.canJump].
+  /// [canJump]: see [PlayQueue.canJump]. [suggested]: Discover
+  /// suggestions of the smart shuffle, by id, with their artist names
+  /// (they are not in the library, FR-19.3).
   Future<void> start(
     List<Track> tracks, {
     required String contextUri,
     int index = 0,
     String? name,
     bool canJump = true,
+    Map<String, String> suggested = const {},
   }) async {
     if (tracks.isEmpty) return clear();
-    final items = await _items(tracks);
+    final items = await _items(tracks, suggested: suggested);
     final at = math.min(math.max(index, 0), items.length - 1);
     _playingQueued = null;
     _queue = PlayQueue(
@@ -156,9 +159,12 @@ class PlayQueueRepository {
   }
 
   /// A new weighted round was written after the current one (FR-4.5).
-  Future<void> append(List<Track> tracks) async {
+  Future<void> append(
+    List<Track> tracks, {
+    Map<String, String> suggested = const {},
+  }) async {
     if (tracks.isEmpty || _queue.isEmpty) return;
-    final items = await _items(tracks);
+    final items = await _items(tracks, suggested: suggested);
     _queue = _queue.copyWith(items: [..._queue.items, ...items]);
     _emit();
     await _saveQueue();
@@ -313,8 +319,12 @@ class PlayQueueRepository {
   }
 
   /// [tracks] with their artist names from the library (local, 0 calls).
-  /// Artists that are not in the library are left out.
-  Future<List<QueueItem>> _items(List<Track> tracks) async {
+  /// Artists that are not in the library are left out. [suggested] maps a
+  /// suggested track's id to its artist names, already joined.
+  Future<List<QueueItem>> _items(
+    List<Track> tracks, {
+    Map<String, String> suggested = const {},
+  }) async {
     final names = await _artistNames({for (final t in tracks) ...t.artistIds});
     return [
       for (final t in tracks)
@@ -322,9 +332,12 @@ class PlayQueueRepository {
           id: t.id,
           uri: t.uri,
           name: t.name,
-          artists: [for (final id in t.artistIds) ?names[id]].join(', '),
+          artists:
+              suggested[t.id] ??
+              [for (final id in t.artistIds) ?names[id]].join(', '),
           duration: t.duration,
           coverUrl: t.coverUrl,
+          suggested: suggested.containsKey(t.id),
         ),
     ];
   }

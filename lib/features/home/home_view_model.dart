@@ -19,6 +19,7 @@ import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../../l10n/app_text.dart';
+import '../../shared/smart_shuffle_notice.dart';
 
 /// State of Home (screen 1): the "Continue" card, Main and Liked cards,
 /// quick Shuffle actions, a summary of the main playlist and "Your
@@ -109,6 +110,9 @@ class HomeViewModel extends ChangeNotifier {
   ShuffleMode? get starting => _starting;
 
   bool get canShuffleMain => _mainTracks.isNotEmpty && _starting == null;
+
+  /// The smart shuffle can add suggestions (FR-19.4).
+  bool get canSmartShuffle => _playback.canSmartShuffle;
   String? get syncError => _syncError;
   String? get playlistsError => _playlistsError;
 
@@ -225,6 +229,9 @@ class HomeViewModel extends ChangeNotifier {
     _starting = null;
     _notify();
     return switch (result) {
+      Ok() when mode == ShuffleMode.smart => smartShuffleNotice(
+        _playback.lastSuggestions,
+      ),
       Ok() => null,
       Error(:final error) => playbackErrorMessage(error),
     };

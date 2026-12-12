@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/models/app_language.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/shuffle_mode.dart';
@@ -23,6 +25,10 @@ class SettingsRepository {
   static const _shuffleModeKey = 'shuffle_mode';
   static const _languageKey = 'language';
   static const _themeModeKey = 'theme_mode';
+  static const _dismissedSuggestionsKey = 'dismissed_suggestions';
+
+  /// Most "Not interested" tracks kept; the oldest are forgotten.
+  static const maxDismissedSuggestions = 2000;
   static const _playlistSortPrefix = 'playlist_sort:';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
@@ -116,6 +122,38 @@ class SettingsRepository {
 
   Future<void> setThemeMode(AppThemeMode mode) =>
       _set(_themeModeKey, mode.name);
+
+  /// Track ids marked "Not interested" in the smart shuffle (FR-19.3).
+  Future<Set<String>> getDismissedSuggestions() async =>
+      (await _dismissedList()).toSet();
+
+  Future<void> addDismissedSuggestion(String trackId) async {
+    final list = [
+      for (final id in await _dismissedList())
+        if (id != trackId) id,
+      trackId,
+    ];
+    final kept = list.length > maxDismissedSuggestions
+        ? list.sublist(list.length - maxDismissedSuggestions)
+        : list;
+    await _set(_dismissedSuggestionsKey, jsonEncode(kept));
+  }
+
+  Future<List<String>> _dismissedList() async {
+    final text = await _get(_dismissedSuggestionsKey);
+    if (text == null) return const [];
+    try {
+      final json = jsonDecode(text);
+      return json is List
+          ? [
+              for (final id in json)
+                if (id is String) id,
+            ]
+          : const [];
+    } on FormatException {
+      return const [];
+    }
+  }
 
   /// Sort order saved for the playlist view [key] (FR-5.6); null keeps
   /// the playlist's own order. Saved as `field:direction`.

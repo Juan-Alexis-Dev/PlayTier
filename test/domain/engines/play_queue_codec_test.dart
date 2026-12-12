@@ -20,6 +20,16 @@ const b = QueueItem(
 );
 
 void main() {
+  test('a smart shuffle suggestion stays marked (FR-19.3)', () {
+    final suggested = b.copyWith(suggested: true, artists: 'Someone');
+    final queue = PlayQueue(items: [a, suggested], contextUri: 'spotify:p');
+
+    final decoded = PlayQueueCodec.decode(PlayQueueCodec.encode(queue))!;
+
+    expect(decoded.items, [a, suggested]);
+    expect(decoded.items.first.suggested, isFalse);
+  });
+
   test('round, context and name survive a save', () {
     const queue = PlayQueue(
       items: [a, b, a],

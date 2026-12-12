@@ -1569,4 +1569,59 @@ void main() {
       'a3': 'Solo',
     });
   });
+
+  group('similarTo (smart shuffle, FR-19.2)', () {
+    test('uses the artists and genres of the given tracks', () async {
+      await db
+          .into(db.artistGenres)
+          .insert(
+            ArtistGenresCompanion.insert(
+              artistId: 'muse',
+              genre: 'alternative rock',
+              source: GenreSource.musicBrainz,
+            ),
+          );
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer((_) async => [mt('Starlight'), mt('Uprising')]);
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .thenAnswer((_) async => [mt('Creep', 'Radiohead')]);
+      spotify[q('Uprising')] = [dto('upr', 'Uprising')];
+      spotify[q('Creep', 'Radiohead')] = [
+        dto('creep', 'Creep', artists: ['Radiohead']),
+      ];
+      const own = Track(
+        id: 'own',
+        uri: 'spotify:track:own',
+        name: 'Starlight',
+        artistIds: ['muse'],
+        albumId: 'al',
+        albumName: 'Black Holes',
+        duration: Duration(minutes: 4),
+      );
+
+      final results = okValue(await repo.similarTo([own]));
+
+      expect(results.map((r) => r.track.id), containsAll(['upr', 'creep']));
+      expect(results.map((r) => r.track.id), isNot(contains('own')));
+      verify(
+        () => musicData.getArtistTopTracks('Muse', limit: any(named: 'limit')),
+      ).called(greaterThan(0));
+      verify(
+        () => musicData.getTagTopTracks(
+          'alternative rock',
+          limit: any(named: 'limit'),
+        ),
+      ).called(1);
+      final creep = results.firstWhere((r) => r.track.id == 'creep');
+      expect(creep.artistNames, ['Radiohead']);
+    });
+
+    test('a list without artists asks for nothing', () async {
+      expect(okValue(await repo.similarTo(const [])), isEmpty);
+      verifyNever(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      );
+    });
+  });
 }

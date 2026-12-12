@@ -46,6 +46,7 @@ import '../features/player/player_view_model.dart';
 import '../features/settings/settings_view_model.dart';
 import 'config.dart';
 import '../data/repositories/smart_playlist_repository.dart';
+import '../data/repositories/shuffle_suggestions_repository.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -201,6 +202,11 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     levels: levelsRepository,
     cover: playbackCoverRepository,
     playQueue: playQueueRepository,
+    // Smart shuffle (FR-19): Discover's cached matches.
+    suggestions: ShuffleSuggestionsRepository(
+      discover: discoverRepository,
+      settings: settingsRepository,
+    ),
   );
 
   // Smart playlists (FR-17): add new matching songs after syncs and

@@ -157,24 +157,37 @@ class _Content extends StatelessWidget {
         ),
         if (vm.canAddToMain) ...[
           Text(
-            l10n.nowPlayingNotInMain,
+            vm.isSuggestion
+                ? l10n.suggestionNotInMain
+                : l10n.nowPlayingNotInMain,
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
-          Center(
-            child: FilledButton.tonalIcon(
-              onPressed: vm.addingToMain
-                  ? null
-                  : () => runPlayerCommand(context, vm.addToMainPlaylist),
-              icon: vm.addingToMain
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.playlist_add),
-              label: Text(l10n.addToMain),
-            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: vm.addingToMain
+                    ? null
+                    : () => runPlayerCommand(context, vm.addToMainPlaylist),
+                icon: vm.addingToMain
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.playlist_add),
+                label: Text(l10n.addToMain),
+              ),
+              if (vm.isSuggestion)
+                OutlinedButton.icon(
+                  onPressed: () => runPlayerCommand(context, vm.notInterested),
+                  icon: const Icon(Icons.thumb_down_outlined),
+                  label: Text(l10n.notInterested),
+                ),
+            ],
           ),
         ],
         if (vm.waitingForSync) ...[

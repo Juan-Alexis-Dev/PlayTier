@@ -16,6 +16,8 @@ import '../../shared/widgets/skeleton.dart';
 import '../player/player_view_model.dart';
 import 'home_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../domain/models/api_kind.dart';
+import '../api_keys/missing_api_dialog.dart';
 
 /// Home (screen 1): what is playing (or "Continue"), Main and Liked cards,
 /// quick Shuffle actions, a summary of the main playlist and "Your
@@ -334,8 +336,8 @@ class _MainCards extends StatelessWidget {
   }
 }
 
-/// Shuffle the whole main playlist in one tap (FR-4.8). The smart
-/// shuffle joins them in v1.3 (FR-17).
+/// Shuffle the whole main playlist in one tap (FR-4.8), smart shuffle
+/// included (FR-19).
 class _QuickActions extends StatelessWidget {
   const _QuickActions(this.vm);
 
@@ -349,6 +351,15 @@ class _QuickActions extends StatelessWidget {
       return FilledButton.tonalIcon(
         onPressed: vm.canShuffleMain
             ? () async {
+                // Without the token: explained first, then the normal
+                // shuffle plays (FR-19.4).
+                if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+                  await showMissingApiDialog(
+                    context,
+                    kind: ApiKind.listenBrainz,
+                    feature: l10n.smartShuffleFeature,
+                  );
+                }
                 final error = await vm.shuffleMain(mode);
                 if (context.mounted) _showError(context, error);
               }
@@ -369,6 +380,7 @@ class _QuickActions extends StatelessWidget {
       children: [
         button(ShuffleMode.normal, Icons.shuffle, l10n.shuffleNormal),
         button(ShuffleMode.byLevels, Icons.star, l10n.shuffleByLevels),
+        button(ShuffleMode.smart, Icons.auto_awesome, l10n.shuffleSmart),
       ],
     );
   }

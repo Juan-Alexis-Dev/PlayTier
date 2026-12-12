@@ -22,6 +22,9 @@ import 'widgets/track_options_sheet.dart';
 import 'widgets/track_tile.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/widgets/skeleton.dart';
+import '../../domain/models/shuffle_mode.dart';
+import '../../domain/models/api_kind.dart';
+import '../api_keys/missing_api_dialog.dart';
 
 /// Spotify-like playlist view: header, action row and track list.
 ///
@@ -119,9 +122,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
               child: ActionRow(
                 showAddMusic: vm.canAddMusic,
                 onPlay: tracks.isEmpty ? null : vm.play,
-                onShuffle: tracks.isEmpty ? null : vm.shuffle,
+                onShuffle: tracks.isEmpty
+                    ? null
+                    : () => _shuffleWith(context, vm, vm.shuffleMode),
                 shuffleMode: vm.shuffleMode,
-                onShuffleModeSelected: tracks.isEmpty ? null : vm.shuffleWith,
+                onShuffleModeSelected: tracks.isEmpty
+                    ? null
+                    : (mode) => _shuffleWith(context, vm, mode),
                 onSort: vm.totalCount == 0
                     ? null
                     : () => SortSheet.show(
@@ -346,6 +353,24 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   /// Opens the search to fill this playlist (FR-9.4). A permanent
   /// playlist is read again from Spotify afterwards; the main playlist
   /// updates by itself through the database.
+  /// Shuffles in [mode]. The smart shuffle without the ListenBrainz token
+  /// first explains it; if no token is added, the normal shuffle plays
+  /// (FR-19.4).
+  Future<void> _shuffleWith(
+    BuildContext context,
+    PlaylistViewModel vm,
+    ShuffleMode mode,
+  ) async {
+    if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+      await showMissingApiDialog(
+        context,
+        kind: ApiKind.listenBrainz,
+        feature: context.l10n.smartShuffleFeature,
+      );
+    }
+    await vm.shuffleWith(mode);
+  }
+
   Future<void> _addMusic(BuildContext context, PlaylistViewModel vm) async {
     await context.push(
       AppRoutes.addMusic,

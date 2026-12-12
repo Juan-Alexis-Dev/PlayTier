@@ -2276,6 +2276,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your saved songs in Spotify'**
   String get likedSongsSubtitle;
+
+  /// No description provided for @shuffleSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle'**
+  String get shuffleSmart;
+
+  /// No description provided for @shuffleSmartDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle: by levels, with 1 song like this list every 4'**
+  String get shuffleSmartDescription;
+
+  /// No description provided for @smartShuffleFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle'**
+  String get smartShuffleFeature;
+
+  /// No description provided for @suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get suggestion;
+
+  /// No description provided for @suggestionNotInMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested by Discover: it is not in your main playlist.'**
+  String get suggestionNotInMain;
+
+  /// No description provided for @notInterested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not interested'**
+  String get notInterested;
+
+  /// No description provided for @smartShuffleWait.
+  ///
+  /// In en, this message translates to:
+  /// **'New suggestions in {seconds} s: this round has none.'**
+  String smartShuffleWait(int seconds);
+
+  /// No description provided for @smartShuffleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions found for this list: the round is by levels.'**
+  String get smartShuffleNone;
+
+  /// No description provided for @smartShuffleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get suggestions: the round is by levels.'**
+  String get smartShuffleFailed;
 }
 
 class _AppLocalizationsDelegate

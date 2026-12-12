@@ -206,10 +206,34 @@ class _QueueTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
       leading: CoverImage(item.coverUrl),
       title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: item.artists.isEmpty
+      subtitle: item.artists.isEmpty && !item.suggested
           ? null
-          : Text(item.artists, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Text(_formatDuration(item.duration)),
+          : Text(
+              // A smart shuffle suggestion says so (FR-19.3).
+              item.suggested
+                  ? [
+                      context.l10n.suggestion,
+                      if (item.artists.isNotEmpty) item.artists,
+                    ].join(' · ')
+                  : item.artists,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (item.suggested) ...[
+            Icon(
+              Icons.auto_awesome,
+              size: 18,
+              semanticLabel: context.l10n.suggestion,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+          ],
+          Text(_formatDuration(item.duration)),
+        ],
+      ),
       onTap: onTap,
     );
   }

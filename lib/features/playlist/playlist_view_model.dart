@@ -24,6 +24,7 @@ import '../filters/filter_view_model.dart';
 import '../../l10n/app_text.dart';
 import '../../domain/models/smart_rule.dart';
 import '../../domain/models/main_playlist.dart';
+import '../../shared/smart_shuffle_notice.dart';
 
 /// State of the playlist screen, for the main playlist (cached in the
 /// database), the Liked page ([isLiked], main tracks with level 2–5), a
@@ -433,9 +434,21 @@ class PlaylistViewModel extends ChangeNotifier {
   /// every visible track once per round; by levels plays it as many times
   /// as its like level. A new order on every tap; the sort order does not
   /// matter.
-  Future<void> shuffle() => _start(
-    () => _playback.playShuffled(_tracks, name: name, mode: _shuffleMode),
-  );
+  /// In the smart mode the suggestions are like the list on screen
+  /// (FR-19.2); a round without them says why.
+  Future<void> shuffle() async {
+    await _start(
+      () => _playback.playShuffled(_tracks, name: name, mode: _shuffleMode),
+    );
+    if (_shuffleMode == ShuffleMode.smart && _errorMessage == null) {
+      _errorMessage = smartShuffleNotice(_playback.lastSuggestions);
+      if (_errorMessage != null) notifyListeners();
+    }
+  }
+
+  /// The smart shuffle can add suggestions (FR-19.4): Discover has its
+  /// ListenBrainz token.
+  bool get canSmartShuffle => _playback.canSmartShuffle;
 
   /// Chooses the Shuffle mode, remembers it for every playlist and
   /// shuffles at once (FR-4.8).

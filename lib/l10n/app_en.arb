@@ -803,5 +803,21 @@
   },
   "likedSongs": "Liked Songs",
   "errorLikedSongsAccess": "PlayTier cannot read your Liked Songs yet. Log out and log in again in Settings to allow it.",
-  "likedSongsSubtitle": "Your saved songs in Spotify"
+  "likedSongsSubtitle": "Your saved songs in Spotify",
+  "shuffleSmart": "Smart shuffle",
+  "shuffleSmartDescription": "Smart shuffle: by levels, with 1 song like this list every 4",
+  "smartShuffleFeature": "Smart shuffle",
+  "suggestion": "Suggestion",
+  "suggestionNotInMain": "Suggested by Discover: it is not in your main playlist.",
+  "notInterested": "Not interested",
+  "smartShuffleWait": "New suggestions in {seconds} s: this round has none.",
+  "@smartShuffleWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "smartShuffleNone": "No suggestions found for this list: the round is by levels.",
+  "smartShuffleFailed": "Could not get suggestions: the round is by levels."
 }

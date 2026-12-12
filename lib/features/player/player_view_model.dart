@@ -92,6 +92,17 @@ class PlayerViewModel extends ChangeNotifier {
       currentLevel == null &&
       !_addedUris.contains(_state?.trackUri);
 
+  /// The current track is a smart shuffle suggestion (FR-19.3): Now
+  /// Playing offers "Not interested" next to "Add to main playlist".
+  bool get isSuggestion => _playback.isSuggestion(_state?.trackUri);
+
+  /// "Not interested": never suggested again, and skipped now (FR-19.3).
+  Future<String?> notInterested() {
+    final uri = _state?.trackUri;
+    if (uri == null) return Future.value();
+    return _command(() => _playback.dismissSuggestion(uri.split(':').last));
+  }
+
   /// The current track was added and is waiting for the sync to show it
   /// in the main playlist (stars still disabled).
   bool get waitingForSync {

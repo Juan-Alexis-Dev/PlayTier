@@ -198,6 +198,118 @@ class DiscoverRepository {
   /// Mode 4: chart genres (not in the library) whose top tracks are used.
   static const chartGenresPerRun = 3;
 
+  /// Smart shuffle (FR-19.2): artists and genres taken from [tracks] (the
+  /// list on screen, filters included).
+  static const similarArtistPool = 10;
+  static const similarArtistsPerRun = 5;
+  static const similarGenrePool = 5;
+  static const similarGenresPerRun = 3;
+
+  /// Suggestions like [tracks] (FR-19.2): new tracks of their main
+  /// artists (FR-10.1) and of their genres (FR-10.2), about half each,
+  /// not in the main playlist. Artists and genres are picked at random
+  /// among the most frequent in [tracks], so each run varies. One run:
+  /// at most [maxSearchesPerRun] Spotify searches (cached matches are
+  /// free).
+  Future<Result<List<SearchResult>>> similarTo(
+    List<Track> tracks, {
+    int maxTracks = defaultMaxTracks,
+  }) => _withSearchBudget(() async {
+    if (_musicData == null) return Result.error(_noMusicData);
+    final (:artists, :genres) = await _seedsOf(tracks);
+    final found = <String, SearchResult>{};
+    Exception? lastError;
+
+    void take(Result<PlaylistDraft> result) {
+      switch (result) {
+        case Ok(:final value):
+          for (final t in value.tracks) {
+            found.putIfAbsent(
+              t.id,
+              () => SearchResult(
+                track: t,
+                artistNames: [
+                  for (final id in t.artistIds) ?value.artistNames[id],
+                ],
+                inMain: false,
+              ),
+            );
+          }
+        case Error(:final error):
+          lastError = error;
+      }
+    }
+
+    if (artists.isNotEmpty) {
+      take(
+        await _newFromYourArtists(
+          artists: artists,
+          maxTracks: genres.isEmpty ? maxTracks : maxTracks ~/ 2,
+        ),
+      );
+    }
+    if (genres.isNotEmpty && found.length < maxTracks) {
+      take(
+        await _newFromYourGenres(
+          genres: genres,
+          maxTracks: maxTracks - found.length,
+        ),
+      );
+    }
+    final error = lastError;
+    if (found.isEmpty && error != null) return Result.error(error);
+    return Result.ok(found.values.toList());
+  });
+
+  /// The main artists' names and the genres of [tracks], most frequent
+  /// first, picked at random from the top of each list.
+  Future<({List<String> artists, List<String> genres})> _seedsOf(
+    List<Track> tracks,
+  ) async {
+    final byArtist = <String, int>{};
+    for (final t in tracks) {
+      final main = t.artistIds.firstOrNull;
+      if (main != null) byArtist[main] = (byArtist[main] ?? 0) + 1;
+    }
+    final allArtists = {for (final t in tracks) ...t.artistIds};
+    if (allArtists.isEmpty) return (artists: <String>[], genres: <String>[]);
+
+    final names = {
+      for (final row in await (_db.select(
+        _db.artists,
+      )..where((a) => a.id.isIn(byArtist.keys))).get())
+        row.id: row.name,
+    };
+    final genresOf = <String, Set<String>>{};
+    for (final row in await (_db.select(
+      _db.artistGenres,
+    )..where((g) => g.artistId.isIn(allArtists))).get()) {
+      (genresOf[row.artistId] ??= {}).add(row.genre);
+    }
+    final byGenre = <String, int>{};
+    for (final t in tracks) {
+      for (final genre in {for (final id in t.artistIds) ...?genresOf[id]}) {
+        byGenre[genre] = (byGenre[genre] ?? 0) + 1;
+      }
+    }
+
+    List<String> top(Map<String, int> counts, int pool) =>
+        (counts.entries.toList()..sort((a, b) {
+              final byCount = b.value.compareTo(a.value);
+              return byCount != 0 ? byCount : a.key.compareTo(b.key);
+            }))
+            .take(pool)
+            .map((e) => e.key)
+            .toList();
+
+    return (
+      artists: _pick([
+        for (final id in top(byArtist, similarArtistPool)) ?names[id],
+      ], similarArtistsPerRun),
+      genres: _pick(top(byGenre, similarGenrePool), similarGenresPerRun),
+    );
+  }
+
   /// Discover needs a music data source and its ListenBrainz token; the UI
   /// asks for the token when this is false.
   bool get isAvailable => _musicData != null && _hasToken();

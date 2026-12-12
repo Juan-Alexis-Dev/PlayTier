@@ -1379,4 +1379,37 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get likedSongsSubtitle => 'Las canciones que guardaste en Spotify';
+
+  @override
+  String get shuffleSmart => 'Aleatorio inteligente';
+
+  @override
+  String get shuffleSmartDescription =>
+      'Aleatorio inteligente: por niveles, con 1 canción parecida a esta lista cada 4';
+
+  @override
+  String get smartShuffleFeature => 'El aleatorio inteligente';
+
+  @override
+  String get suggestion => 'Sugerencia';
+
+  @override
+  String get suggestionNotInMain =>
+      'Sugerida por Descubrir: no está en tu playlist principal.';
+
+  @override
+  String get notInterested => 'No me interesa';
+
+  @override
+  String smartShuffleWait(int seconds) {
+    return 'Nuevas sugerencias en $seconds s: esta ronda va sin sugerencias.';
+  }
+
+  @override
+  String get smartShuffleNone =>
+      'No se encontraron sugerencias para esta lista: la ronda va por niveles.';
+
+  @override
+  String get smartShuffleFailed =>
+      'No se pudieron obtener sugerencias: la ronda va por niveles.';
 }
