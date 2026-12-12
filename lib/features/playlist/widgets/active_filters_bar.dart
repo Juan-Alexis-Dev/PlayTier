@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/filter_criteria.dart';
 import '../../../domain/models/sort_option.dart';
 import 'sort_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Shown under the action row while filters or a custom order are active:
 /// "N of M tracks", plus chips to edit or clear them.
@@ -34,6 +35,7 @@ class ActiveFiltersBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final sort = this.sort;
     final count = criteria.activeCount;
+    final l10n = context.l10n;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -42,14 +44,14 @@ class ActiveFiltersBar extends StatelessWidget {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text('$shown of $total tracks'),
+          Text(l10n.filtersShownOfTotal(shown, total)),
           if (criteria.isNotEmpty)
             InputChip(
               avatar: const Icon(Icons.filter_list, size: 18),
-              label: Text(count == 1 ? '1 filter' : '$count filters'),
+              label: Text(l10n.filtersCount(count)),
               onPressed: onEditFilters,
               onDeleted: onClearFilters,
-              deleteButtonTooltipMessage: 'Clear filters',
+              deleteButtonTooltipMessage: l10n.clearFilters,
             ),
           if (sort != null)
             InputChip(
@@ -57,13 +59,13 @@ class ActiveFiltersBar extends StatelessWidget {
                 sort.isAscending ? Icons.arrow_upward : Icons.arrow_downward,
                 size: 18,
               ),
-              label: Text(SortSheet.labels[sort.field]!),
+              label: Text(SortSheet.label(l10n, sort.field)),
               onDeleted: onClearSort,
-              deleteButtonTooltipMessage: 'Playlist order',
+              deleteButtonTooltipMessage: l10n.playlistOrder,
             ),
           ActionChip(
             avatar: const Icon(Icons.playlist_add, size: 18),
-            label: const Text('Create playlist'),
+            label: Text(l10n.createPlaylist),
             onPressed: onCreatePlaylist,
           ),
         ],

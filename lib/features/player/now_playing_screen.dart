@@ -17,6 +17,7 @@ import 'device_sheet.dart';
 import 'mini_player.dart';
 import 'player_view_model.dart';
 import 'queue_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// Song view (FR-12): context, cover with a Spotify link, track, like
 /// level stars and the playback controls. Uses the app-wide
@@ -30,11 +31,12 @@ class NowPlayingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<PlayerViewModel>();
     final state = vm.state;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Close',
+          tooltip: l10n.commonClose,
           icon: const Icon(Icons.keyboard_arrow_down),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
@@ -43,13 +45,11 @@ class NowPlayingScreen extends StatelessWidget {
         title: _ContextTitle(name: vm.contextName),
       ),
       body: state == null
-          ? const Center(
+          ? Center(
               child: EmptyState(
                 icon: Icons.speaker_group,
-                message:
-                    'Nothing is playing. Open Spotify on a device, or '
-                    'play a playlist from PlayTier.',
-                actionLabel: 'Open Spotify',
+                message: l10n.nowPlayingNothing,
+                actionLabel: l10n.openSpotify,
                 onAction: openSpotify,
               ),
             )
@@ -80,12 +80,12 @@ class _ContextTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final contextName = name;
-    if (contextName == null) return const Text('Now playing');
+    if (contextName == null) return Text(context.l10n.nowPlaying);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Playing from', style: text.labelSmall),
+        Text(context.l10n.playingFrom, style: text.labelSmall),
         Text(
           contextName,
           style: text.titleSmall,
@@ -107,6 +107,7 @@ class _Content extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final spotifyUrl = Uri.https('open.spotify.com', '/track/${state.trackId}');
     final level = vm.currentLevel;
     final lyricsEnabled = context.select<SettingsViewModel, bool>(
@@ -117,7 +118,7 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Tooltip(
-          message: 'Open in Spotify',
+          message: l10n.openInSpotify,
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => SpotifyAttribution.open(spotifyUrl),
@@ -156,7 +157,7 @@ class _Content extends StatelessWidget {
         ),
         if (vm.canAddToMain) ...[
           Text(
-            'Not in your main playlist, so it has no level yet.',
+            l10n.nowPlayingNotInMain,
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
@@ -172,13 +173,13 @@ class _Content extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.playlist_add),
-              label: const Text('Add to main playlist'),
+              label: Text(l10n.addToMain),
             ),
           ),
         ],
         if (vm.waitingForSync) ...[
           Text(
-            'Added to your main playlist. The stars turn on in a moment.',
+            l10n.addedToMainWaiting,
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
@@ -187,7 +188,7 @@ class _Content extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: null,
               icon: Icon(Icons.check),
-              label: Text('Added'),
+              label: Text(l10n.added),
             ),
           ),
         ],
@@ -208,23 +209,23 @@ class _Content extends StatelessWidget {
               TextButton.icon(
                 onPressed: () => context.push(AppRoutes.lyrics),
                 icon: const Icon(Icons.lyrics_outlined),
-                label: const Text('Lyrics'),
+                label: Text(l10n.lyrics),
               ),
             TextButton.icon(
               onPressed: () => QueueSheet.show(context),
               icon: const Icon(Icons.queue_music),
-              label: const Text('Queue'),
+              label: Text(l10n.queue),
             ),
             TextButton.icon(
               onPressed: () => AboutSheet.show(context, vm),
               icon: const Icon(Icons.info_outline),
-              label: const Text('About'),
+              label: Text(l10n.about),
             ),
             TextButton.icon(
               onPressed: () => DeviceSheet.show(context, vm),
               icon: const Icon(Icons.devices),
               // Android does not report the device name.
-              label: Text(state.deviceName ?? 'Choose device'),
+              label: Text(state.deviceName ?? l10n.chooseDevice),
             ),
           ],
         ),
@@ -307,15 +308,16 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final repeat = state.repeatMode;
+    final l10n = context.l10n;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         IconButton(
           tooltip: switch (repeat) {
-            RepeatMode.off => 'Repeat: off',
-            RepeatMode.context => 'Repeat: playlist',
-            RepeatMode.track => 'Repeat: track',
+            RepeatMode.off => l10n.repeatOff,
+            RepeatMode.context => l10n.repeatPlaylist,
+            RepeatMode.track => l10n.repeatTrack,
           },
           color: repeat == RepeatMode.off ? null : colors.primary,
           onPressed: () => runPlayerCommand(context, vm.cycleRepeat),
@@ -324,19 +326,19 @@ class _Controls extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Previous',
+          tooltip: l10n.previous,
           iconSize: 36,
           onPressed: () => runPlayerCommand(context, vm.previous),
           icon: const Icon(Icons.skip_previous),
         ),
         IconButton.filled(
-          tooltip: state.isPlaying ? 'Pause' : 'Play',
+          tooltip: state.isPlaying ? l10n.pause : l10n.playAction,
           iconSize: 40,
           onPressed: () => runPlayerCommand(context, vm.togglePlayPause),
           icon: Icon(state.isPlaying ? Icons.pause : Icons.play_arrow),
         ),
         IconButton(
-          tooltip: 'Next',
+          tooltip: l10n.commonNext,
           iconSize: 36,
           onPressed: () => runPlayerCommand(context, vm.next),
           icon: const Icon(Icons.skip_next),

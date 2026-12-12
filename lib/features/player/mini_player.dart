@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../shared/widgets/cover_image.dart';
 import 'player_view_model.dart';
 import 'queue_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// Bar with the current track and basic controls, shown above the
 /// navigation bar (phone) or below the whole layout (desktop).
@@ -22,6 +23,7 @@ class MiniPlayer extends StatelessWidget {
 
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Material(
       color: colors.surfaceContainerHigh,
@@ -60,17 +62,17 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Queue',
+                    tooltip: l10n.queue,
                     onPressed: () => QueueSheet.show(context),
                     icon: const Icon(Icons.queue_music),
                   ),
                   IconButton(
-                    tooltip: 'Previous',
+                    tooltip: l10n.previous,
                     onPressed: () => runPlayerCommand(context, vm.previous),
                     icon: const Icon(Icons.skip_previous),
                   ),
                   IconButton(
-                    tooltip: state.isPlaying ? 'Pause' : 'Play',
+                    tooltip: state.isPlaying ? l10n.pause : l10n.playAction,
                     onPressed: () =>
                         runPlayerCommand(context, vm.togglePlayPause),
                     icon: Icon(
@@ -78,7 +80,7 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Next',
+                    tooltip: l10n.commonNext,
                     onPressed: () => runPlayerCommand(context, vm.next),
                     icon: const Icon(Icons.skip_next),
                   ),

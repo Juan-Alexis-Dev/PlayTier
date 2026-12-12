@@ -9,6 +9,7 @@ import '../../shared/widgets/cover_image.dart';
 import '../api_keys/api_key_form.dart';
 import '../api_keys/api_key_info.dart';
 import 'onboarding_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// API keys (one screen per API) → login → main playlist → Home playlists
 /// option → palette (FR-1).
@@ -32,8 +33,10 @@ class OnboardingScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Step ${vm.step.index + 1} of '
-                    '${OnboardingStep.values.length}',
+                    context.l10n.onboardingStep(
+                      vm.step.index + 1,
+                      OnboardingStep.values.length,
+                    ),
                     style: theme.textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
@@ -98,6 +101,7 @@ class _LoginStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     // Scrolls with large system font sizes instead of overflowing.
     return Center(
       child: SingleChildScrollView(
@@ -106,32 +110,30 @@ class _LoginStep extends StatelessWidget {
           children: [
             const AppLogo(size: 96),
             const SizedBox(height: 16),
-            Text('Welcome to PlayTier', style: theme.textTheme.headlineSmall),
+            Text(l10n.onboardingWelcome, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
               vm.returning
-                  ? 'You are logged out of Spotify (logged out or the session '
-                        'expired). Log in again to continue: your levels and '
-                        'playlists are still here.'
-                  : 'Log in with your Spotify Premium account to start.',
+                  ? l10n.onboardingLoggedOut
+                  : l10n.onboardingLoginPrompt,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: vm.busy ? null : vm.login,
               icon: const Icon(Icons.login),
-              label: const Text('Log in with Spotify'),
+              label: Text(l10n.onboardingLogin),
             ),
             if (vm.busy) ...[
               const SizedBox(height: 16),
-              const Text('Finish the login in your browser…'),
+              Text(l10n.onboardingFinishInBrowser),
             ] else ...[
               const SizedBox(height: 8),
               // E.g. the login failed because of a wrong Client ID.
               TextButton.icon(
                 onPressed: vm.editApiKeys,
                 icon: const Icon(Icons.key),
-                label: const Text('Change API keys'),
+                label: Text(l10n.onboardingChangeKeys),
               ),
             ],
           ],
@@ -150,20 +152,21 @@ class _ApiStep extends StatelessWidget {
 
   Future<void> _skip(BuildContext context, ApiKind kind) async {
     final info = ApiKeyInfo.of(kind);
+    final l10n = context.l10n;
     final skip = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.info_outline),
-        title: Text('Continue without ${info.title}?'),
+        title: Text(l10n.onboardingContinueWithout(info.title)),
         content: Text(info.missingWarning ?? ''),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Add it now'),
+            child: Text(l10n.onboardingAddNow),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Skip'),
+            child: Text(l10n.commonSkip),
           ),
         ],
       ),
@@ -176,6 +179,7 @@ class _ApiStep extends StatelessWidget {
     final kind = vm.step.api!;
     final theme = Theme.of(context);
     final count = ApiKind.values.length;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,7 +191,7 @@ class _ApiStep extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Welcome to PlayTier',
+                  l10n.onboardingWelcome,
                   style: theme.textTheme.titleLarge,
                 ),
               ),
@@ -196,9 +200,7 @@ class _ApiStep extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         Text(
-          'API ${kind.index + 1} of $count: PlayTier uses your own keys, '
-          'one screen per API. You can change them later in Settings → '
-          'API keys.',
+          l10n.onboardingApiIntro(kind.index + 1, count),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -210,18 +212,18 @@ class _ApiStep extends StatelessWidget {
             initialValue: vm.apiKeyValue(kind),
             busy: vm.busy,
             error: vm.errorMessage,
-            saveLabel: 'Save and continue',
+            saveLabel: l10n.onboardingSaveAndContinue,
             onSave: vm.saveApiKey,
             actions: [
               if (kind != ApiKind.spotify)
                 TextButton(
                   onPressed: vm.busy ? null : vm.editApiKeys,
-                  child: const Text('Back'),
+                  child: Text(l10n.commonBack),
                 ),
               if (!kind.isRequired)
                 OutlinedButton(
                   onPressed: vm.busy ? null : () => _skip(context, kind),
-                  child: const Text('Skip'),
+                  child: Text(l10n.commonSkip),
                 ),
             ],
           ),
@@ -239,14 +241,12 @@ class _MainPlaylistStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playlists = vm.playlistOptions;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepHeader(
-          'Choose your main playlist',
-          'The Spotify playlist that holds all your music.',
-        ),
+        _StepHeader(l10n.onboardingMainTitle, l10n.onboardingMainSubtitle),
         Expanded(
           child: vm.busy && playlists.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -255,7 +255,7 @@ class _MainPlaylistStep extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: vm.loadPlaylists,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text(l10n.commonRetry),
                   ),
                 )
               : ListView.builder(
@@ -266,7 +266,7 @@ class _MainPlaylistStep extends StatelessWidget {
                     return ListTile(
                       leading: _Cover(playlist.coverUrl),
                       title: Text(playlist.name),
-                      subtitle: Text('${playlist.trackCount} tracks'),
+                      subtitle: Text(l10n.trackCount(playlist.trackCount)),
                       selected: selected,
                       trailing: selected
                           ? const Icon(Icons.check_circle)
@@ -310,21 +310,19 @@ class _HomePlaylistsStep extends StatelessWidget {
       );
     }
 
+    final l10n = context.l10n;
     return ListView(
       children: [
-        const _StepHeader(
-          'What should Home show?',
-          'Under "Your playlists". You can change it later in Settings.',
-        ),
+        _StepHeader(l10n.onboardingHomeTitle, l10n.onboardingHomeSubtitle),
         option(
           HomePlaylistsOption.appOnly,
-          'Only PlayTier playlists',
-          'Playlists you create with this app.',
+          l10n.onboardingHomeAppOnly,
+          l10n.onboardingHomeAppOnlySubtitle,
         ),
         option(
           HomePlaylistsOption.includeSpotify,
-          'Also my Spotify playlists',
-          'Your other Spotify playlists too.',
+          l10n.onboardingHomeAll,
+          l10n.onboardingHomeAllSubtitle,
         ),
       ],
     );
@@ -342,9 +340,9 @@ class _PaletteStep extends StatelessWidget {
 
     return ListView(
       children: [
-        const _StepHeader(
-          'Pick a color palette',
-          'The app changes color right away. You can change it later.',
+        _StepHeader(
+          context.l10n.onboardingPaletteTitle,
+          context.l10n.onboardingPaletteSubtitle,
         ),
         Wrap(
           spacing: 20,
@@ -403,12 +401,14 @@ class _NavigationButtons extends StatelessWidget {
         if (vm.canGoBack)
           TextButton(
             onPressed: vm.busy ? null : vm.back,
-            child: const Text('Back'),
+            child: Text(context.l10n.commonBack),
           ),
         const Spacer(),
         FilledButton(
           onPressed: vm.canGoNext && !vm.busy ? vm.next : null,
-          child: Text(isLast ? 'Finish' : 'Next'),
+          child: Text(
+            isLast ? context.l10n.onboardingFinish : context.l10n.commonNext,
+          ),
         ),
       ],
     );

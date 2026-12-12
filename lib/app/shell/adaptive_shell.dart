@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/player/mini_player.dart';
+import '../../l10n/l10n.dart';
 
 /// Hosts the 5 tabs: bottom bar on narrow screens, navigation rail on wide
 /// ones, plus the [MiniPlayer] (above the bar on phones, along the bottom
@@ -14,15 +15,30 @@ class AdaptiveShell extends StatelessWidget {
   /// Width from which the navigation rail is used (Material "medium").
   static const _railBreakpoint = 600.0;
 
-  static const _destinations = [
-    (icon: Icons.home_outlined, selected: Icons.home, label: 'Home'),
-    (icon: Icons.search_outlined, selected: Icons.search, label: 'Search'),
-    (icon: Icons.category_outlined, selected: Icons.category, label: 'Genres'),
-    (icon: Icons.person_outline, selected: Icons.person, label: 'Artists'),
+  /// The 5 tabs, with labels in the app's language.
+  static List<({IconData icon, IconData selected, String label})> _destinations(
+    AppLocalizations l10n,
+  ) => [
+    (icon: Icons.home_outlined, selected: Icons.home, label: l10n.navHome),
+    (
+      icon: Icons.search_outlined,
+      selected: Icons.search,
+      label: l10n.navSearch,
+    ),
+    (
+      icon: Icons.category_outlined,
+      selected: Icons.category,
+      label: l10n.navGenres,
+    ),
+    (
+      icon: Icons.person_outline,
+      selected: Icons.person,
+      label: l10n.navArtists,
+    ),
     (
       icon: Icons.settings_outlined,
       selected: Icons.settings,
-      label: 'Settings',
+      label: l10n.navSettings,
     ),
   ];
 
@@ -38,6 +54,7 @@ class AdaptiveShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final useRail = MediaQuery.sizeOf(context).width >= _railBreakpoint;
     final index = navigationShell.currentIndex;
+    final destinations = _destinations(context.l10n);
 
     if (useRail) {
       return Scaffold(
@@ -48,7 +65,7 @@ class AdaptiveShell extends StatelessWidget {
               onDestinationSelected: _onSelect,
               labelType: NavigationRailLabelType.all,
               destinations: [
-                for (final d in _destinations)
+                for (final d in destinations)
                   NavigationRailDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selected),
@@ -74,7 +91,7 @@ class AdaptiveShell extends StatelessWidget {
             selectedIndex: index,
             onDestinationSelected: _onSelect,
             destinations: [
-              for (final d in _destinations)
+              for (final d in destinations)
                 NavigationDestination(
                   icon: Icon(d.icon),
                   selectedIcon: Icon(d.selected),
