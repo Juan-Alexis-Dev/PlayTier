@@ -8,6 +8,7 @@ import '../../data/repositories/search_repository.dart';
 import '../../domain/models/result.dart';
 import '../../domain/models/search_result.dart';
 import '../../shared/error_message.dart';
+import '../../l10n/app_text.dart';
 
 /// State of the Spotify search (FR-9).
 ///
@@ -144,7 +145,7 @@ class SearchViewModel extends ChangeNotifier {
         _hasMore = false;
         _errorMessage = describeError(
           error,
-          fallback: 'Search failed. Check your connection and try again.',
+          fallback: AppText.current.searchFailed,
         );
     }
     notifyListeners();
@@ -203,7 +204,7 @@ class SearchViewModel extends ChangeNotifier {
       final result = await _playlists!.addTracks(target, [uri]);
       if (result case Error(:final error)) {
         debugPrint('Add to playlist failed: $error');
-        return 'Could not add the track to this playlist. Try again.';
+        return AppText.current.searchAddToPlaylistFailed;
       }
       _inTarget.add(id);
       _addedCount++;
@@ -219,8 +220,8 @@ class SearchViewModel extends ChangeNotifier {
     if (result case Error(:final error)) {
       debugPrint('Add to main failed: $error');
       return target != null
-          ? 'Added to this playlist, but not to the main playlist.'
-          : 'Could not add the track. Try again.';
+          ? AppText.current.searchAddedNotMain
+          : AppText.current.searchAddFailed;
     }
     if (target == null) _addedCount++;
     _results = [

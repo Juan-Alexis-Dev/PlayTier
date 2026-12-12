@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/palette.dart';
 import '../settings_view_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Palette section of Settings (FR-15): built-in and imported palettes
 /// (tap to apply), export of any palette, delete of imported ones and
@@ -25,8 +26,8 @@ class PalettePicker extends StatelessWidget {
           ),
         ListTile(
           leading: const Icon(Icons.file_open_outlined),
-          title: const Text('Import palette'),
-          subtitle: const Text('From a JSON file'),
+          title: Text(context.l10n.paletteImport),
+          subtitle: Text(context.l10n.paletteImportSubtitle),
           enabled: !vm.fileBusy,
           onTap: () async {
             final outcome = await vm.importPalette();
@@ -59,7 +60,9 @@ class _PaletteTile extends StatelessWidget {
     return ListTile(
       leading: _Swatch(palette: palette),
       title: Text(palette.name),
-      subtitle: Text(imported ? 'Imported' : 'Built-in'),
+      subtitle: Text(
+        imported ? context.l10n.paletteImported : context.l10n.paletteBuiltIn,
+      ),
       selected: selected,
       onTap: selected ? null : () => vm.selectPalette(palette),
       trailing: Row(
@@ -67,15 +70,18 @@ class _PaletteTile extends StatelessWidget {
         children: [
           if (selected) Icon(Icons.check, color: colors.primary),
           PopupMenuButton<_Action>(
-            tooltip: 'More options',
+            tooltip: context.l10n.moreOptions,
             enabled: !vm.fileBusy,
             onSelected: (action) => _run(context, action),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: _Action.export, child: Text('Export')),
+              PopupMenuItem(
+                value: _Action.export,
+                child: Text(context.l10n.commonExport),
+              ),
               if (imported)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.delete,
-                  child: Text('Delete'),
+                  child: Text(context.l10n.commonDelete),
                 ),
             ],
           ),
@@ -134,12 +140,12 @@ void _show(BuildContext context, PaletteFileOutcome? outcome) {
   showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Palette file'),
+      title: Text(dialogContext.l10n.paletteFile),
       content: Text(outcome.message),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('OK'),
+          child: Text(dialogContext.l10n.commonOk),
         ),
       ],
     ),

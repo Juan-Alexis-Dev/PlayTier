@@ -69,12 +69,12 @@ class BenchmarkLibrary {
       levels['t$i'] = r < 0.6
           ? 1
           : r < 0.8
-              ? 2
-              : r < 0.9
-                  ? 3
-                  : r < 0.96
-                      ? 4
-                      : 5;
+          ? 2
+          : r < 0.9
+          ? 3
+          : r < 0.96
+          ? 4
+          : 5;
     }
   }
 
@@ -103,44 +103,44 @@ List<Scenario> scenarios(BenchmarkLibrary lib) {
   final genresOnly = FilterCriteria(genres: {'genre 0', 'genre 5'});
 
   List<Track> sort(List<Track> tracks, SortField field) => SortEngine.sort(
-        tracks,
-        SortOption(field, SortDirection.ascending),
-        artistNames: lib.artistNames,
-        levels: lib.levels,
-      );
+    tracks,
+    SortOption(field, SortDirection.ascending),
+    artistNames: lib.artistNames,
+    levels: lib.levels,
+  );
 
   return [
     (
       name: 'Filter: 2 genres',
       run: () => FilterEngine.apply(
-            lib.tracks,
-            genresOnly,
-            genresByArtist: lib.genresByArtist,
-            levels: lib.levels,
-          ),
+        lib.tracks,
+        genresOnly,
+        genresByArtist: lib.genresByArtist,
+        levels: lib.levels,
+      ),
     ),
     (
       name: 'Filter: every type',
       run: () => FilterEngine.apply(
-            lib.tracks,
-            manyFilters,
-            genresByArtist: lib.genresByArtist,
-            levels: lib.levels,
-          ),
+        lib.tracks,
+        manyFilters,
+        genresByArtist: lib.genresByArtist,
+        levels: lib.levels,
+      ),
     ),
     for (final field in SortField.values)
       (name: 'Sort: ${field.name}', run: () => sort(lib.tracks, field)),
     (
       name: 'Filter + sort (playlist screen)',
       run: () => sort(
-            FilterEngine.apply(
-              lib.tracks,
-              genresOnly,
-              genresByArtist: lib.genresByArtist,
-              levels: lib.levels,
-            ),
-            SortField.artist,
-          ),
+        FilterEngine.apply(
+          lib.tracks,
+          genresOnly,
+          genresByArtist: lib.genresByArtist,
+          levels: lib.levels,
+        ),
+        SortField.artist,
+      ),
     ),
     (
       name: 'Facets: genres + artists + albums',

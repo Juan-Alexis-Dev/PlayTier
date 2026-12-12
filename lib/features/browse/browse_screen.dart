@@ -8,6 +8,7 @@ import '../../shared/widgets/error_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/playlist_card.dart';
 import 'browse_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Content shown by [BrowseScreen].
 enum BrowseKind { genres, artists }
@@ -42,10 +43,11 @@ class _BrowseScreenState extends State<BrowseScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BrowseViewModel>();
-    final (title, noun, icon) = switch (widget.kind) {
-      BrowseKind.genres => ('Genres', 'genres', Icons.category),
-      BrowseKind.artists => ('Artists', 'artists', Icons.person),
-    };
+    final l10n = context.l10n;
+    final genres = widget.kind == BrowseKind.genres;
+    final (title, hint, icon) = genres
+        ? (l10n.navGenres, l10n.browseSearchGenres, Icons.category)
+        : (l10n.navArtists, l10n.browseSearchArtists, Icons.person);
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -59,13 +61,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 sliver: SliverToBoxAdapter(
                   child: SearchBar(
                     controller: _searchController,
-                    hintText: 'Search $noun',
+                    hintText: hint,
                     leading: const Icon(Icons.search),
                     onChanged: vm.setQuery,
                     trailing: [
                       if (vm.query.isNotEmpty)
                         IconButton(
-                          tooltip: 'Clear',
+                          tooltip: l10n.commonClear,
                           icon: const Icon(Icons.close),
                           onPressed: () {
                             _searchController.clear();
@@ -76,7 +78,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   ),
                 ),
               ),
-              _content(vm, noun, icon),
+              _content(vm, l10n, icon),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ),
@@ -85,8 +87,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
-  Widget _content(BrowseViewModel vm, String noun, IconData icon) {
-    final message = _message(vm, noun, icon);
+  Widget _content(BrowseViewModel vm, AppLocalizations l10n, IconData icon) {
+    final message = _message(vm, l10n, icon);
     if (message != null) {
       return SliverPadding(
         padding: const EdgeInsets.all(24),
@@ -109,9 +111,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
               borderRadius: 0,
             ),
             title: item.name,
-            subtitle: item.trackCount == 1
-                ? '1 track'
-                : '${item.trackCount} tracks',
+            subtitle: l10n.trackCount(item.trackCount),
             onTap: onOpen == null ? null : () => onOpen(item),
           );
         },
@@ -120,22 +120,23 @@ class _BrowseScreenState extends State<BrowseScreen> {
   }
 
   /// Loading, error or empty message; null when the grid has items.
-  Widget? _message(BrowseViewModel vm, String noun, IconData icon) {
+  Widget? _message(BrowseViewModel vm, AppLocalizations l10n, IconData icon) {
+    final genres = widget.kind == BrowseKind.genres;
     final error = vm.errorMessage;
     if (vm.loading) return const LoadingView();
     if (error != null) return ErrorView(message: error);
     if (vm.totalCount == 0) {
       return EmptyState(
         icon: icon,
-        message:
-            'No $noun yet. They appear after syncing your main '
-            'playlist from Home.',
+        message: genres ? l10n.browseNoGenres : l10n.browseNoArtists,
       );
     }
     if (vm.items.isEmpty) {
       return EmptyState(
         icon: Icons.search_off,
-        message: 'No $noun match "${vm.query.trim()}".',
+        message: genres
+            ? l10n.browseNoGenresMatch(vm.query.trim())
+            : l10n.browseNoArtistsMatch(vm.query.trim()),
       );
     }
     return null;

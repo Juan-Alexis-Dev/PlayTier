@@ -8,6 +8,7 @@ import '../../domain/models/result.dart';
 import '../services/local/app_database.dart';
 import '../services/local/file_service.dart';
 import 'palette_import_exception.dart';
+import '../../l10n/app_text.dart';
 
 /// Built-in and imported palettes; import/export of palette files
 /// (FR-15.4, FR-15.5). Imported palettes live in the `palettes` table.
@@ -44,15 +45,15 @@ class ThemeRepository {
     Set<String> reservedNames = const {},
   }) async {
     try {
-      final file = await _files.pickJson(title: 'Import palette');
+      final file = await _files.pickJson(title: AppText.current.paletteImport);
       if (file == null) return const Result.ok(null);
 
       final Object? json;
       try {
         json = jsonDecode(file.text);
       } on FormatException {
-        return const Result.error(
-          PaletteImportException(['The file is not valid JSON.']),
+        return Result.error(
+          PaletteImportException([AppText.current.paletteNotJson]),
         );
       }
       final check = PaletteValidator.validate(json);
@@ -63,7 +64,7 @@ class ThemeRepository {
       if (reservedNames.contains(palette.name)) {
         return Result.error(
           PaletteImportException([
-            '"${palette.name}" is a built-in palette. Rename it in the file.',
+            AppText.current.paletteBuiltInName(palette.name),
           ]),
         );
       }
@@ -91,7 +92,7 @@ class ThemeRepository {
       final json = const JsonEncoder.withIndent('  ')
           .convert(PaletteValidator.encode(palette));
       final saved = await _files.saveJson(
-        title: 'Export palette',
+        title: AppText.current.paletteExport,
         fileName: fileNameFor(palette.name),
         json: '$json\n',
       );

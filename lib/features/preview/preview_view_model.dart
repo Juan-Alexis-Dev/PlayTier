@@ -11,6 +11,7 @@ import '../../domain/models/result.dart';
 import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
+import '../../l10n/app_text.dart';
 
 /// What the preview finished with, so the screen can close and report it.
 enum PreviewOutcome { played, saved }
@@ -117,7 +118,7 @@ class PreviewViewModel extends ChangeNotifier {
     if (created case Error(:final error)) {
       return describeError(
         error,
-        fallback: 'Could not create the playlist in Spotify.',
+        fallback: AppText.current.previewCreateFailed,
       );
     }
     _outcome = PreviewOutcome.saved;

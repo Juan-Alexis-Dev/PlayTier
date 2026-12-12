@@ -9,6 +9,7 @@ import '../../api_keys/missing_api_dialog.dart';
 import '../discover_view_model.dart';
 import 'discover_card.dart';
 import 'parameter_chips_input.dart';
+import '../../../l10n/l10n.dart';
 
 /// "Want new music? Try these:", the own-parameters input and the 2×2
 /// grid of Discover cards.
@@ -40,7 +41,7 @@ class DiscoverSection extends StatelessWidget {
     await showMissingApiDialog(
       context,
       kind: ApiKind.listenBrainz,
-      feature: 'Discover',
+      feature: context.l10n.discoverFeature,
     );
     if (context.mounted) vm.refreshAvailability();
   }
@@ -83,7 +84,7 @@ class DiscoverSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Want new music? Try these:', style: theme.textTheme.titleLarge),
+          Text(context.l10n.discoverWantNew, style: theme.textTheme.titleLarge),
           const SizedBox(height: 12),
           if (!available) ...[
             _MissingTokenBanner(onAdd: () => _askForToken(context)),
@@ -115,14 +116,17 @@ class _MissingTokenBanner extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.key_off, color: colors.onSecondaryContainer),
         title: Text(
-          'Discover needs a free ListenBrainz token.',
+          context.l10n.discoverNeedsToken,
           style: TextStyle(color: colors.onSecondaryContainer),
         ),
         subtitle: Text(
-          'Search and every other feature work without it.',
+          context.l10n.discoverWorksWithout,
           style: TextStyle(color: colors.onSecondaryContainer),
         ),
-        trailing: TextButton(onPressed: onAdd, child: const Text('Add')),
+        trailing: TextButton(
+          onPressed: onAdd,
+          child: Text(context.l10n.commonAdd),
+        ),
       ),
     );
   }

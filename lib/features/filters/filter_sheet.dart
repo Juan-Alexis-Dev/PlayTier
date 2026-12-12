@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../domain/engines/facet_counter.dart';
 import '../../domain/models/filter_criteria.dart';
 import 'filter_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Multi-filter panel (FR-5). Open it with [FilterSheet.show]; it returns
 /// the chosen [FilterCriteria], or null if the user closed it.
@@ -37,6 +38,7 @@ class FilterSheet extends StatelessWidget {
     final criteria = vm.criteria;
     final searching = vm.isSearching;
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -48,11 +50,11 @@ class FilterSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Text('Filters', style: theme.textTheme.titleLarge),
+                Text(l10n.filtersTitle, style: theme.textTheme.titleLarge),
                 const Spacer(),
                 TextButton(
                   onPressed: criteria.isEmpty ? null : vm.clear,
-                  child: const Text('Clear'),
+                  child: Text(l10n.commonClear),
                 ),
               ],
             ),
@@ -68,7 +70,7 @@ class FilterSheet extends StatelessWidget {
               children: [
                 if (vm.shownGenres.isNotEmpty)
                   _Section(
-                    title: 'Genres',
+                    title: l10n.navGenres,
                     child: _FacetChips(
                       facets: vm.shownGenres,
                       selected: criteria.genres,
@@ -79,7 +81,7 @@ class FilterSheet extends StatelessWidget {
                   ),
                 if (vm.shownArtists.isNotEmpty)
                   _Section(
-                    title: 'Artists',
+                    title: l10n.navArtists,
                     child: _FacetChips(
                       facets: vm.shownArtists,
                       selected: criteria.artistIds,
@@ -90,7 +92,7 @@ class FilterSheet extends StatelessWidget {
                   ),
                 if (vm.shownAlbums.isNotEmpty)
                   _Section(
-                    title: 'Albums',
+                    title: l10n.filtersAlbums,
                     child: _FacetChips(
                       facets: vm.shownAlbums,
                       selected: criteria.albumIds,
@@ -106,14 +108,14 @@ class FilterSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 24),
                     child: Text(
-                      'No genre, artist or album matches "${vm.query.trim()}".',
+                      l10n.filtersNoMatchQuery(vm.query.trim()),
                       textAlign: TextAlign.center,
                     ),
                   ),
                 // While searching, only the matching values are shown.
                 if (!searching) ...[
                   _Section(
-                    title: 'Like level',
+                    title: l10n.likeLevel,
                     child: Wrap(
                       spacing: 8,
                       children: [
@@ -129,11 +131,11 @@ class FilterSheet extends StatelessWidget {
                   ),
                   if (vm.minYear != null && vm.minYear! < vm.maxYear!)
                     _Section(
-                      title: 'Release year',
+                      title: l10n.filtersReleaseYear,
                       child: _YearRange(vm: vm),
                     ),
                   _Section(
-                    title: 'Date added',
+                    title: l10n.sortDateAdded,
                     child: _AddedRange(vm: vm),
                   ),
                 ],
@@ -152,8 +154,8 @@ class FilterSheet extends StatelessWidget {
                       : () => Navigator.pop(context, criteria),
                   child: Text(
                     vm.matchCount == 0
-                        ? 'No tracks match'
-                        : 'Show ${vm.matchCount} tracks',
+                        ? l10n.filtersNoTracks
+                        : l10n.filtersShowTracks(vm.matchCount),
                   ),
                 ),
               ),
@@ -218,12 +220,12 @@ class _SearchFieldState extends State<_SearchField> {
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search),
-        hintText: 'Search genres, artists, albums',
+        hintText: context.l10n.filtersSearchHint,
         border: const OutlineInputBorder(),
         suffixIcon: _controller.text.isEmpty
             ? null
             : IconButton(
-                tooltip: 'Clear search',
+                tooltip: context.l10n.filtersClearSearch,
                 icon: const Icon(Icons.close),
                 onPressed: () {
                   _controller.clear();
@@ -295,7 +297,9 @@ class _FacetChipsState extends State<_FacetChips> {
           TextButton(
             onPressed: () => setState(() => _expanded = !_expanded),
             child: Text(
-              _expanded ? 'Show less' : 'Show all (${facets.length})',
+              _expanded
+                  ? context.l10n.filtersShowLess
+                  : context.l10n.filtersShowAll(facets.length),
             ),
           ),
       ],
@@ -318,7 +322,11 @@ class _YearRange extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(vm.criteria.hasYearRange ? '$from – $to' : 'Any year'),
+        Text(
+          vm.criteria.hasYearRange
+              ? '$from – $to'
+              : context.l10n.filtersAnyYear,
+        ),
         RangeSlider(
           min: min.toDouble(),
           max: max.toDouble(),
@@ -353,7 +361,7 @@ class _AddedRange extends StatelessWidget {
           icon: const Icon(Icons.date_range),
           label: Text(
             from == null || to == null
-                ? 'Any time'
+                ? context.l10n.filtersAnyTime
                 : '${_format(from)} – ${_format(to)}',
           ),
           onPressed: () async {
@@ -376,7 +384,7 @@ class _AddedRange extends StatelessWidget {
         ),
         if (vm.criteria.hasAddedRange)
           IconButton(
-            tooltip: 'Clear date added',
+            tooltip: context.l10n.filtersClearDateAdded,
             icon: const Icon(Icons.close),
             onPressed: () => vm.setAddedRange(null, null),
           ),

@@ -10,6 +10,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import 'lyrics_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Lyrics of the current track (FR-13). Replaces the song view: the top
 /// shows the playlist, track and artist with a back button (FR-13.1); the
@@ -27,7 +28,7 @@ class LyricsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to the song',
+          tooltip: context.l10n.lyricsBack,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.canPop()
               ? context.pop()
@@ -52,7 +53,7 @@ class _Title extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final track = vm.track;
     final contextName = vm.contextName;
-    if (track == null) return const Text('Lyrics');
+    if (track == null) return Text(context.l10n.lyrics);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -89,10 +90,10 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vm.track == null) {
-      return const Center(
+      return Center(
         child: EmptyState(
           icon: Icons.music_off,
-          message: 'Nothing is playing. Play a track to see its lyrics.',
+          message: context.l10n.lyricsNothingPlaying,
         ),
       );
     }
@@ -105,10 +106,10 @@ class _Body extends StatelessWidget {
 
     final lyrics = vm.lyrics;
     if (lyrics == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [Text('No lyrics available'), _LrcLibCredit()],
+          children: [Text(context.l10n.lyricsNone), const _LrcLibCredit()],
         ),
       );
     }
@@ -275,7 +276,7 @@ class _LrcLibCredit extends StatelessWidget {
       child: TextButton.icon(
         onPressed: () => launchUrl(_url, mode: LaunchMode.externalApplication),
         icon: const Icon(Icons.open_in_new, size: 18),
-        label: const Text('Lyrics from LRCLIB'),
+        label: Text(context.l10n.lyricsFromLrcLib),
       ),
     );
   }

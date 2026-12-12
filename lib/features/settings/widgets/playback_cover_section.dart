@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../data/repositories/playback_cover_repository.dart';
 import '../playback_cover_view_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Settings → Playback cover: cover of the private playlist where
 /// PlayTier writes what it plays ("PlayTier — Playback").
@@ -44,11 +45,9 @@ class _Tiles extends StatelessWidget {
                   : Image.memory(preview, fit: BoxFit.cover),
             ),
           ),
-          title: const Text('Import cover'),
+          title: Text(context.l10n.coverImport),
           subtitle: Text(
-            vm.isCustom
-                ? 'Your image (JPEG or PNG)'
-                : 'Default cover · JPEG or PNG, cropped to a square',
+            vm.isCustom ? context.l10n.coverCustom : context.l10n.coverDefault,
           ),
           enabled: !vm.busy,
           trailing: vm.busy
@@ -62,7 +61,7 @@ class _Tiles extends StatelessWidget {
         if (vm.isCustom)
           ListTile(
             leading: const Icon(Icons.restore),
-            title: const Text('Use default cover'),
+            title: Text(context.l10n.coverUseDefault),
             enabled: !vm.busy,
             onTap: () => _run(context, vm.useDefault),
           ),

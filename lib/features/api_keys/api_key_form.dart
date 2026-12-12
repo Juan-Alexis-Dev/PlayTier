@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/models/api_kind.dart';
 import 'api_key_info.dart';
+import '../../l10n/l10n.dart';
 
 /// One API key: why PlayTier needs it, where to get it, the setup steps
 /// (with values to copy) and the field to paste it.
@@ -16,7 +17,7 @@ class ApiKeyForm extends StatefulWidget {
     required this.kind,
     required this.initialValue,
     required this.onSave,
-    this.saveLabel = 'Save',
+    this.saveLabel,
     this.busy = false,
     this.error,
     this.actions = const [],
@@ -27,7 +28,9 @@ class ApiKeyForm extends StatefulWidget {
   /// Current key (or the compiled default), to edit or confirm.
   final String initialValue;
   final ValueChanged<String> onSave;
-  final String saveLabel;
+
+  /// Text of the save button; "Save" when null.
+  final String? saveLabel;
   final bool busy;
 
   /// Why the last save failed.
@@ -73,7 +76,13 @@ class _ApiKeyFormState extends State<ApiKeyForm> {
             Expanded(
               child: Text(info.title, style: theme.textTheme.headlineSmall),
             ),
-            Chip(label: Text(widget.kind.isRequired ? 'Required' : 'Optional')),
+            Chip(
+              label: Text(
+                widget.kind.isRequired
+                    ? context.l10n.apiKeyRequired
+                    : context.l10n.apiKeyOptional,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -123,7 +132,9 @@ class _ApiKeyFormState extends State<ApiKeyForm> {
             errorMaxLines: 4,
             suffixIcon: widget.kind == ApiKind.listenBrainz
                 ? IconButton(
-                    tooltip: _hidden ? 'Show token' : 'Hide token',
+                    tooltip: _hidden
+                        ? context.l10n.showToken
+                        : context.l10n.hideToken,
                     icon: Icon(
                       _hidden ? Icons.visibility : Icons.visibility_off,
                     ),
@@ -148,7 +159,7 @@ class _ApiKeyFormState extends State<ApiKeyForm> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(widget.saveLabel),
+                  : Text(widget.saveLabel ?? context.l10n.commonSave),
             ),
           ],
         ),
@@ -188,8 +199,9 @@ class _StepTile extends StatelessWidget {
 
   Future<void> _copy(BuildContext context, CopyValue value) async {
     final messenger = ScaffoldMessenger.of(context);
+    final copied = context.l10n.copiedValue(value.label);
     await Clipboard.setData(ClipboardData(text: value.value));
-    messenger.showSnackBar(SnackBar(content: Text('${value.label} copied')));
+    messenger.showSnackBar(SnackBar(content: Text(copied)));
   }
 
   @override
@@ -220,7 +232,7 @@ class _StepTile extends StatelessWidget {
                       style: const TextStyle(fontFamily: 'monospace'),
                     ),
                     trailing: IconButton(
-                      tooltip: 'Copy ${value.label}',
+                      tooltip: context.l10n.copyValue(value.label),
                       icon: const Icon(Icons.copy),
                       onPressed: () => _copy(context, value),
                     ),

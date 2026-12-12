@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/like_level.dart';
+import '../../l10n/l10n.dart';
 
 /// Five stars to show and set a like level (FR-12.3).
 ///
@@ -26,13 +27,13 @@ class LevelStars extends StatelessWidget {
     // Screen readers say the current level once, then each star button.
     return Semantics(
       container: true,
-      label: 'Like level $level of ${LikeLevel.max}',
+      label: context.l10n.likeLevelOfMax(level, LikeLevel.max),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var n = LikeLevel.min; n <= LikeLevel.max; n++)
             IconButton(
-              tooltip: 'Level $n',
+              tooltip: context.l10n.levelN(n),
               iconSize: size,
               onPressed: enabled ? () => onChanged!(n) : null,
               icon: Icon(

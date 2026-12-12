@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/discover_mode.dart';
 import '../../../domain/models/discover_parameter.dart';
 import '../discover_view_model.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/discover_mode_text.dart';
 
 /// "Own parameters" (FR-10.5): a text field with autocomplete over the
 /// library's artists and genres and, from MusicBrainz, any other artist
@@ -32,10 +34,13 @@ class ParameterChipsInput extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(DiscoverMode.custom.title, style: theme.textTheme.titleMedium),
+            Text(
+              DiscoverMode.custom.titleIn(context.l10n),
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 4),
             Text(
-              DiscoverMode.custom.description,
+              DiscoverMode.custom.descriptionIn(context.l10n),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -52,7 +57,9 @@ class ParameterChipsInput extends StatelessWidget {
                     InputChip(
                       avatar: Icon(iconOf(p), size: 18),
                       label: Text(p.label),
-                      deleteButtonTooltipMessage: 'Remove ${p.label}',
+                      deleteButtonTooltipMessage: context.l10n.removeItem(
+                        p.label,
+                      ),
                       onDeleted: vm.busy ? null : () => vm.removeParameter(p),
                     ),
                 ],
@@ -70,8 +77,10 @@ class ParameterChipsInput extends StatelessWidget {
                       )
                     : const Icon(Icons.auto_awesome),
                 label: Text(switch (vm.cooldownLeft(DiscoverMode.custom)) {
-                  final Duration left => 'Discover (${left.inSeconds} s)',
-                  null => 'Discover',
+                  final Duration left => context.l10n.discoverButtonWait(
+                    left.inSeconds,
+                  ),
+                  null => context.l10n.discoverButton,
                 }),
               ),
             ),
@@ -129,9 +138,8 @@ class _ParameterFieldState extends State<_ParameterField> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.add),
               hintText: enabled
-                  ? 'Add any artist or genre'
-                  : 'Up to ${DiscoverViewModel.maxParameters} artists or '
-                        'genres',
+                  ? context.l10n.discoverAnyParameter
+                  : context.l10n.discoverUpTo(DiscoverViewModel.maxParameters),
               border: const OutlineInputBorder(),
             ),
             onSubmitted: (_) => onSubmitted(),
@@ -158,7 +166,11 @@ class _ParameterFieldState extends State<_ParameterField> {
                     return ListTile(
                       leading: Icon(ParameterChipsInput.iconOf(p)),
                       title: Text(p.label),
-                      subtitle: Text(p.isArtist ? 'Artist' : 'Genre'),
+                      subtitle: Text(
+                        p.isArtist
+                            ? context.l10n.paramArtist
+                            : context.l10n.paramGenre,
+                      ),
                       onTap: () => onSelected(p),
                     );
                   },

@@ -7,6 +7,7 @@ import '../../../data/repositories/api_keys_repository.dart';
 import '../../../domain/models/api_keys.dart';
 import '../../../domain/models/api_kind.dart';
 import '../../api_keys/api_key_info.dart';
+import '../../../l10n/l10n.dart';
 
 /// Settings → API keys: the Spotify Client ID (required) and the
 /// ListenBrainz token (optional, Discover), each opens its edit screen.
@@ -39,12 +40,14 @@ class _KeyTile extends StatelessWidget {
     final value = keys.valueOf(kind);
     final colors = Theme.of(context).colorScheme;
     final missing = value.isEmpty;
+    final l10n = context.l10n;
 
     final status = missing
         ? (kind.isRequired
-              ? 'Required · not set'
-              : 'Optional · not set: ${info.service} features are off')
-        : '${kind.isRequired ? 'Required' : 'Optional'} · ${maskKey(value)}';
+              ? l10n.apiKeyRequiredNotSet
+              : l10n.apiKeyOptionalNotSet(info.service))
+        : '${kind.isRequired ? l10n.apiKeyRequired : l10n.apiKeyOptional} '
+              '· ${maskKey(value)}';
 
     return ListTile(
       leading: Icon(

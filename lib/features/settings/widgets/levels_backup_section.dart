@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../data/repositories/levels_backup_repository.dart';
 import '../levels_backup_view_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Settings → Like levels (FR-3.5): export and import the levels file.
 /// Import shows a summary and only replaces the levels after "Replace".
@@ -25,22 +26,21 @@ class _Tiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<LevelsBackupViewModel>();
+    final l10n = context.l10n;
 
     return Column(
       children: [
         ListTile(
           leading: const Icon(Icons.upload_file),
-          title: const Text('Export like levels'),
-          subtitle: const Text(
-            'Levels 2–5 and permanent playlists, to copy to another device',
-          ),
+          title: Text(l10n.levelsExport),
+          subtitle: Text(l10n.levelsExportSubtitle),
           enabled: !vm.busy,
           onTap: () => _export(context, vm),
         ),
         ListTile(
           leading: const Icon(Icons.download),
-          title: const Text('Import like levels'),
-          subtitle: const Text('Replaces the levels on this device'),
+          title: Text(l10n.levelsImport),
+          subtitle: Text(l10n.levelsImportSubtitle),
           enabled: !vm.busy,
           trailing: vm.busy
               ? const SizedBox.square(
@@ -73,7 +73,7 @@ class _Tiles extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Import like levels?'),
+        title: Text(dialogContext.l10n.levelsImportTitle),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -90,11 +90,11 @@ class _Tiles extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(dialogContext.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Replace levels'),
+            child: Text(dialogContext.l10n.levelsReplace),
           ),
         ],
       ),
@@ -116,12 +116,12 @@ class _Tiles extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Levels file'),
+        title: Text(dialogContext.l10n.levelsFile),
         content: Text(outcome.message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('OK'),
+            child: Text(dialogContext.l10n.commonOk),
           ),
         ],
       ),

@@ -7,6 +7,7 @@ import '../../shared/widgets/error_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import 'mini_player.dart';
 import 'player_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Bottom sheet to choose where Spotify plays (FR-11.2), e.g. the PC
 /// while the app runs on the phone. Only devices with Spotify open appear.
@@ -65,9 +66,14 @@ class _DeviceSheetState extends State<DeviceSheet> {
               padding: const EdgeInsets.fromLTRB(24, 0, 8, 8),
               child: Row(
                 children: [
-                  Expanded(child: Text('Play on', style: text.titleMedium)),
+                  Expanded(
+                    child: Text(
+                      context.l10n.devicePlayOn,
+                      style: text.titleMedium,
+                    ),
+                  ),
                   IconButton(
-                    tooltip: 'Refresh',
+                    tooltip: context.l10n.commonRefresh,
                     onPressed: _reload,
                     icon: const Icon(Icons.refresh),
                   ),
@@ -84,17 +90,15 @@ class _DeviceSheetState extends State<DeviceSheet> {
                   return ErrorView(
                     message: error,
                     onRetry: _reload,
-                    actionLabel: 'Open Spotify',
+                    actionLabel: context.l10n.openSpotify,
                     onAction: openSpotify,
                   );
                 }
                 if (data.devices.isEmpty) {
-                  return const EmptyState(
+                  return EmptyState(
                     icon: Icons.devices_other,
-                    message:
-                        'No devices found. Open Spotify on the device '
-                        'you want to use and refresh.',
-                    actionLabel: 'Open Spotify',
+                    message: context.l10n.deviceNone,
+                    actionLabel: context.l10n.openSpotify,
                     onAction: openSpotify,
                   );
                 }
@@ -145,7 +149,7 @@ class _DeviceTile extends StatelessWidget {
         device.name,
         style: active ? TextStyle(color: colors.primary) : null,
       ),
-      subtitle: Text(active ? 'Playing now' : device.type),
+      subtitle: Text(active ? context.l10n.devicePlayingNow : device.type),
       trailing: active ? Icon(Icons.check, color: colors.primary) : null,
       onTap: onTap,
     );

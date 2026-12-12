@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../data/services/listenbrainz/listenbrainz_api_exception.dart';
+import '../data/services/local/file_service_exception.dart';
 import '../data/services/lrclib/lrclib_api_exception.dart';
 import '../data/services/musicbrainz/musicbrainz_api_exception.dart';
 import '../data/services/spotify/spotify_api_exception.dart';
 import '../data/services/spotify/spotify_auth_exception.dart';
 import '../domain/models/playback_exception.dart';
 import '../domain/models/rate_limited_exception.dart';
+import '../l10n/app_text.dart';
 
 /// Common reasons why a request failed. Every screen explains them with
 /// the same words (see [describeError]).
@@ -63,19 +65,20 @@ String? rateLimitedService(Exception error) => switch (error) {
 
 /// Text for a rate limit of [service].
 String rateLimitedText(String service) =>
-    '$service is limiting requests right now. Wait a few minutes and '
-    'try again.';
+    AppText.current.errorRateLimited(service);
 
-const networkText =
-    'Could not reach the server. Check your internet connection and try '
-    'again.';
+String get networkText => AppText.current.errorNetwork;
 
-const sessionExpiredText =
-    'Your Spotify session expired. Log out and log in again in Settings.';
+String get sessionExpiredText => AppText.current.errorSessionExpired;
 
-const listenBrainzTokenText =
-    'ListenBrainz rejected your token. Paste it again in Settings → API '
-    'keys (listenbrainz.org → Settings → User token).';
+String get listenBrainzTokenText => AppText.current.errorListenBrainzToken;
+
+/// Text for a file that could not be read or saved (`FileService`).
+String fileErrorText(FileServiceException error) => switch (error.kind) {
+  FileErrorKind.tooLarge => AppText.current.fileTooLarge,
+  FileErrorKind.notText => AppText.current.fileNotText,
+  FileErrorKind.io => AppText.current.fileIoError,
+};
 
 /// Message for the user. Known causes (no network, rate limit, expired
 /// session, ListenBrainz token) get a shared text; anything else gets
