@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:playtier/domain/models/app_language.dart';
 import 'package:playtier/app/theme/preset_palettes.dart';
 import 'package:playtier/data/repositories/palette_import_exception.dart';
 import 'package:playtier/data/repositories/settings_repository.dart';
@@ -30,6 +31,8 @@ void main() {
     when(() => settings.getPaletteName()).thenAnswer((_) async => null);
     when(() => settings.isOnboardingDone()).thenAnswer((_) async => true);
     when(() => settings.isLyricsEnabled()).thenAnswer((_) async => true);
+    when(() => settings.getLanguage())
+        .thenAnswer((_) async => AppLanguage.system);
     when(() => settings.setPaletteName(any())).thenAnswer((_) async {});
     when(() => themes.getImported()).thenAnswer((_) async => const []);
     vm = SettingsViewModel(settings, themes: themes);

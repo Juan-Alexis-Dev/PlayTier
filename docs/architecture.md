@@ -180,6 +180,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `artist.dart` | Id, name, genres. |
 | `playlist_summary.dart` | Id, name, cover, track count, type (main, liked, genre, artist, permanent). |
 | `like_level.dart` | Value 1–5 with validation. |
+| `app_language.dart` | Language chosen in Settings: system, Spanish, English (FR-20.1); saved in `settings` (`language`). |
 | `shuffle_mode.dart` | Shuffle mode: normal (each track once) or by levels (FR-4.8). The last one used is saved in `settings` (`shuffle_mode`). |
 | `filter_criteria.dart` | Selected genres, artists, albums, levels, year range, date-added range. |
 | `sort_option.dart` | Enum of sort fields + direction. |
@@ -276,6 +277,9 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `player/` | `player_view_model.dart`, `mini_player.dart`, `now_playing_screen.dart`, `about_sheet.dart`, `about_view_model.dart`, `queue_sheet.dart`, `queue_view_model.dart` | `PlayerViewModel` is app-wide. The Queue sheet opens from Now Playing and the mini-player. |
 | `lyrics/` | `lyrics_screen.dart`, `lyrics_view_model.dart` | Conditional feature (FR-13.0). |
 | `settings/` | `settings_screen.dart`, `settings_view_model.dart`, `library_settings_view_model.dart`, `levels_backup_view_model.dart`, `playback_cover_view_model.dart`, `widgets/library_section.dart`, `widgets/levels_backup_section.dart`, `widgets/playback_cover_section.dart`, `widgets/palette_picker.dart`, `widgets/about_section.dart` | Sections: Library + Account, Like levels, Playback cover, Palette, Lyrics, About. Library, Like levels and Playback cover have their own ViewModels. |
+
+### `lib/l10n/` — languages (v1.2, FR-20)
+`app_en.arb` (template) and `app_es.arb`; `flutter gen-l10n` (or `flutter pub get`, `generate: true`) writes `app_localizations*.dart` next to them (committed). `l10n.dart` exports them and adds `appLocalizationsDelegates` (the app's texts + `GlobalMaterialLocalizations.delegates` from material_ui; not `AppLocalizations.localizationsDelegates`, which still uses `flutter_localizations` on Flutter 3.50.1) and `context.l10n`, which falls back to English when a widget is built without the delegates (widget tests). Widgets read texts with `context.l10n.someKey`; Spotify data and genre names are never translated.
 
 ### `lib/shared/widgets/`
 Reusable UI: `level_stars.dart`, `now_playing_indicator.dart` (equalizer bars of the playing track, FR-11.11), `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.

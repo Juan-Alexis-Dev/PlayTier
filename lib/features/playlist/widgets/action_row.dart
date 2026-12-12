@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/shuffle_mode.dart';
+import '../../../l10n/l10n.dart';
 
 /// Play, Shuffle, Sort, New subplaylist, Add music, More options.
 ///
@@ -38,19 +39,22 @@ class ActionRow extends StatelessWidget {
   final bool showAddMusic;
 
   /// Text of the Shuffle button.
-  static String shuffleLabel(ShuffleMode mode) => switch (mode) {
-    ShuffleMode.normal => 'Shuffle',
-    ShuffleMode.byLevels => 'Shuffle by levels',
-  };
+  static String shuffleLabel(AppLocalizations l10n, ShuffleMode mode) =>
+      switch (mode) {
+        ShuffleMode.normal => l10n.shuffleNormal,
+        ShuffleMode.byLevels => l10n.shuffleByLevels,
+      };
 
   /// Text of each option in the mode menu.
-  static String _modeDescription(ShuffleMode mode) => switch (mode) {
-    ShuffleMode.normal => 'Shuffle: every song once',
-    ShuffleMode.byLevels => 'Shuffle by levels: ★N plays N times',
-  };
+  static String _modeDescription(AppLocalizations l10n, ShuffleMode mode) =>
+      switch (mode) {
+        ShuffleMode.normal => l10n.shuffleNormalDescription,
+        ShuffleMode.byLevels => l10n.shuffleByLevelsDescription,
+      };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Wrap(
@@ -61,15 +65,15 @@ class ActionRow extends StatelessWidget {
           FilledButton.icon(
             onPressed: onPlay,
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Play'),
+            label: Text(l10n.playAction),
           ),
           FilledButton.tonalIcon(
             onPressed: onShuffle,
             icon: const Icon(Icons.shuffle),
-            label: Text(shuffleLabel(shuffleMode)),
+            label: Text(shuffleLabel(l10n, shuffleMode)),
           ),
           PopupMenuButton<ShuffleMode>(
-            tooltip: 'Shuffle mode',
+            tooltip: l10n.shuffleMode,
             enabled: onShuffleModeSelected != null,
             icon: const Icon(Icons.arrow_drop_down),
             initialValue: shuffleMode,
@@ -79,29 +83,29 @@ class ActionRow extends StatelessWidget {
                 CheckedPopupMenuItem(
                   value: mode,
                   checked: mode == shuffleMode,
-                  child: Text(_modeDescription(mode)),
+                  child: Text(_modeDescription(l10n, mode)),
                 ),
             ],
           ),
           IconButton(
             onPressed: onSort,
-            tooltip: 'Sort',
+            tooltip: l10n.sort,
             icon: const Icon(Icons.sort),
           ),
           IconButton(
             onPressed: onNewSubplaylist,
-            tooltip: 'New subplaylist',
+            tooltip: l10n.newSubplaylist,
             icon: const Icon(Icons.filter_list),
           ),
           if (showAddMusic)
             IconButton(
               onPressed: onAddMusic,
-              tooltip: 'Add music',
+              tooltip: l10n.addMusic,
               icon: const Icon(Icons.playlist_add),
             ),
           IconButton(
             onPressed: onMore,
-            tooltip: 'More options',
+            tooltip: l10n.moreOptions,
             icon: const Icon(Icons.more_vert),
           ),
         ],

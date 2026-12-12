@@ -11,6 +11,7 @@ import '../../shared/widgets/error_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/playlist_card.dart';
 import 'home_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Home: Main and Liked cards, then the "Your playlists" grid.
 class HomeScreen extends StatelessWidget {
@@ -23,13 +24,14 @@ class HomeScreen extends StatelessWidget {
     final vm = context.watch<HomeViewModel>();
     final theme = Theme.of(context);
     final syncError = vm.syncError;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('PlayTier'),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.commonRefresh,
             onPressed: vm.syncing || vm.loadingPlaylists ? null : vm.refresh,
             icon: const Icon(Icons.refresh),
           ),
@@ -67,7 +69,7 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   sliver: SliverToBoxAdapter(
                     child: Text(
-                      'Your playlists',
+                      l10n.homeYourPlaylists,
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
@@ -92,6 +94,7 @@ class _MainCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
@@ -103,7 +106,7 @@ class _MainCards extends StatelessWidget {
               large: true,
               artwork: CoverImage(vm.mainCoverUrl, size: double.infinity),
               title: vm.mainName,
-              subtitle: '${vm.trackCount} tracks',
+              subtitle: l10n.trackCount(vm.trackCount),
               onTap: () => context.go(AppRoutes.mainPlaylist),
             ),
           ),
@@ -119,8 +122,8 @@ class _MainCards extends StatelessWidget {
                   color: colorScheme.onPrimaryContainer,
                 ),
               ),
-              title: 'Liked',
-              subtitle: '${vm.likedCount} tracks · levels 2–5',
+              title: l10n.homeLiked,
+              subtitle: l10n.homeLikedSubtitle(vm.likedCount),
               onTap: () => context.go(AppRoutes.liked),
             ),
           ),
@@ -147,9 +150,9 @@ class _PlaylistsGrid extends StatelessWidget {
       } else if (error != null) {
         child = ErrorView(message: error, onRetry: vm.loadPlaylists);
       } else {
-        child = const EmptyState(
+        child = EmptyState(
           icon: Icons.library_music,
-          message: 'Playlists you create with PlayTier will appear here.',
+          message: context.l10n.homeEmptyPlaylists,
         );
       }
       return SliverPadding(
@@ -167,7 +170,7 @@ class _PlaylistsGrid extends StatelessWidget {
           return PlaylistCard(
             artwork: CoverImage(playlist.coverUrl, size: double.infinity),
             title: playlist.name,
-            subtitle: _subtitle(playlist),
+            subtitle: _subtitle(context.l10n, playlist),
             onTap: () => context.go(AppRoutes.playlist(playlist.id)),
           );
         },
@@ -175,12 +178,12 @@ class _PlaylistsGrid extends StatelessWidget {
     );
   }
 
-  static String _subtitle(PlaylistSummary playlist) {
+  static String _subtitle(AppLocalizations l10n, PlaylistSummary playlist) {
     final kind = playlist.type == PlaylistType.permanent
         ? 'PlayTier'
         : 'Spotify';
     return playlist.trackCount > 0
-        ? '$kind · ${playlist.trackCount} tracks'
+        ? '$kind · ${l10n.trackCount(playlist.trackCount)}'
         : kind;
   }
 }

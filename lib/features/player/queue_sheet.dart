@@ -9,6 +9,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/now_playing_indicator.dart';
 import 'player_view_model.dart';
 import 'queue_view_model.dart';
+import '../../l10n/l10n.dart';
 
 /// What plays now and what comes next (FR-18): the "Add to queue" tracks,
 /// then the rest of the list PlayTier started. Opened from Now Playing
@@ -53,6 +54,7 @@ class QueueSheet extends StatelessWidget {
     });
     final upNext = queue.upNext;
     final firstUpNext = queue.cursor + 1;
+    final l10n = context.l10n;
 
     return SafeArea(
       child: CustomScrollView(
@@ -61,60 +63,52 @@ class QueueSheet extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'Queue',
+                l10n.queue,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
           ),
           if (now != null) ...[
-            const _Header('Now playing'),
+            _Header(l10n.nowPlaying),
             SliverToBoxAdapter(child: _NowPlayingTile(now)),
           ],
           if (queue.queued.isNotEmpty) ...[
-            const _Header('Next in queue'),
+            _Header(l10n.queueNextInQueue),
             SliverList.builder(
               itemCount: queue.queued.length,
               itemBuilder: (context, index) => _QueueTile(queue.queued[index]),
             ),
           ],
           if (queue.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(
                 icon: Icons.queue_music,
-                message:
-                    'Nothing here yet. Play or shuffle a list in PlayTier '
-                    'to see what comes next.',
+                message: l10n.queueEmpty,
               ),
             )
           else if (queue.lost)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(
                 icon: Icons.queue_music,
-                message:
-                    'Something PlayTier did not start is playing, so what '
-                    'comes next is unknown. The queue comes back when the '
-                    'list PlayTier started plays again.',
+                message: l10n.queueLost,
               ),
             )
           else ...[
-            _Header('Next from ${queue.name ?? 'PlayTier'}'),
+            _Header(l10n.queueNextFrom(queue.name ?? 'PlayTier')),
             if (!queue.canJump)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                  child: Text(
-                    'Started with Play: to start from another track, tap '
-                    'it in the playlist.',
-                  ),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(l10n.queueCannotJump),
                 ),
               ),
             if (upNext.isEmpty)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: Text('This is the last track of the list.'),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: Text(l10n.queueLastTrack),
                 ),
               )
             else

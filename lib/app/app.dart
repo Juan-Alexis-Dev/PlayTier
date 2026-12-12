@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/auth_repository.dart';
 import '../features/settings/settings_view_model.dart';
+import '../l10n/l10n.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -30,12 +31,18 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.watch<SettingsViewModel>().palette;
+    final settings = context.watch<SettingsViewModel>();
+    final languageCode = settings.language.code;
 
     return MaterialApp.router(
       title: 'PlayTier',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.fromPalette(palette),
+      theme: AppTheme.fromPalette(settings.palette),
+      // Null follows the device; a language it does not have is English
+      // (the first supported locale).
+      locale: languageCode == null ? null : Locale(languageCode),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       routerConfig: _router,
     );
   }

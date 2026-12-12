@@ -1,0 +1,208 @@
+{
+  "@@locale": "en",
+  "commonCancel": "Cancel",
+  "commonRemove": "Remove",
+  "commonRetry": "Retry",
+  "commonBack": "Back",
+  "commonNext": "Next",
+  "commonSkip": "Skip",
+  "commonClose": "Close",
+  "commonRefresh": "Refresh",
+  "trackCount": "{count, plural, =1{1 track} other{{count} tracks}}",
+  "@trackCount": {
+    "description": "Number of tracks, e.g. under a playlist name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreOptions": "More options",
+  "addMusic": "Add music",
+  "addToQueue": "Add to queue",
+  "likeLevel": "Like level",
+  "levelN": "Level {level}",
+  "@levelN": {
+    "description": "Tooltip of a like level (1–5).",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "notInMainNoLevel": "Not in your main playlist, so it has no level.",
+  "clearFilters": "Clear filters",
+  "playlistOrder": "Playlist order",
+  "playAction": "Play",
+  "pause": "Pause",
+  "previous": "Previous",
+  "queue": "Queue",
+  "nowPlaying": "Now playing",
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navGenres": "Genres",
+  "navArtists": "Artists",
+  "navSettings": "Settings",
+  "homeYourPlaylists": "Your playlists",
+  "homeLiked": "Liked",
+  "homeLikedSubtitle": "{count, plural, =1{1 track} other{{count} tracks}} · levels 2–5",
+  "@homeLikedSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEmptyPlaylists": "Playlists you create with PlayTier will appear here.",
+  "playlistShowPlaying": "Show playing track",
+  "playlistCheckChanges": "Check for changes",
+  "playlistKindPlaylist": "Playlist",
+  "playlistKindGenre": "Genre",
+  "playlistKindArtist": "Artist",
+  "playlistAddedToQueue": "Added to queue.",
+  "playlistRemovedFrom": "Removed from {name}.",
+  "@playlistRemovedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRemoveMainTitle": "Remove from main playlist?",
+  "playlistRemoveMainBody": "\"{track}\" will be removed from your main playlist in Spotify, from its genre and artist playlists, and its like level will be lost.",
+  "@playlistRemoveMainBody": {
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistEmptyLevelsHidden": "Every level is hidden. Turn one on above.",
+  "playlistEmptyNoMatch": "No tracks match these filters.",
+  "playlistEmptyLiked": "No liked tracks yet. Give a track 2 or more stars in Now Playing or from its options.",
+  "playlistEmptyVirtual": "No tracks left here. They were removed from the main playlist.",
+  "playlistEmptyNoTracks": "This playlist has no playable tracks yet.",
+  "playlistHeaderSubtitle": "{count, plural, =1{1 track} other{{count} tracks}} · {duration}",
+  "@playlistHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "shuffleNormal": "Shuffle",
+  "shuffleByLevels": "Shuffle by levels",
+  "shuffleNormalDescription": "Shuffle: every song once",
+  "shuffleByLevelsDescription": "Shuffle by levels: ★N plays N times",
+  "shuffleMode": "Shuffle mode",
+  "sort": "Sort",
+  "newSubplaylist": "New subplaylist",
+  "filtersShownOfTotal": "{shown} of {total} tracks",
+  "@filtersShownOfTotal": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@filtersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createPlaylist": "Create playlist",
+  "sortBy": "Sort by",
+  "sortDateAdded": "Date added",
+  "sortTitle": "Title",
+  "sortArtist": "Artist",
+  "sortAlbum": "Album",
+  "sortDuration": "Duration",
+  "removeFromPlaylist": "Remove from playlist",
+  "nowPlayingNothing": "Nothing is playing. Open Spotify on a device, or play a playlist from PlayTier.",
+  "openSpotify": "Open Spotify",
+  "playingFrom": "Playing from",
+  "openInSpotify": "Open in Spotify",
+  "nowPlayingNotInMain": "Not in your main playlist, so it has no level yet.",
+  "addToMain": "Add to main playlist",
+  "addedToMainWaiting": "Added to your main playlist. The stars turn on in a moment.",
+  "added": "Added",
+  "lyrics": "Lyrics",
+  "about": "About",
+  "chooseDevice": "Choose device",
+  "repeatOff": "Repeat: off",
+  "repeatPlaylist": "Repeat: playlist",
+  "repeatTrack": "Repeat: track",
+  "queueNextInQueue": "Next in queue",
+  "queueEmpty": "Nothing here yet. Play or shuffle a list in PlayTier to see what comes next.",
+  "queueLost": "Something PlayTier did not start is playing, so what comes next is unknown. The queue comes back when the list PlayTier started plays again.",
+  "queueNextFrom": "Next from {name}",
+  "@queueNextFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queueCannotJump": "Started with Play: to start from another track, tap it in the playlist.",
+  "queueLastTrack": "This is the last track of the list.",
+  "onboardingStep": "Step {step} of {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingWelcome": "Welcome to PlayTier",
+  "onboardingLoggedOut": "You are logged out of Spotify (logged out or the session expired). Log in again to continue: your levels and playlists are still here.",
+  "onboardingLoginPrompt": "Log in with your Spotify Premium account to start.",
+  "onboardingLogin": "Log in with Spotify",
+  "onboardingFinishInBrowser": "Finish the login in your browser…",
+  "onboardingChangeKeys": "Change API keys",
+  "onboardingContinueWithout": "Continue without {name}?",
+  "@onboardingContinueWithout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingAddNow": "Add it now",
+  "onboardingApiIntro": "API {index} of {count}: PlayTier uses your own keys, one screen per API. You can change them later in Settings → API keys.",
+  "@onboardingApiIntro": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingSaveAndContinue": "Save and continue",
+  "onboardingMainTitle": "Choose your main playlist",
+  "onboardingMainSubtitle": "The Spotify playlist that holds all your music.",
+  "onboardingHomeTitle": "What should Home show?",
+  "onboardingHomeSubtitle": "Under \"Your playlists\". You can change it later in Settings.",
+  "onboardingHomeAppOnly": "Only PlayTier playlists",
+  "onboardingHomeAppOnlySubtitle": "Playlists you create with this app.",
+  "onboardingHomeAll": "Also my Spotify playlists",
+  "onboardingHomeAllSubtitle": "Your other Spotify playlists too.",
+  "onboardingPaletteTitle": "Pick a color palette",
+  "onboardingPaletteSubtitle": "The app changes color right away. You can change it later.",
+  "onboardingFinish": "Finish",
+  "settingsLanguage": "Language",
+  "languageSystem": "System"
+}
