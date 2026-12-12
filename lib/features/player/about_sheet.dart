@@ -9,6 +9,7 @@ import '../../shared/widgets/level_stars.dart';
 import 'about_view_model.dart';
 import 'player_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Bottom sheet with the artist biography (Wikipedia), genres
 /// (MusicBrainz), like level and basic metadata (FR-14). The metadata is
@@ -58,7 +59,7 @@ class AboutSheet extends StatelessWidget {
             _Level(level: level),
             if (vm.loading) ...[
               const SizedBox(height: 16),
-              const LinearProgressIndicator(),
+              const SkeletonParagraph(lines: 5),
             ],
             if (vm.error case final error?) ...[
               const SizedBox(height: 16),

@@ -265,7 +265,7 @@ Navigation: bottom bar on phones, side navigation rail on desktop (Linux/Windows
 
 | # | Screen | Content |
 |---|---|---|
-| 1 | **Home** | Two large cards: Main playlist and Liked playlist. Below: "Your playlists" grid (content depends on FR-1.3). **From v1.2:** header with the current track (or "Continue" when nothing plays), quick actions for the three shuffle modes (FR-4.8), a summary of the main playlist (tracks, hours, top 5 genres and artists; local, 0 API calls) and recent subplaylists. |
+| 1 | **Home** | Two large cards: Main playlist and Liked playlist. Below: "Your playlists" grid (content depends on FR-1.3). **From v1.2:** header with the current track (or "Continue" when nothing plays), quick actions for the shuffle modes (FR-4.8; smart shuffle joins in v1.3), a summary of the main playlist (tracks, hours, top 5 genres and artists; local, 0 API calls) and "Your playlists" (newest first). On a wide window the cards and the summary sit side by side. |
 | 2 | **Search & Discover** | Search bar on top. Text: "Want new music? Try these:". "Own parameters" input (FR-10.5). Four cards in a 2×2 grid: New music from your artists / from your genres / you could like / to try. |
 | 3 | **Genres** | Search bar to find a genre. Symmetric grid of genre cards (name, track count, cover mosaic), ordered by track count. |
 | 4 | **Artists** | Same layout as Genres, with artist content. |
@@ -315,6 +315,7 @@ Layout must be symmetric and responsive.
 - NFR-10 **Network robustness:** every Spotify, ListenBrainz and Wikipedia request times out after 15–20 s (MusicBrainz requests are queued at 1 per second). On `429`, the client waits and retries only when `Retry-After` is ≤ 10 s; longer waits fail at once with a clear message instead of a spinner that never ends.
 - NFR-11 **Cover images** (v1.1): track lists use the Spotify image closest to 300 px (the largest is only for Now Playing), decoded at the size shown, with a disk cache and retry. A second launch does not download covers again.
 - NFR-12 **Translatable UI** (v1.2): no hard-coded UI text in widgets or ViewModels; every string comes from the translation files (FR-20), and both language files have the same keys (checked by a test).
+- NFR-13 **Skeleton loading** (v1.2): while a screen or sheet loads its content (track lists, card grids, lyrics, track info, devices, the Home summary), it shows grey placeholders with the shape of that content instead of a spinner. They pulse softly, stay still when the system turns animations off, and screen readers hear "Loading" once. Small actions (a button that is working, "Load more") keep a spinner.
 
 ## 7. External data sources
 
@@ -409,3 +410,4 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-10 | FR-5.6 saves only the **sort order** per playlist: the author's request named sort fields (name, date added) and left New subplaylist out, which is where filters are chosen. |
 | 2026-12-10 | FR-5.2 changed at the author's request: choosing genres and artists together gave only the tracks with both (often none). Genres, artists and albums now add up (OR); level, year and date added still narrow (AND). The provisional playlist name joins the first group with ` + `. |
 | 2026-12-11 | Translated messages from ViewModels and repositories come from `AppText.current` (set from the app's locale in `MaterialApp.builder`, English by default) instead of message types mapped in the UI. Simpler, and tests keep their English asserts; a message already on screen keeps its language until it is shown again. Domain validator messages, debug logs and preset palette names stay in English. |
+| 2026-12-11 | Loading states use skeletons instead of spinners (NFR-13). Home "Continue" resumes the last round PlayTier started (FR-18.5), so it works only for rounds written to the playback playlist; a Spotify playlist played with Play is not offered. "Recent subplaylists" stays the "Your playlists" grid, already newest first, with one cover each: a mosaic would need the tracks of every playlist (more API calls). |

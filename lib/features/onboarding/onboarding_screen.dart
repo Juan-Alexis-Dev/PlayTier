@@ -10,6 +10,7 @@ import '../api_keys/api_key_form.dart';
 import '../api_keys/api_key_info.dart';
 import 'onboarding_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// API keys (one screen per API) → login → main playlist → Home playlists
 /// option → palette (FR-1).
@@ -249,7 +250,10 @@ class _MainPlaylistStep extends StatelessWidget {
         _StepHeader(l10n.onboardingMainTitle, l10n.onboardingMainSubtitle),
         Expanded(
           child: vm.busy && playlists.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const SingleChildScrollView(
+                  physics: NeverScrollableScrollPhysics(),
+                  child: SkeletonTrackList(),
+                )
               : playlists.isEmpty
               ? Center(
                   child: OutlinedButton.icon(

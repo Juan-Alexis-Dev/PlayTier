@@ -5,17 +5,28 @@ import 'package:flutter/foundation.dart';
 import '../../data/repositories/genre_repository.dart';
 import '../../data/repositories/levels_repository.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/play_queue_repository.dart';
+import '../../data/repositories/playback_repository.dart';
 import '../../data/repositories/playlist_repository.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../domain/engines/virtual_playlists.dart';
+import '../../domain/models/play_queue.dart';
 import '../../domain/models/playlist_summary.dart';
+import '../../domain/models/queue_item.dart';
 import '../../domain/models/result.dart';
+import '../../domain/models/shuffle_mode.dart';
+import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
+import '../../shared/playback_error_message.dart';
 import '../../l10n/app_text.dart';
 
-/// State of Home: Main and Liked cards, "Your playlists" grid.
+/// State of Home (screen 1): the "Continue" card, Main and Liked cards,
+/// quick Shuffle actions, a summary of the main playlist and "Your
+/// playlists".
 ///
 /// Opening Home also syncs the main playlist if it changed (FR-2.2) and
-/// then looks up genres of new artists in the background (FR-2.5).
+/// then looks up genres of new artists in the background (FR-2.5). The
+/// summary and "Continue" read local data only: 0 Spotify calls.
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this._library,
@@ -23,6 +34,8 @@ class HomeViewModel extends ChangeNotifier {
     required this._levels,
     required this._playlists,
     required this._settings,
+    required this._playback,
+    required this._queue,
   });
 
   final LibraryRepository _library;
@@ -30,11 +43,21 @@ class HomeViewModel extends ChangeNotifier {
   final LevelsRepository _levels;
   final PlaylistRepository _playlists;
   final SettingsRepository _settings;
+  final PlaybackRepository _playback;
+  final PlayQueueRepository _queue;
+
+  /// Genres and artists in the summary.
+  static const topCount = 5;
 
   StreamSubscription<int>? _trackCountSub;
   StreamSubscription<int>? _likedCountSub;
   StreamSubscription<void>? _appPlaylistsSub;
   StreamSubscription<void>? _homeSettingsSub;
+  StreamSubscription<List<Track>>? _tracksSub;
+  StreamSubscription<List<VirtualPlaylist>>? _genresSub;
+  StreamSubscription<List<VirtualPlaylist>>? _artistsSub;
+  StreamSubscription<PlayQueue>? _queueSub;
+  bool _disposed = false;
 
   String _mainName = AppText.current.settingsMainPlaylist;
   String? _mainCoverUrl;
@@ -43,6 +66,12 @@ class HomeViewModel extends ChangeNotifier {
   List<PlaylistSummary> _playlistsList = const [];
   bool _syncing = false;
   bool _loadingPlaylists = false;
+  List<Track> _mainTracks = const [];
+  bool _tracksLoaded = false;
+  List<VirtualPlaylist> _topGenres = const [];
+  List<VirtualPlaylist> _topArtists = const [];
+  PlayQueue _playQueue = PlayQueue.empty;
+  ShuffleMode? _starting;
   String? _syncError;
   String? _playlistsError;
 
@@ -53,6 +82,35 @@ class HomeViewModel extends ChangeNotifier {
   List<PlaylistSummary> get playlists => _playlistsList;
   bool get syncing => _syncing;
   bool get loadingPlaylists => _loadingPlaylists;
+
+  /// False until the main tracks came from the database once.
+  bool get tracksLoaded => _tracksLoaded;
+
+  /// Total length of the main playlist.
+  Duration get totalDuration => _mainTracks.fold(
+    Duration.zero,
+    (total, track) => total + track.duration,
+  );
+
+  /// Genres and artists with the most tracks in the main playlist.
+  List<VirtualPlaylist> get topGenres => _topGenres;
+  List<VirtualPlaylist> get topArtists => _topArtists;
+
+  /// Where the last round started from PlayTier stopped; null when there
+  /// is none or it cannot be resumed (FR-18.5).
+  QueueItem? get continueItem {
+    final queue = _playQueue;
+    if (!queue.canJump || queue.contextUri == null) return null;
+    return queue.current;
+  }
+
+  /// "Playing from" name of [continueItem]'s round.
+  String? get continueFrom => _playQueue.name;
+
+  /// The quick Shuffle that is starting, if any.
+  ShuffleMode? get starting => _starting;
+
+  bool get canShuffleMain => _mainTracks.isNotEmpty && _starting == null;
   String? get syncError => _syncError;
   String? get playlistsError => _playlistsError;
 
@@ -75,6 +133,24 @@ class HomeViewModel extends ChangeNotifier {
     _homeSettingsSub = _settings.watchHomeSettings().skip(1).listen((_) {
       unawaited(_loadMainInfo());
       unawaited(loadPlaylists());
+    });
+    _tracksSub = _library.watchTracks().listen((tracks) {
+      _mainTracks = tracks;
+      _tracksLoaded = true;
+      _notify();
+    });
+    _genresSub = _library.watchGenrePlaylists().listen((genres) {
+      _topGenres = genres.take(topCount).toList();
+      _notify();
+    });
+    _artistsSub = _library.watchArtistPlaylists().listen((artists) {
+      _topArtists = artists.take(topCount).toList();
+      _notify();
+    });
+    _playQueue = _queue.current;
+    _queueSub = _queue.watch().listen((queue) {
+      _playQueue = queue;
+      _notify();
     });
     await _loadMainInfo();
     await refresh();
@@ -134,7 +210,41 @@ class HomeViewModel extends ChangeNotifier {
     }
 
     _loadingPlaylists = false;
-    notifyListeners();
+    _notify();
+  }
+
+  /// Shuffles the whole main playlist in [mode] (quick action, FR-4.8).
+  /// Returns an error message for the View, or null.
+  Future<String?> shuffleMain(ShuffleMode mode) async {
+    if (!canShuffleMain) return null;
+    _starting = mode;
+    _notify();
+    final result = await _playback.playShuffled(
+      _mainTracks,
+      name: _mainName,
+      mode: mode,
+    );
+    _starting = null;
+    _notify();
+    return switch (result) {
+      Ok() => null,
+      Error(:final error) => playbackErrorMessage(error),
+    };
+  }
+
+  /// Plays [continueItem] again, inside its round. Returns an error
+  /// message for the View, or null.
+  Future<String?> resume() async {
+    if (continueItem == null) return null;
+    final result = await _playback.jumpTo(_playQueue.cursor);
+    return switch (result) {
+      Ok() => null,
+      Error(:final error) => playbackErrorMessage(error),
+    };
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> _loadMainInfo() async {
@@ -150,6 +260,11 @@ class HomeViewModel extends ChangeNotifier {
     _likedCountSub?.cancel();
     _appPlaylistsSub?.cancel();
     _homeSettingsSub?.cancel();
+    _tracksSub?.cancel();
+    _genresSub?.cancel();
+    _artistsSub?.cancel();
+    _queueSub?.cancel();
+    _disposed = true;
     super.dispose();
   }
 }

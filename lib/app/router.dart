@@ -161,6 +161,8 @@ GoRouter createRouter({
                     levels: context.read(),
                     playlists: context.read(),
                     settings: context.read(),
+                    playback: context.read(),
+                    queue: context.read(),
                   )..init(),
                   child: const HomeScreen(),
                 ),

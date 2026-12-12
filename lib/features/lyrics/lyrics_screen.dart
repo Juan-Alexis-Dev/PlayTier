@@ -8,9 +8,9 @@ import '../../app/theme/app_colors.dart';
 import '../../domain/models/lyrics.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
-import '../../shared/widgets/loading_view.dart';
 import 'lyrics_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Lyrics of the current track (FR-13). Replaces the song view: the top
 /// shows the playlist, track and artist with a back button (FR-13.1); the
@@ -97,7 +97,19 @@ class _Body extends StatelessWidget {
         ),
       );
     }
-    if (vm.loading) return const Center(child: LoadingView());
+    if (vm.loading) {
+      // Shaped like the lyrics: wide lines in the same column.
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: LyricsScreen.maxWidth),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 56),
+            child: SkeletonParagraph(lines: 9, lineHeight: 22, spacing: 22),
+          ),
+        ),
+      );
+    }
     if (vm.error case final error?) {
       return Center(
         child: ErrorView(message: error, onRetry: vm.retry),
