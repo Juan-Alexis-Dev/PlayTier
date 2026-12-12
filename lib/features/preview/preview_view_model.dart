@@ -12,6 +12,7 @@ import '../../domain/models/track.dart';
 import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/smart_rule.dart';
 
 /// What the preview finished with, so the screen can close and report it.
 enum PreviewOutcome { played, saved }
@@ -27,7 +28,8 @@ class PreviewViewModel extends ChangeNotifier {
     required this._playlists,
   }) : _name = draft.name,
        _tracks = List.of(draft.tracks),
-       _draftArtistNames = draft.artistNames;
+       _draftArtistNames = draft.artistNames,
+       _rule = draft.rule;
 
   final LibraryRepository _library;
   final PlaybackRepository _playback;
@@ -41,6 +43,8 @@ class PreviewViewModel extends ChangeNotifier {
 
   String _name;
   final List<Track> _tracks;
+  final SmartRule? _rule;
+  bool _autoUpdate = true;
   bool _busy = false;
   String? _errorMessage;
   PreviewOutcome? _outcome;
@@ -57,7 +61,20 @@ class PreviewViewModel extends ChangeNotifier {
     name: _name,
     tracks: List.unmodifiable(_tracks),
     artistNames: _draftArtistNames,
+    rule: _rule,
   );
+
+  /// The draft came from the main playlist's views and filters, so
+  /// Permanent can add new matching songs later (FR-8.3).
+  bool get canAutoUpdate => _rule != null;
+
+  /// "Add new songs automatically", on by default (FR-8.3).
+  bool get autoUpdate => _autoUpdate;
+
+  void setAutoUpdate(bool value) {
+    _autoUpdate = value;
+    notifyListeners();
+  }
 
   bool get canFinish => !_busy && _tracks.isNotEmpty;
 
@@ -112,9 +129,12 @@ class PreviewViewModel extends ChangeNotifier {
   /// Permanent: creates a real, private playlist in Spotify. The tracks
   /// are not added to the main playlist (FR-10.7).
   Future<void> savePermanent() => _finish(() async {
-    final created = await _playlists.createPermanent(nameToSave, [
-      for (final t in _tracks) t.uri,
-    ]);
+    final created = await _playlists.createPermanent(
+      nameToSave,
+      [for (final t in _tracks) t.uri],
+      rule: _rule,
+      autoUpdate: _autoUpdate,
+    );
     if (created case Error(:final error)) {
       return describeError(
         error,

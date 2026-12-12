@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/engines/smart_rule_codec.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/levels_backup.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
+import '../../domain/models/smart_rule.dart';
 import '../../domain/models/track.dart';
 import '../services/local/app_database.dart';
 import '../services/local/tables.dart';
@@ -65,17 +67,28 @@ class PlaylistRepository {
 
   /// Creates a real, private playlist in the user's Spotify account with
   /// [uris] in order (FR-8.2) and saves it as a permanent app playlist.
+  ///
+  /// With a [rule] it is a smart playlist (FR-8.3, FR-17.1): the rule is
+  /// saved, and only songs added to the main playlist from now on are
+  /// checked against it. [autoUpdate] off keeps the rule for later.
   Future<Result<PlaylistSummary>> createPermanent(
     String name,
-    List<String> uris,
-  ) {
+    List<String> uris, {
+    SmartRule? rule,
+    bool autoUpdate = true,
+  }) {
     return _guard(() async {
       final created = await _api.createPlaylist(
         name,
         description: 'Created with PlayTier.',
       );
       await _api.addPlaylistItems(created.id, uris);
-      await _save(created.id, name, AppPlaylistKind.permanent);
+      await _save(
+        created.id,
+        name,
+        AppPlaylistKind.permanent,
+        smart: rule == null ? null : (rule: rule, autoUpdate: autoUpdate),
+      );
       return PlaylistSummary(
         id: created.id,
         name: name,
@@ -234,6 +247,33 @@ class PlaylistRepository {
     });
   }
 
+  /// Permanent playlists with a rule (FR-17), oldest first. A rule that
+  /// cannot be read is skipped.
+  Future<Result<List<SmartPlaylist>>> getSmartPlaylists() {
+    return _guard(() async {
+      final rows =
+          await (_db.select(_db.appPlaylists)
+                ..where(
+                  (p) =>
+                      p.kind.equalsValue(AppPlaylistKind.permanent) &
+                      p.criteria.isNotNull(),
+                )
+                ..orderBy([(p) => OrderingTerm.asc(p.createdAt)]))
+              .get();
+      return [
+        for (final row in rows)
+          if (SmartRuleCodec.fromText(row.criteria) case final rule?)
+            (
+              id: row.id,
+              name: row.name,
+              rule: rule,
+              autoUpdate: row.autoUpdate,
+              lastEvaluatedAt: row.lastEvaluatedAt,
+            ),
+      ];
+    });
+  }
+
   /// Which of [playlists] (from a levels file) still exist in the user's
   /// Spotify library, with their current name. One paged Spotify request
   /// (`/me/playlists`).
@@ -252,10 +292,13 @@ class PlaylistRepository {
     });
   }
 
-  /// Adds [playlists] to the app's permanent playlists (Home). Playlists
-  /// the app already knows are left as they are. Returns how many were
-  /// added.
-  Future<Result<int>> addPermanentPlaylists(List<BackupPlaylist> playlists) {
+  /// Adds [playlists] to the app's permanent playlists (Home), with their
+  /// rule when [smart] has one (FR-17.6). Playlists the app already knows
+  /// are left as they are. Returns how many were added.
+  Future<Result<int>> addPermanentPlaylists(
+    List<BackupPlaylist> playlists, {
+    Map<String, BackupSmart> smart = const {},
+  }) {
     return _guard(() async {
       final known = {
         for (final row in await _db.select(_db.appPlaylists).get()) row.id,
@@ -263,7 +306,12 @@ class PlaylistRepository {
       var added = 0;
       for (final p in playlists) {
         if (known.add(p.id)) {
-          await _save(p.id, p.name, AppPlaylistKind.permanent);
+          await _save(
+            p.id,
+            p.name,
+            AppPlaylistKind.permanent,
+            smart: smart[p.id],
+          );
           added++;
         }
       }
@@ -299,7 +347,15 @@ class PlaylistRepository {
     return id;
   }
 
-  Future<void> _save(String id, String name, AppPlaylistKind kind) {
+  /// Saves an app playlist. A [smart] one starts checking songs added
+  /// to the main playlist from now on (FR-17.3).
+  Future<void> _save(
+    String id,
+    String name,
+    AppPlaylistKind kind, {
+    BackupSmart? smart,
+  }) {
+    final now = DateTime.now();
     return _db
         .into(_db.appPlaylists)
         .insertOnConflictUpdate(
@@ -307,7 +363,14 @@ class PlaylistRepository {
             id: id,
             name: name,
             kind: kind,
-            createdAt: DateTime.now(),
+            createdAt: now,
+            criteria: smart == null
+                ? const Value.absent()
+                : Value(SmartRuleCodec.toText(smart.rule)),
+            autoUpdate: smart == null
+                ? const Value.absent()
+                : Value(smart.autoUpdate),
+            lastEvaluatedAt: smart == null ? const Value.absent() : Value(now),
           ),
         );
   }

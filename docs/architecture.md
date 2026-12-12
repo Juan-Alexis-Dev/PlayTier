@@ -184,6 +184,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `app_theme_mode.dart` | Mode chosen in Settings: system, light, dark (FR-15.1); saved in `settings` (`theme_mode`). |
 | `shuffle_mode.dart` | Shuffle mode: normal (each track once) or by levels (FR-4.8). The last one used is saved in `settings` (`shuffle_mode`). |
 | `filter_criteria.dart` | Selected genres, artists, albums, levels, year range, date-added range. |
+| `smart_rule.dart` | `SmartRule` (source page + `FilterCriteria`) and `SmartPlaylist` (a permanent playlist with a rule, FR-17). |
 | `sort_option.dart` | Enum of sort fields + direction. |
 | `playlist_draft.dart` | Name, image, tracks — used by the preview screen. |
 | `playback_state.dart` | Current track, position, playing/paused, device, context. |
@@ -209,7 +210,8 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lrc_parser.dart` | Parses LRC text into `LyricLine`s. |
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
 | `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
-| `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version, levels 1–5, permanent playlists). |
+| `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version 1–2, levels 1–5, permanent playlists and the rules of smart ones, FR-17.6). |
+| `smart_rule_codec.dart` | A smart playlist's rule as JSON, for `app_playlists.criteria` and the levels file (FR-17.1). |
 | `text_folder.dart` | Lower case without accents for searching ("sia" → "Sía"); used by Browse and the filter search. |
 | `facet_search.dart` | Filter values whose label contains the query, most frequent first (FR-5.7). |
 | `queue_locator.dart` | Finds the playing track in the queue from the last position: same, next, previous, forward, then from the start (FR-18.3, FR-18.4). |
@@ -233,7 +235,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `wikipedia/wikipedia_service.dart` | Artist summary through Wikidata or by title (English, then Spanish). |
 | `lrclib/lrclib_service.dart` | Lyrics lookup by track, artist, album, duration. |
 | `lrclib/lrclib_api_exception.dart` | LRCLIB error response (any status except 404). |
-| `local/app_database.dart` | drift database definition and migrations (`schemaVersion` 3: v2 Discover match cache, v3 forgets `sync_state` so the 300 px covers replace the old ones). |
+| `local/app_database.dart` | drift database definition and migrations (`schemaVersion` 4: v2 Discover match cache, v3 forgets `sync_state` so the 300 px covers replace the old ones, v4 adds the smart playlist columns to `app_playlists`). |
 | `local/tables.dart` | Tables: `tracks`, `artists`, `track_artists`, `artist_genres`, `track_levels`, `sync_state`, `lyrics_cache`, `palettes`, `settings`, `app_playlists`. |
 | `local/secure_storage_service.dart` | Stores tokens (`flutter_secure_storage`). |
 | `local/file_service.dart` | Pick/save JSON files (palettes, levels file): 1 MB limit, UTF-8 without BOM; pick JPEG/PNG images (playback cover, 20 MB limit). |

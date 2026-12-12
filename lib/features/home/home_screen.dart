@@ -165,8 +165,10 @@ class _Header extends StatelessWidget {
         action: IconButton.filled(
           tooltip: state.isPlaying ? l10n.pause : l10n.playAction,
           iconSize: 32,
-          onPressed: () async =>
-              _showError(context, await player.togglePlayPause()),
+          onPressed: () async {
+            final error = await player.togglePlayPause();
+            if (context.mounted) _showError(context, error);
+          },
           icon: Icon(state.isPlaying ? Icons.pause : Icons.play_arrow),
         ),
       );
@@ -184,7 +186,10 @@ class _Header extends StatelessWidget {
       action: IconButton.filled(
         tooltip: l10n.homeContinue,
         iconSize: 32,
-        onPressed: () async => _showError(context, await home.resume()),
+        onPressed: () async {
+          final error = await home.resume();
+          if (context.mounted) _showError(context, error);
+        },
         icon: const Icon(Icons.play_arrow),
       ),
     );
@@ -343,7 +348,10 @@ class _QuickActions extends StatelessWidget {
     Widget button(ShuffleMode mode, IconData icon, String label) {
       return FilledButton.tonalIcon(
         onPressed: vm.canShuffleMain
-            ? () async => _showError(context, await vm.shuffleMain(mode))
+            ? () async {
+                final error = await vm.shuffleMain(mode);
+                if (context.mounted) _showError(context, error);
+              }
             : null,
         icon: vm.starting == mode
             ? const SizedBox.square(
@@ -410,8 +418,7 @@ class _Summary extends StatelessWidget {
               _TopRow(
                 title: l10n.homeTopGenres,
                 items: vm.topGenres,
-                onOpen: (item) =>
-                    context.go(AppRoutes.genrePlaylist(item.id)),
+                onOpen: (item) => context.go(AppRoutes.genrePlaylist(item.id)),
               ),
             ],
             if (vm.topArtists.isNotEmpty) ...[
@@ -419,8 +426,7 @@ class _Summary extends StatelessWidget {
               _TopRow(
                 title: l10n.homeTopArtists,
                 items: vm.topArtists,
-                onOpen: (item) =>
-                    context.go(AppRoutes.artistPlaylist(item.id)),
+                onOpen: (item) => context.go(AppRoutes.artistPlaylist(item.id)),
                 withCover: true,
               ),
             ],

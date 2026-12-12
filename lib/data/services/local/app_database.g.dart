@@ -2892,8 +2892,54 @@ class $AppPlaylistsTable extends AppPlaylists
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _criteriaMeta = const VerificationMeta(
+    'criteria',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, kind, createdAt];
+  late final GeneratedColumn<String> criteria = GeneratedColumn<String>(
+    'criteria',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autoUpdateMeta = const VerificationMeta(
+    'autoUpdate',
+  );
+  @override
+  late final GeneratedColumn<bool> autoUpdate = GeneratedColumn<bool>(
+    'auto_update',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_update" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastEvaluatedAtMeta = const VerificationMeta(
+    'lastEvaluatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastEvaluatedAt =
+      GeneratedColumn<DateTime>(
+        'last_evaluated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    createdAt,
+    criteria,
+    autoUpdate,
+    lastEvaluatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2927,6 +2973,27 @@ class $AppPlaylistsTable extends AppPlaylists
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('criteria')) {
+      context.handle(
+        _criteriaMeta,
+        criteria.isAcceptableOrUnknown(data['criteria']!, _criteriaMeta),
+      );
+    }
+    if (data.containsKey('auto_update')) {
+      context.handle(
+        _autoUpdateMeta,
+        autoUpdate.isAcceptableOrUnknown(data['auto_update']!, _autoUpdateMeta),
+      );
+    }
+    if (data.containsKey('last_evaluated_at')) {
+      context.handle(
+        _lastEvaluatedAtMeta,
+        lastEvaluatedAt.isAcceptableOrUnknown(
+          data['last_evaluated_at']!,
+          _lastEvaluatedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2954,6 +3021,18 @@ class $AppPlaylistsTable extends AppPlaylists
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      criteria: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}criteria'],
+      ),
+      autoUpdate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_update'],
+      )!,
+      lastEvaluatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_evaluated_at'],
+      ),
     );
   }
 
@@ -2972,11 +3051,26 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
   final String name;
   final AppPlaylistKind kind;
   final DateTime createdAt;
+
+  /// Smart playlists (FR-17, schema 4): the `SmartRule` as JSON
+  /// (`SmartRuleCodec`); null for other playlists, including permanent
+  /// ones made before v1.3.
+  final String? criteria;
+
+  /// Adds new matching songs of the main playlist (FR-17.5).
+  final bool autoUpdate;
+
+  /// Tracks added to the main playlist after this were not checked yet
+  /// (FR-17.3).
+  final DateTime? lastEvaluatedAt;
   const AppPlaylistRow({
     required this.id,
     required this.name,
     required this.kind,
     required this.createdAt,
+    this.criteria,
+    required this.autoUpdate,
+    this.lastEvaluatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2989,6 +3083,13 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
       );
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || criteria != null) {
+      map['criteria'] = Variable<String>(criteria);
+    }
+    map['auto_update'] = Variable<bool>(autoUpdate);
+    if (!nullToAbsent || lastEvaluatedAt != null) {
+      map['last_evaluated_at'] = Variable<DateTime>(lastEvaluatedAt);
+    }
     return map;
   }
 
@@ -2998,6 +3099,13 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
       name: Value(name),
       kind: Value(kind),
       createdAt: Value(createdAt),
+      criteria: criteria == null && nullToAbsent
+          ? const Value.absent()
+          : Value(criteria),
+      autoUpdate: Value(autoUpdate),
+      lastEvaluatedAt: lastEvaluatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastEvaluatedAt),
     );
   }
 
@@ -3013,6 +3121,9 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
         serializer.fromJson<String>(json['kind']),
       ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      criteria: serializer.fromJson<String?>(json['criteria']),
+      autoUpdate: serializer.fromJson<bool>(json['autoUpdate']),
+      lastEvaluatedAt: serializer.fromJson<DateTime?>(json['lastEvaluatedAt']),
     );
   }
   @override
@@ -3025,6 +3136,9 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
         $AppPlaylistsTable.$converterkind.toJson(kind),
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'criteria': serializer.toJson<String?>(criteria),
+      'autoUpdate': serializer.toJson<bool>(autoUpdate),
+      'lastEvaluatedAt': serializer.toJson<DateTime?>(lastEvaluatedAt),
     };
   }
 
@@ -3033,11 +3147,19 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
     String? name,
     AppPlaylistKind? kind,
     DateTime? createdAt,
+    Value<String?> criteria = const Value.absent(),
+    bool? autoUpdate,
+    Value<DateTime?> lastEvaluatedAt = const Value.absent(),
   }) => AppPlaylistRow(
     id: id ?? this.id,
     name: name ?? this.name,
     kind: kind ?? this.kind,
     createdAt: createdAt ?? this.createdAt,
+    criteria: criteria.present ? criteria.value : this.criteria,
+    autoUpdate: autoUpdate ?? this.autoUpdate,
+    lastEvaluatedAt: lastEvaluatedAt.present
+        ? lastEvaluatedAt.value
+        : this.lastEvaluatedAt,
   );
   AppPlaylistRow copyWithCompanion(AppPlaylistsCompanion data) {
     return AppPlaylistRow(
@@ -3045,6 +3167,13 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
       name: data.name.present ? data.name.value : this.name,
       kind: data.kind.present ? data.kind.value : this.kind,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      criteria: data.criteria.present ? data.criteria.value : this.criteria,
+      autoUpdate: data.autoUpdate.present
+          ? data.autoUpdate.value
+          : this.autoUpdate,
+      lastEvaluatedAt: data.lastEvaluatedAt.present
+          ? data.lastEvaluatedAt.value
+          : this.lastEvaluatedAt,
     );
   }
 
@@ -3054,13 +3183,24 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('criteria: $criteria, ')
+          ..write('autoUpdate: $autoUpdate, ')
+          ..write('lastEvaluatedAt: $lastEvaluatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    kind,
+    createdAt,
+    criteria,
+    autoUpdate,
+    lastEvaluatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3068,7 +3208,10 @@ class AppPlaylistRow extends DataClass implements Insertable<AppPlaylistRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.kind == this.kind &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.criteria == this.criteria &&
+          other.autoUpdate == this.autoUpdate &&
+          other.lastEvaluatedAt == this.lastEvaluatedAt);
 }
 
 class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
@@ -3076,12 +3219,18 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
   final Value<String> name;
   final Value<AppPlaylistKind> kind;
   final Value<DateTime> createdAt;
+  final Value<String?> criteria;
+  final Value<bool> autoUpdate;
+  final Value<DateTime?> lastEvaluatedAt;
   final Value<int> rowid;
   const AppPlaylistsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.kind = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.criteria = const Value.absent(),
+    this.autoUpdate = const Value.absent(),
+    this.lastEvaluatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppPlaylistsCompanion.insert({
@@ -3089,6 +3238,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
     required String name,
     required AppPlaylistKind kind,
     required DateTime createdAt,
+    this.criteria = const Value.absent(),
+    this.autoUpdate = const Value.absent(),
+    this.lastEvaluatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -3099,6 +3251,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
     Expression<String>? name,
     Expression<String>? kind,
     Expression<DateTime>? createdAt,
+    Expression<String>? criteria,
+    Expression<bool>? autoUpdate,
+    Expression<DateTime>? lastEvaluatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3106,6 +3261,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
       if (name != null) 'name': name,
       if (kind != null) 'kind': kind,
       if (createdAt != null) 'created_at': createdAt,
+      if (criteria != null) 'criteria': criteria,
+      if (autoUpdate != null) 'auto_update': autoUpdate,
+      if (lastEvaluatedAt != null) 'last_evaluated_at': lastEvaluatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3115,6 +3273,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
     Value<String>? name,
     Value<AppPlaylistKind>? kind,
     Value<DateTime>? createdAt,
+    Value<String?>? criteria,
+    Value<bool>? autoUpdate,
+    Value<DateTime?>? lastEvaluatedAt,
     Value<int>? rowid,
   }) {
     return AppPlaylistsCompanion(
@@ -3122,6 +3283,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
       name: name ?? this.name,
       kind: kind ?? this.kind,
       createdAt: createdAt ?? this.createdAt,
+      criteria: criteria ?? this.criteria,
+      autoUpdate: autoUpdate ?? this.autoUpdate,
+      lastEvaluatedAt: lastEvaluatedAt ?? this.lastEvaluatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3143,6 +3307,15 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (criteria.present) {
+      map['criteria'] = Variable<String>(criteria.value);
+    }
+    if (autoUpdate.present) {
+      map['auto_update'] = Variable<bool>(autoUpdate.value);
+    }
+    if (lastEvaluatedAt.present) {
+      map['last_evaluated_at'] = Variable<DateTime>(lastEvaluatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3156,6 +3329,9 @@ class AppPlaylistsCompanion extends UpdateCompanion<AppPlaylistRow> {
           ..write('name: $name, ')
           ..write('kind: $kind, ')
           ..write('createdAt: $createdAt, ')
+          ..write('criteria: $criteria, ')
+          ..write('autoUpdate: $autoUpdate, ')
+          ..write('lastEvaluatedAt: $lastEvaluatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5966,6 +6142,9 @@ typedef $$AppPlaylistsTableCreateCompanionBuilder =
       required String name,
       required AppPlaylistKind kind,
       required DateTime createdAt,
+      Value<String?> criteria,
+      Value<bool> autoUpdate,
+      Value<DateTime?> lastEvaluatedAt,
       Value<int> rowid,
     });
 typedef $$AppPlaylistsTableUpdateCompanionBuilder =
@@ -5974,6 +6153,9 @@ typedef $$AppPlaylistsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<AppPlaylistKind> kind,
       Value<DateTime> createdAt,
+      Value<String?> criteria,
+      Value<bool> autoUpdate,
+      Value<DateTime?> lastEvaluatedAt,
       Value<int> rowid,
     });
 
@@ -6006,6 +6188,21 @@ class $$AppPlaylistsTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get criteria => $composableBuilder(
+    column: $table.criteria,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastEvaluatedAt => $composableBuilder(
+    column: $table.lastEvaluatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AppPlaylistsTableOrderingComposer
@@ -6036,6 +6233,21 @@ class $$AppPlaylistsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get criteria => $composableBuilder(
+    column: $table.criteria,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastEvaluatedAt => $composableBuilder(
+    column: $table.lastEvaluatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppPlaylistsTableAnnotationComposer
@@ -6058,6 +6270,19 @@ class $$AppPlaylistsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get criteria =>
+      $composableBuilder(column: $table.criteria, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastEvaluatedAt => $composableBuilder(
+    column: $table.lastEvaluatedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$AppPlaylistsTableTableManager
@@ -6095,12 +6320,18 @@ class $$AppPlaylistsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<AppPlaylistKind> kind = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> criteria = const Value.absent(),
+                Value<bool> autoUpdate = const Value.absent(),
+                Value<DateTime?> lastEvaluatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppPlaylistsCompanion(
                 id: id,
                 name: name,
                 kind: kind,
                 createdAt: createdAt,
+                criteria: criteria,
+                autoUpdate: autoUpdate,
+                lastEvaluatedAt: lastEvaluatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6109,12 +6340,18 @@ class $$AppPlaylistsTableTableManager
                 required String name,
                 required AppPlaylistKind kind,
                 required DateTime createdAt,
+                Value<String?> criteria = const Value.absent(),
+                Value<bool> autoUpdate = const Value.absent(),
+                Value<DateTime?> lastEvaluatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppPlaylistsCompanion.insert(
                 id: id,
                 name: name,
                 kind: kind,
                 createdAt: createdAt,
+                criteria: criteria,
+                autoUpdate: autoUpdate,
+                lastEvaluatedAt: lastEvaluatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

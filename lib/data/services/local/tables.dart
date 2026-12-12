@@ -156,6 +156,18 @@ class AppPlaylists extends Table {
   TextColumn get kind => textEnum<AppPlaylistKind>()();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Smart playlists (FR-17, schema 4): the `SmartRule` as JSON
+  /// (`SmartRuleCodec`); null for other playlists, including permanent
+  /// ones made before v1.3.
+  TextColumn get criteria => text().nullable()();
+
+  /// Adds new matching songs of the main playlist (FR-17.5).
+  BoolColumn get autoUpdate => boolean().withDefault(const Constant(false))();
+
+  /// Tracks added to the main playlist after this were not checked yet
+  /// (FR-17.3).
+  DateTimeColumn get lastEvaluatedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

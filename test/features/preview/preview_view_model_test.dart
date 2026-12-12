@@ -4,10 +4,12 @@ import 'package:playtier/data/repositories/library_repository.dart';
 import 'package:playtier/data/repositories/playback_repository.dart';
 import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/domain/engines/playlist_name_generator.dart';
+import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/playback_exception.dart';
 import 'package:playtier/domain/models/playlist_draft.dart';
 import 'package:playtier/domain/models/playlist_summary.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/smart_rule.dart';
 import 'package:playtier/domain/models/track.dart';
 import 'package:playtier/features/preview/preview_view_model.dart';
 
@@ -159,7 +161,14 @@ void main() {
 
   group('Permanent', () {
     test('creates the playlist with the name and tracks', () async {
-      when(() => playlists.createPermanent(any(), any())).thenAnswer(
+      when(
+        () => playlists.createPermanent(
+          any(),
+          any(),
+          rule: any(named: 'rule'),
+          autoUpdate: any(named: 'autoUpdate'),
+        ),
+      ).thenAnswer(
         (_) async => const Result.ok(
           PlaylistSummary(
             id: 'new1',
@@ -174,11 +183,12 @@ void main() {
       await vm.savePermanent();
 
       verify(
-        () => playlists.createPermanent('Rock', [
-          'spotify:track:1',
-          'spotify:track:2',
-          'spotify:track:3',
-        ]),
+        () => playlists.createPermanent(
+          'Rock',
+          ['spotify:track:1', 'spotify:track:2', 'spotify:track:3'],
+          rule: null,
+          autoUpdate: true,
+        ),
       ).called(1);
       verifyNever(() => playback.playList(any(), name: any(named: 'name')));
       expect(vm.outcome, PreviewOutcome.saved);
@@ -187,7 +197,14 @@ void main() {
     test(
       'a Discover draft is saved without touching the main playlist',
       () async {
-        when(() => playlists.createPermanent(any(), any())).thenAnswer(
+        when(
+          () => playlists.createPermanent(
+            any(),
+            any(),
+            rule: any(named: 'rule'),
+            autoUpdate: any(named: 'autoUpdate'),
+          ),
+        ).thenAnswer(
           (_) async => const Result.ok(
             PlaylistSummary(
               id: 'new2',
@@ -208,6 +225,7 @@ void main() {
           playlists: playlists,
         )..init();
 
+        expect(vm.canAutoUpdate, isFalse);
         await vm.savePermanent();
 
         expect(vm.outcome, PreviewOutcome.saved);
@@ -222,9 +240,59 @@ void main() {
       },
     );
 
+    test('a draft with a rule saves it as a smart playlist (FR-8.3)', () async {
+      when(
+        () => playlists.createPermanent(
+          any(),
+          any(),
+          rule: any(named: 'rule'),
+          autoUpdate: any(named: 'autoUpdate'),
+        ),
+      ).thenAnswer(
+        (_) async => const Result.ok(
+          PlaylistSummary(
+            id: 'new3',
+            name: 'Rock',
+            trackCount: 1,
+            type: PlaylistType.permanent,
+          ),
+        ),
+      );
+      final rule = SmartRule(
+        source: SmartRule.genre('rock'),
+        criteria: FilterCriteria(levels: {4, 5}),
+      );
+      final vm = PreviewViewModel(
+        draft: PlaylistDraft(name: 'Rock', tracks: [track('1')], rule: rule),
+        library: library,
+        playback: playback,
+        playlists: playlists,
+      )..init();
+      expect(vm.canAutoUpdate, isTrue);
+      expect(vm.autoUpdate, isTrue, reason: 'on by default');
+
+      vm.setAutoUpdate(false);
+      await vm.savePermanent();
+
+      verify(
+        () => playlists.createPermanent(
+          'Rock',
+          ['spotify:track:1'],
+          rule: rule,
+          autoUpdate: false,
+        ),
+      ).called(1);
+    });
+
     test('errors become a message', () async {
-      when(() => playlists.createPermanent(any(), any()))
-          .thenAnswer((_) async => Result.error(Exception('403')));
+      when(
+        () => playlists.createPermanent(
+          any(),
+          any(),
+          rule: any(named: 'rule'),
+          autoUpdate: any(named: 'autoUpdate'),
+        ),
+      ).thenAnswer((_) async => Result.error(Exception('403')));
 
       final vm = create();
       await vm.savePermanent();

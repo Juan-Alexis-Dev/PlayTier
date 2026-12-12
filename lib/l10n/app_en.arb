@@ -788,5 +788,7 @@
   },
   "homeSummaryTitle": "Your main playlist",
   "homeTopGenres": "Top genres",
-  "homeTopArtists": "Top artists"
+  "homeTopArtists": "Top artists",
+  "previewAutoUpdate": "Add new songs automatically",
+  "previewAutoUpdateSubtitle": "When saved as Permanent: songs you add to your main playlist that match it join this playlist."
 }

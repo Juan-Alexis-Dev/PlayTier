@@ -12,9 +12,8 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(disableAnimations: disableAnimations),
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: disableAnimations),
             child: Scaffold(body: SingleChildScrollView(child: child)),
           ),
         ),
@@ -42,9 +41,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('no pulse when the system turns animations off', (
-    tester,
-  ) async {
+  testWidgets('no pulse when the system turns animations off', (tester) async {
     await pump(
       tester,
       const SkeletonParagraph(lines: 3),

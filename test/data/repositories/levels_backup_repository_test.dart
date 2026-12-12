@@ -7,9 +7,11 @@ import 'package:playtier/data/repositories/levels_file_exception.dart';
 import 'package:playtier/data/repositories/levels_repository.dart';
 import 'package:playtier/data/repositories/playlist_repository.dart';
 import 'package:playtier/data/services/local/file_service.dart';
+import 'package:playtier/domain/models/filter_criteria.dart';
 import 'package:playtier/domain/models/levels_backup.dart';
 import 'package:playtier/domain/models/like_level.dart';
 import 'package:playtier/domain/models/result.dart';
+import 'package:playtier/domain/models/smart_rule.dart';
 
 class MockLevels extends Mock implements LevelsRepository {}
 
@@ -43,6 +45,7 @@ void main() {
     registerFallbackValue(<String>[]);
     registerFallbackValue(<String, LikeLevel>{});
     registerFallbackValue(<BackupPlaylist>[]);
+    registerFallbackValue(<String, BackupSmart>{});
   });
 
   setUp(() {
@@ -66,6 +69,8 @@ void main() {
     when(() => playlists.findInLibrary(any())).thenAnswer(
       (_) async => const Result.ok([(id: 'alive', name: 'Alive now')]),
     );
+    when(() => playlists.getSmartPlaylists())
+        .thenAnswer((_) async => const Result.ok(<SmartPlaylist>[]));
   });
 
   void pick(String? text) {
@@ -102,6 +107,53 @@ void main() {
         {'id': 'known', 'name': 'Known'},
       ]);
       expect(json['exportedAt'], now.toUtc().toIso8601String());
+    });
+
+    test('smart playlists travel with their rule (FR-17.6)', () async {
+      final rule = SmartRule(
+        source: SmartRule.artist('a1'),
+        criteria: FilterCriteria(levels: {5}),
+      );
+      when(() => playlists.getSmartPlaylists()).thenAnswer(
+        (_) async => Result.ok([
+          (
+            id: 'known',
+            name: 'Known',
+            rule: rule,
+            autoUpdate: false,
+            lastEvaluatedAt: now,
+          ),
+        ]),
+      );
+      String? json;
+      when(
+        () => files.saveJson(
+          fileName: any(named: 'fileName'),
+          json: any(named: 'json'),
+          title: any(named: 'title'),
+        ),
+      ).thenAnswer((invocation) async {
+        json = invocation.namedArguments[#json] as String;
+        return '/home/me/l.json';
+      });
+
+      await repo.exportToFile();
+
+      final file = jsonDecode(json!) as Map<String, dynamic>;
+      expect(file['version'], 2);
+      expect(file['permanentPlaylists'], [
+        {
+          'id': 'known',
+          'name': 'Known',
+          'smart': {
+            'autoUpdate': false,
+            'rule': {
+              'source': 'artist:a1',
+              'levels': [5],
+            },
+          },
+        },
+      ]);
     });
 
     test('a database error is returned and nothing is saved', () async {
@@ -184,8 +236,10 @@ void main() {
       preview = ok(await repo.pickImport())!;
       when(() => levels.replaceLevels(any()))
           .thenAnswer((_) async => const Result.ok(1));
-      when(() => playlists.addPermanentPlaylists(any()))
-          .thenAnswer((_) async => const Result.ok(1));
+      when(
+        () =>
+            playlists.addPermanentPlaylists(any(), smart: any(named: 'smart')),
+      ).thenAnswer((_) async => const Result.ok(1));
     });
 
     test('replaces the levels and adds the playlists', () async {
@@ -195,8 +249,47 @@ void main() {
         () => levels.replaceLevels({'a': LikeLevel(5), 'gone': LikeLevel(3)}),
       ).called(1);
       verify(
-        () =>
-            playlists.addPermanentPlaylists([(id: 'alive', name: 'Alive now')]),
+        () => playlists.addPermanentPlaylists([
+          (id: 'alive', name: 'Alive now'),
+        ], smart: const {}),
+      ).called(1);
+    });
+
+    test('rules of the file go with the playlists they belong to', () async {
+      pick(
+        jsonEncode({
+          'app': 'PlayTier',
+          'version': 2,
+          'levels': {'a': 5},
+          'permanentPlaylists': [
+            {
+              'id': 'alive',
+              'name': 'Alive',
+              'smart': {
+                'autoUpdate': true,
+                'rule': {'source': 'liked'},
+              },
+            },
+          ],
+        }),
+      );
+      final smartPreview = ok(await repo.pickImport())!;
+
+      await repo.applyImport(smartPreview);
+
+      verify(
+        () => playlists.addPermanentPlaylists(
+          [(id: 'alive', name: 'Alive now')],
+          smart: {
+            'alive': (
+              rule: SmartRule(
+                source: SmartRule.liked,
+                criteria: FilterCriteria.empty,
+              ),
+              autoUpdate: true,
+            ),
+          },
+        ),
       ).called(1);
     });
 
@@ -205,7 +298,10 @@ void main() {
           .thenAnswer((_) async => Result.error(Exception('db')));
 
       expect(await repo.applyImport(preview), isA<Error<int>>());
-      verifyNever(() => playlists.addPermanentPlaylists(any()));
+      verifyNever(
+        () =>
+            playlists.addPermanentPlaylists(any(), smart: any(named: 'smart')),
+      );
     });
   });
 

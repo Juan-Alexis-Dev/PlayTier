@@ -117,6 +117,19 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     ),
                     style: textTheme.bodyMedium,
                   ),
+                  if (vm.canAutoUpdate) ...[
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: SwitchListTile(
+                        secondary: const Icon(Icons.auto_mode),
+                        title: Text(l10n.previewAutoUpdate),
+                        subtitle: Text(l10n.previewAutoUpdateSubtitle),
+                        value: vm.autoUpdate,
+                        onChanged: vm.busy ? null : vm.setAutoUpdate,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
