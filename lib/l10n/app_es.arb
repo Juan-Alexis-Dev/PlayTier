@@ -359,5 +359,6 @@
   "homeTopGenres": "Géneros principales",
   "homeTopArtists": "Artistas principales",
   "previewAutoUpdate": "Agregar canciones nuevas automáticamente",
-  "previewAutoUpdateSubtitle": "Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist."
+  "previewAutoUpdateSubtitle": "Al guardarla como Permanente: las canciones que agregues a tu playlist principal y coincidan se sumarán a esta playlist.",
+  "smartAdded": "{count, plural, =1{1 canción agregada a {name}} other{{count} canciones agregadas a {name}}}"
 }

@@ -211,6 +211,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `lyrics_sync.dart` | Finds the current line for a playback position. |
 | `palette_validator.dart` | Validates imported palette JSON (hex, fields, version, WCAG contrast) and encodes palettes for export. |
 | `levels_backup_codec.dart` | Encodes/decodes and validates the levels file (FR-3.5: app, version 1–2, levels 1–5, permanent playlists and the rules of smart ones, FR-17.6). |
+| `smart_playlist_planner.dart` | Which new songs of the main playlist join a smart playlist, and up to when they are judged (FR-17.2, FR-17.3). |
 | `smart_rule_codec.dart` | A smart playlist's rule as JSON, for `app_playlists.criteria` and the levels file (FR-17.1). |
 | `text_folder.dart` | Lower case without accents for searching ("sia" → "Sía"); used by Browse and the filter search. |
 | `facet_search.dart` | Filter values whose label contains the query, most frequent first (FR-5.7). |
@@ -256,6 +257,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `levels_file_exception.dart` | Refused levels file, with every error for the UI. |
 | `playlist_repository.dart` | User/app playlists for Home, create permanent playlists, write the playback playlist, remove a track from a playlist; permanent playlists for the levels file (list, check in Spotify, add). |
 | `playback_repository.dart` | Wraps `PlaybackService`; play list / play tracks / play shuffled, one at a time with start check; round regeneration; add to queue (shuffle keeps going); jump to a queue position; position stream. Tells `PlayQueueRepository` what it starts. |
+| `smart_playlist_repository.dart` | Adds new matching songs to smart playlists after the library changes (FR-17.2); `additions` feeds the notice in the tab shell (`features/smart/smart_notices.dart`). |
 | `play_queue_repository.dart` | Queue sheet data (FR-18): what PlayTier started, followed with the player state (0 calls, only while logged in), saved in `settings` (`play_queue`, `play_queue_cursor`, `play_queue_queued`). |
 | `playback_cover_repository.dart` | Cover of the playback playlist: default asset or imported image (`CoverEncoder`), uploaded once per playlist/cover. |
 | `discover_parameter_repository.dart` | Own-parameter suggestions outside the library: artist search (cache 20 queries × 10 min) + genre list. |

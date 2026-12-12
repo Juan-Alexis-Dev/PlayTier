@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/player/mini_player.dart';
 import '../../l10n/l10n.dart';
+import '../../features/smart/smart_notices.dart';
 
 /// Hosts the 5 tabs: bottom bar on narrow screens, navigation rail on wide
 /// ones, plus the [MiniPlayer] (above the bar on phones, along the bottom
@@ -56,6 +57,16 @@ class AdaptiveShell extends StatelessWidget {
     final index = navigationShell.currentIndex;
     final destinations = _destinations(context.l10n);
 
+    // One notice listener for both layouts: resizing the window does not
+    // start it again.
+    return SmartNotices(child: _layout(useRail, index, destinations));
+  }
+
+  Widget _layout(
+    bool useRail,
+    int index,
+    List<({IconData icon, IconData selected, String label})> destinations,
+  ) {
     if (useRail) {
       return Scaffold(
         body: Row(
