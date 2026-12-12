@@ -11,6 +11,7 @@ import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/playlist_summary.dart';
 import '../../domain/models/result.dart';
 import '../../shared/error_message.dart';
+import '../../l10n/app_text.dart';
 
 /// Settings → Account and Library (FR-1.5): log out, main playlist, Home
 /// playlists option and manual sync.
@@ -64,8 +65,8 @@ class LibrarySettingsViewModel extends ChangeNotifier {
   /// Downloads the main playlist even if its snapshot did not change.
   /// Returns a message for a snack bar.
   Future<String> syncNow() async {
-    if (_syncing) return 'Already syncing.';
-    return _sync(success: 'Main playlist synced.');
+    if (_syncing) return AppText.current.syncAlready;
+    return _sync(success: AppText.current.syncMainDone);
   }
 
   /// "Your playlists" in Home: only app playlists, or also the others.
@@ -109,7 +110,7 @@ class LibrarySettingsViewModel extends ChangeNotifier {
     _mainName = playlist.name;
     _notify();
 
-    return _sync(success: 'Main playlist: ${playlist.name}.');
+    return _sync(success: AppText.current.syncMainChanged(playlist.name));
   }
 
   /// Logs out. The router goes to onboarding; local data stays.
@@ -131,7 +132,7 @@ class LibrarySettingsViewModel extends ChangeNotifier {
         unawaited(_genres.enrichMissing());
         return success;
       case Error(:final error):
-        return describeError(error, fallback: 'Could not sync with Spotify.');
+        return describeError(error, fallback: AppText.current.errorSync);
     }
   }
 

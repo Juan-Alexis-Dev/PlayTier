@@ -204,5 +204,572 @@
   "onboardingPaletteSubtitle": "The app changes color right away. You can change it later.",
   "onboardingFinish": "Finish",
   "settingsLanguage": "Language",
-  "languageSystem": "System"
+  "languageSystem": "System",
+  "errorRateLimited": "{service} is limiting requests right now. Wait a few minutes and try again.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNetwork": "Could not reach the server. Check your internet connection and try again.",
+  "errorSessionExpired": "Your Spotify session expired. Log out and log in again in Settings.",
+  "errorListenBrainzToken": "ListenBrainz rejected your token. Paste it again in Settings → API keys (listenbrainz.org → Settings → User token).",
+  "errorPlaybackFailed": "Could not start playback.",
+  "errorNoDevice": "No active Spotify device. Open Spotify and try again.",
+  "errorSpotifyAppUnavailable": "Could not connect to the Spotify app. Open it and try again.",
+  "errorPremiumRequired": "Spotify rejected the request. A Premium account is required.",
+  "errorPlaybackRejected": "Spotify rejected the request. Make sure Spotify is open on that device and try again.",
+  "likeLevelOfMax": "Like level {level} of {max}",
+  "@likeLevelOfMax": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "paused": "Paused",
+  "playtierLogo": "PlayTier logo",
+  "apiSpotifyTitle": "Spotify Client ID",
+  "apiSpotifyPurpose": "PlayTier logs in and controls Spotify through your own Spotify developer app. It is free and you only set it up once. A Spotify Premium account is required.",
+  "apiSpotifyEffort": "Extra setup: about 5 minutes in the Spotify Developer Dashboard, then log in from PlayTier.",
+  "apiSpotifyUrlLabel": "Open the Spotify Developer Dashboard",
+  "apiSpotifyStep1": "Log in to the Dashboard with your Spotify account and tap \"Create app\". Any name and description work (e.g. \"PlayTier\").",
+  "apiSpotifyStep2": "In \"Which API/SDKs are you planning to use?\" check Web API and Android.",
+  "apiSpotifyStep3": "Add these three Redirect URIs, exactly as written:",
+  "apiSpotifyStep4": "Only if you use Android: in \"Android packages\" add the package name and the SHA-1 of the PlayTier release:",
+  "apiSpotifyStep5": "Save, open \"User Management\" and add the name and e-mail of your Spotify account (and of anyone else who will use your app, up to 5 people).",
+  "apiSpotifyStep6": "Copy the Client ID from \"Basic Information\" and paste it below. No Client Secret is needed.",
+  "apiCopyDesktop": "Linux and Windows",
+  "apiCopyPackage": "Package name",
+  "apiSpotifyFieldHint": "32 letters and numbers",
+  "apiListenBrainzTitle": "ListenBrainz token",
+  "apiListenBrainzPurpose": "Discover uses ListenBrainz to find new music from your artists and genres, music you could like and music outside your usual taste.",
+  "apiListenBrainzEffort": "Only log in: create a free account (or log in) and copy your token. No other setup.",
+  "apiListenBrainzUrlLabel": "Open ListenBrainz settings",
+  "apiListenBrainzStep1": "Log in to listenbrainz.org (it uses a free MusicBrainz account; create one if you have none).",
+  "apiListenBrainzStep2": "Open Settings and copy your \"User token\".",
+  "apiListenBrainzStep3": "Paste it below.",
+  "apiListenBrainzFieldHint": "Paste your ListenBrainz user token",
+  "apiListenBrainzMissing": "Without a token, Discover is not available (New music from your artists, from your genres, Music you could like, Music to try and your own artists and genres). Everything else works, and you can add it later in Settings → API keys.",
+  "apiKeySaveFailed": "Could not save the key. Try again.",
+  "apiKeyInvalidClientId": "This is not a Client ID: it has 32 letters and numbers (0–9, a–f). Copy it from your app in the Spotify Dashboard.",
+  "apiKeyTokenEmpty": "Paste your ListenBrainz token first.",
+  "apiKeyTokenRejected": "ListenBrainz did not accept this token. Copy it again from listenbrainz.org → Settings → User token.",
+  "apiKeyChangeAppTitle": "Use another Spotify app?",
+  "apiKeyChangeAppBody": "Your session belongs to the current Client ID, so you will be logged out and need to log in again. Your levels and playlists stay on this device.",
+  "apiKeySaveAndLogOut": "Save and log out",
+  "apiKeySaved": "{title} saved",
+  "@apiKeySaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "apiKeyRemoved": "{title} removed. {service} features are off.",
+  "@apiKeyRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "missingApiTitle": "{feature} needs a {title}",
+  "@missingApiTitle": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notNow": "Not now",
+  "missingApiAdd": "Add {service} key",
+  "@missingApiAdd": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "apiKeyRequired": "Required",
+  "apiKeyOptional": "Optional",
+  "apiKeyRequiredNotSet": "Required · not set",
+  "apiKeyOptionalNotSet": "Optional · not set: {service} features are off",
+  "@apiKeyOptionalNotSet": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "commonSave": "Save",
+  "showToken": "Show token",
+  "hideToken": "Hide token",
+  "copiedValue": "{label} copied",
+  "@copiedValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "copyValue": "Copy {label}",
+  "@copyValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsApiKeys": "API keys",
+  "settingsLikeLevels": "Like levels",
+  "settingsPlaybackCover": "Playback cover",
+  "settingsPalette": "Palette",
+  "settingsLyrics": "Lyrics",
+  "settingsShowLyrics": "Show lyrics",
+  "settingsShowLyricsSubtitle": "Lyrics button in Now Playing (synced lyrics from LRCLIB).",
+  "aboutUseSpotify": "Your playlists, track data and playback",
+  "aboutUseMusicBrainz": "Genres, artist search and links",
+  "aboutUseListenBrainz": "Discover: popular and similar music",
+  "aboutUseWikipedia": "Artist biographies (CC BY-SA)",
+  "aboutUseLrcLib": "Synced lyrics",
+  "aboutNotAffiliated": "Not affiliated with or endorsed by Spotify.",
+  "aboutApp": "About {name} {version}",
+  "@aboutApp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutSourceCode": "Source code",
+  "aboutDataFrom": "Data from {source}",
+  "@aboutDataFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLibrary": "Library",
+  "settingsMainPlaylist": "Main playlist",
+  "settingsNotSelected": "Not selected",
+  "settingsShowSpotifyPlaylists": "Show my other Spotify playlists in Home",
+  "settingsShowSpotifyPlaylistsSubtitle": "Off: only playlists created with PlayTier",
+  "settingsSyncNow": "Sync now",
+  "settingsLastSync": "Last sync: {date}",
+  "@settingsLastSync": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNever": "never",
+  "settingsAccount": "Account",
+  "settingsLogOutSpotify": "Log out of Spotify",
+  "settingsLogOutSubtitle": "Levels and settings stay on this device",
+  "errorLoadPlaylists": "Could not load your playlists.",
+  "settingsUseAsMainTitle": "Use \"{name}\" as main playlist?",
+  "@settingsUseAsMainTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUseAsMainBody": "Tracks that are not in it leave PlayTier, and their like levels are deleted. Export your like levels first if you may come back.",
+  "settingsChange": "Change",
+  "settingsLogOutTitle": "Log out?",
+  "settingsLogOutBody": "You will need to log in to Spotify again. Your levels, playlists and settings stay on this device.",
+  "settingsLogOut": "Log out",
+  "levelsExport": "Export like levels",
+  "levelsExportSubtitle": "Levels 2–5 and permanent playlists, to copy to another device",
+  "levelsImport": "Import like levels",
+  "levelsImportSubtitle": "Replaces the levels on this device",
+  "levelsImportTitle": "Import like levels?",
+  "levelsReplace": "Replace levels",
+  "levelsFile": "Levels file",
+  "commonOk": "OK",
+  "paletteImport": "Import palette",
+  "paletteImportSubtitle": "From a JSON file",
+  "paletteImported": "Imported",
+  "paletteBuiltIn": "Built-in",
+  "commonExport": "Export",
+  "commonDelete": "Delete",
+  "paletteFile": "Palette file",
+  "coverImport": "Import cover",
+  "coverCustom": "Your image (JPEG or PNG)",
+  "coverDefault": "Default cover · JPEG or PNG, cropped to a square",
+  "coverUseDefault": "Use default cover",
+  "savedTo": "Saved to {path}",
+  "@savedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsImported": "Levels imported: {count, plural, =1{1 track} other{{count} tracks}}.",
+  "@levelsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsPlaylistsAdded": "{count, plural, =1{1 playlist added.} other{{count} playlists added.}}",
+  "@levelsPlaylistsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsFileFrom": "File from {date}.",
+  "@levelsFileFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsWillGetLevel": "{count, plural, =1{1 track will get its level.} other{{count} tracks will get their level.}}",
+  "@levelsWillGetLevel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsSkippedTracks": "{count, plural, =1{1 track not in your main playlist (skipped).} other{{count} tracks not in your main playlist (skipped).}}",
+  "@levelsSkippedTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsOthersToOne": "Every other track goes back to level 1.",
+  "levelsPlaylistsUnchecked": "Permanent playlists could not be checked (no connection): only levels will be imported.",
+  "levelsPlaylistsToAdd": "{count, plural, =1{1 permanent playlist will be added: {names}.} other{{count} permanent playlists will be added: {names}.}}",
+  "@levelsPlaylistsToAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsPlaylistsKnown": "{count, plural, =1{1 permanent playlist already in PlayTier.} other{{count} permanent playlists already in PlayTier.}}",
+  "@levelsPlaylistsKnown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsPlaylistsMissing": "{count, plural, =1{1 permanent playlist no longer in Spotify (skipped).} other{{count} permanent playlists no longer in Spotify (skipped).}}",
+  "@levelsPlaylistsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelsError": "Something went wrong with the like levels.",
+  "syncAlready": "Already syncing.",
+  "syncMainDone": "Main playlist synced.",
+  "syncMainChanged": "Main playlist: {name}.",
+  "@syncMainChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSync": "Could not sync with Spotify.",
+  "coverUpdated": "Cover updated.",
+  "coverRestored": "Default cover restored.",
+  "coverInvalid": "Choose a JPEG or PNG image.",
+  "coverNeedsLogin": "Saved. Log out and log in again to let PlayTier change the cover in Spotify.",
+  "coverUploadLater": "Saved. It will be uploaded the next time you play something.",
+  "paletteImportedMessage": "Palette \"{name}\" imported.",
+  "@paletteImportedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paletteDeleteFailed": "Could not delete the palette.",
+  "paletteImportFailed": "Could not import the palette.",
+  "paletteExportFailed": "Could not export the palette.",
+  "fileTooLarge": "The file is too large.",
+  "fileNotText": "The file is not a text file.",
+  "fileIoError": "Could not read or save the file.",
+  "paletteExport": "Export palette",
+  "paletteNotJson": "The file is not valid JSON.",
+  "paletteBuiltInName": "\"{name}\" is a built-in palette. Rename it in the file.",
+  "@paletteBuiltInName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coverChooseImage": "Choose a cover image",
+  "filtersTitle": "Filters",
+  "commonClear": "Clear",
+  "filtersAlbums": "Albums",
+  "filtersNoMatchQuery": "No genre, artist or album matches \"{query}\".",
+  "@filtersNoMatchQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "filtersReleaseYear": "Release year",
+  "filtersNoTracks": "No tracks match",
+  "filtersShowTracks": "{count, plural, =1{Show 1 track} other{Show {count} tracks}}",
+  "@filtersShowTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersSearchHint": "Search genres, artists, albums",
+  "filtersClearSearch": "Clear search",
+  "filtersShowLess": "Show less",
+  "filtersShowAll": "Show all ({count})",
+  "@filtersShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersAnyYear": "Any year",
+  "filtersAnyTime": "Any time",
+  "filtersClearDateAdded": "Clear date added",
+  "previewPlaying": "Playing \"{name}\" in Spotify.",
+  "@previewPlaying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewSaved": "Saved \"{name}\" to your Spotify.",
+  "@previewSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removedTrack": "Removed \"{name}\".",
+  "@removedTrack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "previewTitle": "New playlist",
+  "previewName": "Name",
+  "previewNoTracks": "No tracks left.",
+  "previewTemporary": "Temporary",
+  "previewPermanent": "Permanent",
+  "previewCreateFailed": "Could not create the playlist in Spotify.",
+  "browseSearchGenres": "Search genres",
+  "browseSearchArtists": "Search artists",
+  "browseNoGenres": "No genres yet. They appear after syncing your main playlist from Home.",
+  "browseNoArtists": "No artists yet. They appear after syncing your main playlist from Home.",
+  "browseNoGenresMatch": "No genres match \"{query}\".",
+  "@browseNoGenresMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "browseNoArtistsMatch": "No artists match \"{query}\".",
+  "@browseNoArtistsMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "browseLoadFailed": "Could not load this page.",
+  "lyricsBack": "Back to the song",
+  "lyricsNothingPlaying": "Nothing is playing. Play a track to see its lyrics.",
+  "lyricsNone": "No lyrics available",
+  "lyricsFromLrcLib": "Lyrics from LRCLIB",
+  "lyricsLoadFailed": "Could not load the lyrics.",
+  "aboutTheTrack": "About the track",
+  "aboutTheArtist": "About {name}",
+  "@aboutTheArtist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutArtistFallback": "the artist",
+  "aboutNoDescription": "No description found for this track or artist.",
+  "readMoreWikipedia": "Read more on Wikipedia",
+  "moreOnMusicBrainz": "More on MusicBrainz",
+  "readMore": "Read more",
+  "aboutDetails": "Details",
+  "aboutReleased": "Released",
+  "aboutLoadFailed": "Could not load the track info.",
+  "devicePlayOn": "Play on",
+  "deviceNone": "No devices found. Open Spotify on the device you want to use and refresh.",
+  "devicePlayingNow": "Playing now",
+  "errorSaveLevel": "Could not save the level.",
+  "errorAddToMain": "Could not add the track to the main playlist.",
+  "showingSavedData": "{reason} Showing saved data.",
+  "@showingSavedData": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errorRemoveTrack": "Could not remove the track.",
+  "errorLoadPlaylist": "Could not load this playlist from Spotify.",
+  "onboardingLoginFailed": "Login failed. Please try again.",
+  "onboardingNoPlaylists": "You have no playlists of your own. Create one in Spotify and retry.",
+  "onboardingSaveFailed": "Could not save your choices.",
+  "discoverFromArtistsTitle": "New music from your artists",
+  "discoverFromArtistsDescription": "Popular tracks of your artists that you don't have yet.",
+  "discoverFromGenresTitle": "New music from your genres",
+  "discoverFromGenresDescription": "Tracks from the genres you listen to the most.",
+  "discoverYouCouldLikeTitle": "Music you could like",
+  "discoverYouCouldLikeDescription": "Similar artists and tracks, inside your taste.",
+  "discoverToTryTitle": "Music to try",
+  "discoverToTryDescription": "Popular music outside your usual genres.",
+  "discoverCustomTitle": "Own parameters",
+  "discoverCustomDescription": "Pick artists or genres to discover from.",
+  "discoverComingSoon": "Coming soon",
+  "discoverFeature": "Discover",
+  "discoverButton": "Discover",
+  "discoverWantNew": "Want new music? Try these:",
+  "discoverNeedsToken": "Discover needs a free ListenBrainz token.",
+  "discoverWorksWithout": "Search and every other feature work without it.",
+  "commonAdd": "Add",
+  "discoverError": "Could not get suggestions. Check your connection and try again.",
+  "discoverEmpty": "No new tracks found. Try another option.",
+  "discoverAnyParameter": "Add any artist or genre",
+  "paramArtist": "Artist",
+  "paramGenre": "Genre",
+  "searchDiscoverTitle": "Search & Discover",
+  "searchHint": "Search tracks, artists or albums",
+  "searchInThisPlaylist": "In this playlist",
+  "searchInMainPlaylist": "In main playlist",
+  "searchAddToThis": "Add to this playlist",
+  "searchAddToMain": "Add to main playlist",
+  "searchLoadMore": "Load more",
+  "searchHintTarget": "Search Spotify for tracks to add to this playlist.",
+  "searchHintMain": "Search Spotify by track, artist or album.",
+  "searchFailed": "Search failed. Check your connection and try again.",
+  "searchAddToPlaylistFailed": "Could not add the track to this playlist. Try again.",
+  "searchAddedNotMain": "Added to this playlist, but not to the main playlist.",
+  "searchAddFailed": "Could not add the track. Try again.",
+  "discoverWait": "Try again in {seconds} s",
+  "@discoverWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "discoverButtonWait": "Discover ({seconds} s)",
+  "@discoverButtonWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "discoverUpTo": "Up to {count} artists or genres",
+  "@discoverUpTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeItem": "Remove {name}",
+  "@removeItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addToTarget": "Add to {name}",
+  "@addToTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchTypeMore": "Type at least {count} characters.",
+  "@searchTypeMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNoResults": "No results for \"{query}\".",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAddedToMain": "Added \"{name}\" to your main playlist.",
+  "@searchAddedToMain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAddedTo": "Added \"{name}\" to \"{playlist}\".",
+  "@searchAddedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  }
 }

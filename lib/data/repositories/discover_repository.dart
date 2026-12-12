@@ -17,6 +17,8 @@ import '../services/musicbrainz/musicbrainz_api_exception.dart';
 import '../services/spotify/dto/spotify_playlist_item_dto.dart';
 import '../services/spotify/spotify_api_exception.dart';
 import '../services/spotify/spotify_api_service.dart';
+import '../../l10n/app_text.dart';
+import '../../l10n/discover_mode_text.dart';
 
 /// Shuffles [list] in place. Injected so tests can keep the order.
 typedef Shuffler = void Function(List<Object?> list);
@@ -374,7 +376,7 @@ class DiscoverRepository {
   }) async {
     if (artists.isEmpty && genres.isEmpty) {
       return Result.ok(
-        PlaylistDraft(name: DiscoverMode.custom.title, tracks: const []),
+        PlaylistDraft(name: DiscoverMode.custom.titleIn(AppText.current), tracks: const []),
       );
     }
     if (genres.isEmpty) {
@@ -403,7 +405,7 @@ class DiscoverRepository {
     if (byGenres case Error(:final error)) {
       // Rate limited in the genre part: keep the artist part.
       if (error is RateLimitedException && artistTracks.isNotEmpty) {
-        return Result.ok(artistDraft.copyWith(name: DiscoverMode.custom.title));
+        return Result.ok(artistDraft.copyWith(name: DiscoverMode.custom.titleIn(AppText.current)));
       }
       return Result.error(error);
     }
@@ -416,7 +418,7 @@ class DiscoverRepository {
 
     return Result.ok(
       PlaylistDraft(
-        name: DiscoverMode.custom.title,
+        name: DiscoverMode.custom.titleIn(AppText.current),
         tracks: interleave([artistTracks, genreTracks]),
         artistNames: {...artistDraft.artistNames, ...genreDraft.artistNames},
       ),
@@ -426,7 +428,7 @@ class DiscoverRepository {
   static Result<PlaylistDraft> _renamed(Result<PlaylistDraft> result) =>
       switch (result) {
         Ok(:final value) => Result.ok(
-          value.copyWith(name: DiscoverMode.custom.title),
+          value.copyWith(name: DiscoverMode.custom.titleIn(AppText.current)),
         ),
         Error() => result,
       };
@@ -768,7 +770,7 @@ class DiscoverRepository {
     return switch (matched) {
       Ok(:final value) => Result.ok(
         PlaylistDraft(
-          name: mode.title,
+          name: mode.titleIn(AppText.current),
           tracks: [for (final r in value) r.track],
           artistNames: artistNamesOf(value),
         ),

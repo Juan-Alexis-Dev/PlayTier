@@ -5,6 +5,7 @@ import '../../domain/models/result.dart';
 import '../services/listenbrainz/listenbrainz_service.dart';
 import '../services/local/secure_storage_service.dart';
 import 'api_key_exception.dart';
+import '../../l10n/app_text.dart';
 
 /// The user's API keys (Spotify Client ID, ListenBrainz token), kept in
 /// secure storage.
@@ -59,11 +60,8 @@ class ApiKeysRepository {
   Future<Result<void>> saveSpotifyClientId(String value) async {
     final id = value.trim();
     if (!ApiKeys.isValidSpotifyClientId(id)) {
-      return const Result.error(
-        ApiKeyException(
-          'This is not a Client ID: it has 32 letters and numbers (0–9, '
-          'a–f). Copy it from your app in the Spotify Dashboard.',
-        ),
+      return Result.error(
+        ApiKeyException(AppText.current.apiKeyInvalidClientId),
       );
     }
     try {
@@ -79,18 +77,13 @@ class ApiKeysRepository {
   Future<Result<void>> saveListenBrainzToken(String value) async {
     final token = value.trim();
     if (token.isEmpty) {
-      return const Result.error(
-        ApiKeyException('Paste your ListenBrainz token first.'),
-      );
+      return Result.error(ApiKeyException(AppText.current.apiKeyTokenEmpty));
     }
     try {
       final valid = await _listenBrainz?.validateToken(token) ?? true;
       if (!valid) {
-        return const Result.error(
-          ApiKeyException(
-            'ListenBrainz did not accept this token. Copy it again from '
-            'listenbrainz.org → Settings → User token.',
-          ),
+        return Result.error(
+          ApiKeyException(AppText.current.apiKeyTokenRejected),
         );
       }
       await _storage.write(listenBrainzStorageKey, token);

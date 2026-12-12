@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'search_view_model.dart';
 import 'widgets/search_panel.dart';
+import '../../l10n/l10n.dart';
 
 /// Playlist that "Add music" fills, passed to the route as `extra`.
 class AddMusicTarget {
@@ -35,7 +36,7 @@ class AddMusicScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Add to ${target.name}',
+          context.l10n.addToTarget(target.name),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

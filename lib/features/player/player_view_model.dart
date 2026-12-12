@@ -10,6 +10,7 @@ import '../../domain/models/playback_device.dart';
 import '../../domain/models/playback_state.dart';
 import '../../domain/models/result.dart';
 import '../../shared/playback_error_message.dart';
+import '../../l10n/app_text.dart';
 
 /// App-wide player state, shared by the mini-player and Now Playing.
 ///
@@ -188,7 +189,7 @@ class PlayerViewModel extends ChangeNotifier {
     final result = await _levels.setLevel(state.trackId, LikeLevel(value));
     return switch (result) {
       Ok() => null,
-      Error() => 'Could not save the level.',
+      Error() => AppText.current.errorSaveLevel,
     };
   }
 
@@ -207,7 +208,7 @@ class PlayerViewModel extends ChangeNotifier {
     notifyListeners();
     return switch (result) {
       Ok() => null,
-      Error() => 'Could not add the track to the main playlist.',
+      Error() => AppText.current.errorAddToMain,
     };
   }
 

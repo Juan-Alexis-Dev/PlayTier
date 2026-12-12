@@ -52,7 +52,8 @@ void main() {
       PlaybackCoverViewModel.errorText(
         const FileServiceException(FileErrorKind.tooLarge, 'Too large.'),
       ),
-      'Too large.',
+      // Shown in the app's language, from the kind (FR-20.2).
+      'The file is too large.',
     );
     expect(
       PlaybackCoverViewModel.errorText(

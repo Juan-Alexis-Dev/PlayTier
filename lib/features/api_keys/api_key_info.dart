@@ -2,6 +2,7 @@ import '../../app/app_info.dart';
 import '../../app/config.dart';
 import '../../data/repositories/api_key_exception.dart';
 import '../../domain/models/api_kind.dart';
+import '../../l10n/app_text.dart';
 import '../../shared/error_message.dart';
 
 /// A value the user copies into a website (a redirect URI, the package
@@ -53,116 +54,81 @@ class ApiKeyInfo {
   /// What stops working without it (optional keys only).
   final String? missingWarning;
 
+  /// The texts of [kind] in the app's language.
   static ApiKeyInfo of(ApiKind kind) => switch (kind) {
     ApiKind.spotify => spotify,
     ApiKind.listenBrainz => listenBrainz,
   };
 
-  static const spotify = ApiKeyInfo._(
-    kind: ApiKind.spotify,
-    title: 'Spotify Client ID',
-    service: 'Spotify',
-    purpose:
-        'PlayTier logs in and controls Spotify through your own '
-        'Spotify developer app. It is free and you only set it up once. '
-        'A Spotify Premium account is required.',
-    effort:
-        'Extra setup: about 5 minutes in the Spotify Developer '
-        'Dashboard, then log in from PlayTier.',
-    url: 'https://developer.spotify.com/dashboard',
-    urlLabel: 'Open the Spotify Developer Dashboard',
-    steps: [
-      (
-        text:
-            'Log in to the Dashboard with your Spotify account and tap '
-            '"Create app". Any name and description work (e.g. "PlayTier").',
-        copy: [],
-      ),
-      (
-        text:
-            'In "Which API/SDKs are you planning to use?" check Web API '
-            'and Android.',
-        copy: [],
-      ),
-      (
-        text: 'Add these three Redirect URIs, exactly as written:',
-        copy: [
-          (
-            label: 'Linux and Windows',
-            value: AppConfig.defaultRedirectUriDesktop,
-          ),
-          (label: 'Android', value: AppConfig.defaultRedirectUriAndroid),
-          (
-            label: 'Android (App Remote)',
-            value: AppConfig.defaultRedirectUriAppRemote,
-          ),
-        ],
-      ),
-      (
-        text:
-            'Only if you use Android: in "Android packages" add the '
-            'package name and the SHA-1 of the PlayTier release:',
-        copy: [
-          (label: 'Package name', value: AppInfo.androidPackage),
-          (label: 'SHA-1', value: AppInfo.androidReleaseSha1),
-        ],
-      ),
-      (
-        text:
-            'Save, open "User Management" and add the name and e-mail of '
-            'your Spotify account (and of anyone else who will use your '
-            'app, up to 5 people).',
-        copy: [],
-      ),
-      (
-        text:
-            'Copy the Client ID from "Basic Information" and paste it '
-            'below. No Client Secret is needed.',
-        copy: [],
-      ),
-    ],
-    fieldLabel: 'Client ID',
-    fieldHint: '32 letters and numbers',
-    missingWarning: null,
-  );
+  static ApiKeyInfo get spotify {
+    final t = AppText.current;
+    return ApiKeyInfo._(
+      kind: ApiKind.spotify,
+      title: t.apiSpotifyTitle,
+      service: 'Spotify',
+      purpose: t.apiSpotifyPurpose,
+      effort: t.apiSpotifyEffort,
+      url: 'https://developer.spotify.com/dashboard',
+      urlLabel: t.apiSpotifyUrlLabel,
+      steps: [
+        (text: t.apiSpotifyStep1, copy: []),
+        (text: t.apiSpotifyStep2, copy: []),
+        (
+          text: t.apiSpotifyStep3,
+          copy: [
+            (
+              label: t.apiCopyDesktop,
+              value: AppConfig.defaultRedirectUriDesktop,
+            ),
+            (label: 'Android', value: AppConfig.defaultRedirectUriAndroid),
+            (
+              label: 'Android (App Remote)',
+              value: AppConfig.defaultRedirectUriAppRemote,
+            ),
+          ],
+        ),
+        (
+          text: t.apiSpotifyStep4,
+          copy: [
+            (label: t.apiCopyPackage, value: AppInfo.androidPackage),
+            (label: 'SHA-1', value: AppInfo.androidReleaseSha1),
+          ],
+        ),
+        (text: t.apiSpotifyStep5, copy: []),
+        (text: t.apiSpotifyStep6, copy: []),
+      ],
+      fieldLabel: 'Client ID',
+      fieldHint: t.apiSpotifyFieldHint,
+      missingWarning: null,
+    );
+  }
 
-  static const listenBrainz = ApiKeyInfo._(
-    kind: ApiKind.listenBrainz,
-    title: 'ListenBrainz token',
-    service: 'ListenBrainz',
-    purpose:
-        'Discover uses ListenBrainz to find new music from your '
-        'artists and genres, music you could like and music outside your '
-        'usual taste.',
-    effort:
-        'Only log in: create a free account (or log in) and copy your '
-        'token. No other setup.',
-    url: 'https://listenbrainz.org/settings/',
-    urlLabel: 'Open ListenBrainz settings',
-    steps: [
-      (
-        text:
-            'Log in to listenbrainz.org (it uses a free MusicBrainz '
-            'account; create one if you have none).',
-        copy: [],
-      ),
-      (text: 'Open Settings and copy your "User token".', copy: []),
-      (text: 'Paste it below.', copy: []),
-    ],
-    fieldLabel: 'User token',
-    fieldHint: 'Paste your ListenBrainz user token',
-    missingWarning:
-        'Without a token, Discover is not available (New music '
-        'from your artists, from your genres, Music you could like, Music '
-        'to try and your own artists and genres). Everything else works, '
-        'and you can add it later in Settings → API keys.',
-  );
+  static ApiKeyInfo get listenBrainz {
+    final t = AppText.current;
+    return ApiKeyInfo._(
+      kind: ApiKind.listenBrainz,
+      title: t.apiListenBrainzTitle,
+      service: 'ListenBrainz',
+      purpose: t.apiListenBrainzPurpose,
+      effort: t.apiListenBrainzEffort,
+      url: 'https://listenbrainz.org/settings/',
+      urlLabel: t.apiListenBrainzUrlLabel,
+      steps: [
+        (text: t.apiListenBrainzStep1, copy: []),
+        (text: t.apiListenBrainzStep2, copy: []),
+        (text: t.apiListenBrainzStep3, copy: []),
+      ],
+      fieldLabel: 'User token',
+      fieldHint: t.apiListenBrainzFieldHint,
+      missingWarning: t.apiListenBrainzMissing,
+    );
+  }
 }
 
 /// Text for a key that could not be saved.
 String apiKeyErrorText(Exception error) => switch (error) {
   ApiKeyException(:final message) => message,
-  _ => describeError(error, fallback: 'Could not save the key. Try again.'),
+  _ => describeError(error, fallback: AppText.current.apiKeySaveFailed),
 };
 
 /// The key with all but its last 4 characters hidden.

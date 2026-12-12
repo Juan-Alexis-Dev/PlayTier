@@ -5,6 +5,7 @@ import '../services/local/file_service.dart';
 import 'levels_file_exception.dart';
 import 'levels_repository.dart';
 import 'playlist_repository.dart';
+import '../../l10n/app_text.dart';
 
 /// What an import will do, shown before applying it (FR-3.5).
 typedef LevelsImportPreview = ({
@@ -63,7 +64,7 @@ class LevelsBackupRepository {
         ),
       );
       final saved = await _files.saveJson(
-        title: 'Export like levels',
+        title: AppText.current.levelsExport,
         fileName: fileNameFor(now),
         json: text,
       );
@@ -77,7 +78,7 @@ class LevelsBackupRepository {
   /// cancelled; [LevelsFileException] when the file is refused.
   Future<Result<LevelsImportPreview?>> pickImport() async {
     try {
-      final file = await _files.pickJson(title: 'Import like levels');
+      final file = await _files.pickJson(title: AppText.current.levelsImport);
       if (file == null) return const Result.ok(null);
 
       final check = LevelsBackupCodec.decode(file.text);

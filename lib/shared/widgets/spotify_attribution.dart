@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../l10n/l10n.dart';
 
 /// "Open in Spotify" link for content that comes from Spotify (FR-12.2).
 class SpotifyAttribution extends StatelessWidget {
@@ -17,7 +18,7 @@ class SpotifyAttribution extends StatelessWidget {
     return TextButton.icon(
       onPressed: () => open(url),
       icon: const Icon(Icons.open_in_new, size: 18),
-      label: const Text('Open in Spotify'),
+      label: Text(context.l10n.openInSpotify),
     );
   }
 }

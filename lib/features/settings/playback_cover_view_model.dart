@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../data/repositories/playback_cover_repository.dart';
 import '../../data/services/local/file_service_exception.dart';
 import '../../domain/models/result.dart';
+import '../../l10n/app_text.dart';
+import '../../shared/error_message.dart';
 
 /// Settings → Playback cover: shows the cover of "PlayTier — Playback",
 /// imports a JPEG/PNG and goes back to the default one.
@@ -45,7 +47,7 @@ class PlaybackCoverViewModel extends ChangeNotifier {
     _setBusy(false);
     return switch (result) {
       Ok(value: false) => null,
-      Ok() => 'Cover updated.',
+      Ok() => AppText.current.coverUpdated,
       Error(:final error) => errorText(error),
     };
   }
@@ -58,20 +60,19 @@ class PlaybackCoverViewModel extends ChangeNotifier {
     await load();
     _setBusy(false);
     return switch (result) {
-      Ok() => 'Default cover restored.',
+      Ok() => AppText.current.coverRestored,
       Error(:final error) => errorText(error),
     };
   }
 
   @visibleForTesting
   static String errorText(Object error) => switch (error) {
-    FileServiceException(:final message) => message,
+    final FileServiceException e => fileErrorText(e),
     CoverException(kind: CoverErrorKind.invalidImage) =>
-      'Choose a JPEG or PNG image.',
+      AppText.current.coverInvalid,
     CoverException(kind: CoverErrorKind.missingPermission) =>
-      'Saved. Log out and log in again to let PlayTier change the '
-          'cover in Spotify.',
-    _ => 'Saved. It will be uploaded the next time you play something.',
+      AppText.current.coverNeedsLogin,
+    _ => AppText.current.coverUploadLater,
   };
 
   void _setBusy(bool value) {
