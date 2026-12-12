@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/cover_image.dart';
 import '../../../shared/widgets/cover_mosaic.dart';
+import '../../../l10n/l10n.dart';
 
 /// Cover, name and "N tracks · duration". Side by side on wide screens,
 /// stacked and centered on narrow ones. With [coverUrls] the cover is a
@@ -14,7 +15,7 @@ class PlaylistHeader extends StatelessWidget {
     required this.totalDuration,
     this.coverUrl,
     this.coverUrls = const [],
-    this.label = 'Playlist',
+    this.label,
   });
 
   final String name;
@@ -23,8 +24,8 @@ class PlaylistHeader extends StatelessWidget {
   final String? coverUrl;
   final List<String> coverUrls;
 
-  /// Small text above the name ("Playlist", "Genre", "Artist").
-  final String label;
+  /// Small text above the name ("Genre", "Artist"); "Playlist" when null.
+  final String? label;
 
   static String _formatTotal(Duration d) {
     final hours = d.inHours;
@@ -35,7 +36,11 @@ class PlaylistHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final subtitle = '$trackCount tracks · ${_formatTotal(totalDuration)}';
+    final l10n = context.l10n;
+    final subtitle = l10n.playlistHeaderSubtitle(
+      trackCount,
+      _formatTotal(totalDuration),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -49,7 +54,10 @@ class PlaylistHeader extends StatelessWidget {
               ? CrossAxisAlignment.start
               : CrossAxisAlignment.center,
           children: [
-            Text(label, style: textTheme.labelLarge),
+            Text(
+              label ?? l10n.playlistKindPlaylist,
+              style: textTheme.labelLarge,
+            ),
             const SizedBox(height: 4),
             Text(
               name,

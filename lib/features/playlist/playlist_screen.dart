@@ -21,6 +21,7 @@ import 'widgets/playlist_header.dart';
 import 'widgets/sort_sheet.dart';
 import 'widgets/track_options_sheet.dart';
 import 'widgets/track_tile.dart';
+import '../../l10n/l10n.dart';
 
 /// Spotify-like playlist view: header, action row and track list.
 ///
@@ -69,18 +70,19 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           (p) => (trackId: p.state?.trackId, playing: p.isPlaying),
         );
     final currentIndex = vm.indexOfTrack(player.trackId);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
         actions: [
           if (currentIndex != null)
             IconButton(
-              tooltip: 'Show playing track',
+              tooltip: l10n.playlistShowPlaying,
               onPressed: () => _scrollToTrack(currentIndex, tracks.length),
               icon: const Icon(Icons.graphic_eq),
             ),
           IconButton(
-            tooltip: 'Check for changes',
+            tooltip: l10n.playlistCheckChanges,
             onPressed: vm.syncing ? null : vm.sync,
             icon: const Icon(Icons.refresh),
           ),
@@ -105,10 +107,10 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 coverUrl: vm.coverUrl,
                 coverUrls: vm.coverUrls,
                 label: vm.genre != null
-                    ? 'Genre'
+                    ? l10n.playlistKindGenre
                     : vm.artistId != null
-                    ? 'Artist'
-                    : 'Playlist',
+                    ? l10n.playlistKindArtist
+                    : l10n.playlistKindPlaylist,
                 trackCount: tracks.length,
                 totalDuration: vm.totalDuration,
               ),
@@ -250,6 +252,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     Track track,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final option = await TrackOptionsSheet.show(
       context,
       track: track,
@@ -265,12 +268,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       case SetLevelOption(:final level):
         message = await vm.setLevel(track, level);
       case AddToQueueOption():
-        message = await vm.addToQueue(track) ?? 'Added to queue.';
+        message = await vm.addToQueue(track) ?? l10n.playlistAddedToQueue;
       case RemoveOption():
         if (vm.isMain && !await _confirmRemoveFromMain(context, track)) {
           return;
         }
-        message = await vm.removeTrack(track) ?? 'Removed from ${vm.name}.';
+        message =
+            await vm.removeTrack(track) ?? l10n.playlistRemovedFrom(vm.name);
     }
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
@@ -280,23 +284,20 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   /// Removing from the main playlist also deletes the like level and
   /// takes the track out of Genres and Artists (FR-2.4): ask first.
   Future<bool> _confirmRemoveFromMain(BuildContext context, Track track) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove from main playlist?'),
-        content: Text(
-          '"${track.name}" will be removed from your main playlist in '
-          'Spotify, from its genre and artist playlists, and its like '
-          'level will be lost.',
-        ),
+        title: Text(l10n.playlistRemoveMainTitle),
+        content: Text(l10n.playlistRemoveMainBody(track.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(l10n.commonRemove),
           ),
         ],
       ),
@@ -307,40 +308,37 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   /// Empty list: filters with no match, levels hidden (Liked), nothing
   /// liked yet, an emptied virtual playlist or an empty playlist.
   Widget _emptyState(BuildContext context, PlaylistViewModel vm) {
+    final l10n = context.l10n;
     if (vm.totalCount > 0) {
       if (vm.isLiked && vm.shownLevels.isEmpty) {
-        return const EmptyState(
+        return EmptyState(
           icon: Icons.filter_alt_off,
-          message: 'Every level is hidden. Turn one on above.',
+          message: l10n.playlistEmptyLevelsHidden,
         );
       }
       return EmptyState(
         icon: Icons.filter_alt_off,
-        message: 'No tracks match these filters.',
-        actionLabel: vm.criteria.isEmpty ? null : 'Clear filters',
+        message: l10n.playlistEmptyNoMatch,
+        actionLabel: vm.criteria.isEmpty ? null : l10n.clearFilters,
         onAction: vm.criteria.isEmpty ? null : vm.clearFilters,
       );
     }
     if (vm.isLiked) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.star_border,
-        message:
-            'No liked tracks yet. Give a track 2 or more stars in Now '
-            'Playing or from its options.',
+        message: l10n.playlistEmptyLiked,
       );
     }
     if (vm.genre != null || vm.artistId != null) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.music_off,
-        message:
-            'No tracks left here. They were removed from the main '
-            'playlist.',
+        message: l10n.playlistEmptyVirtual,
       );
     }
     return EmptyState(
       icon: Icons.queue_music,
-      message: 'This playlist has no playable tracks yet.',
-      actionLabel: vm.canAddMusic ? 'Add music' : null,
+      message: l10n.playlistEmptyNoTracks,
+      actionLabel: vm.canAddMusic ? l10n.addMusic : null,
       onAction: vm.canAddMusic ? () => _addMusic(context, vm) : null,
     );
   }

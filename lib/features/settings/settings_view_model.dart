@@ -5,6 +5,7 @@ import '../../data/repositories/palette_import_exception.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/theme_repository.dart';
 import '../../data/services/local/file_service_exception.dart';
+import '../../domain/models/app_language.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/palette.dart';
 import '../../domain/models/result.dart';
@@ -27,6 +28,7 @@ class SettingsViewModel extends ChangeNotifier {
   List<Palette> _imported = const [];
   bool _onboardingDone = false;
   bool _lyricsEnabled = true;
+  AppLanguage _language = AppLanguage.system;
   bool _fileBusy = false;
 
   Palette get palette => _palette;
@@ -44,6 +46,9 @@ class SettingsViewModel extends ChangeNotifier {
   /// Shows the Lyrics button in Now Playing (FR-13).
   bool get lyricsEnabled => _lyricsEnabled;
 
+  /// Language of the app (FR-20.1).
+  AppLanguage get language => _language;
+
   /// Loads saved values. Call once at startup.
   Future<void> load() async {
     _imported = await _themes.getImported();
@@ -55,7 +60,16 @@ class SettingsViewModel extends ChangeNotifier {
             : PresetPalettes.byName(paletteName));
     _onboardingDone = await _repository.isOnboardingDone();
     _lyricsEnabled = await _repository.isLyricsEnabled();
+    _language = await _repository.getLanguage();
     notifyListeners();
+  }
+
+  /// Applies [language] at once and saves it (FR-20.1).
+  Future<void> setLanguage(AppLanguage language) async {
+    if (language == _language) return;
+    _language = language;
+    notifyListeners();
+    await _repository.setLanguage(language);
   }
 
   /// Applies [palette] immediately without saving it (onboarding preview).

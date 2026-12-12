@@ -1,3 +1,4 @@
+import '../../domain/models/app_language.dart';
 import '../../domain/models/home_playlists_option.dart';
 import '../../domain/models/shuffle_mode.dart';
 import '../../domain/models/sort_option.dart';
@@ -19,6 +20,7 @@ class SettingsRepository {
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
+  static const _languageKey = 'language';
   static const _playlistSortPrefix = 'playlist_sort:';
 
   Future<String?> getMainPlaylistId() => _get(_mainPlaylistIdKey);
@@ -95,6 +97,14 @@ class SettingsRepository {
 
   Future<void> setShuffleMode(ShuffleMode mode) =>
       _set(_shuffleModeKey, mode.name);
+
+  /// Language chosen in Settings (FR-20.1); the device's by default.
+  Future<AppLanguage> getLanguage() async =>
+      AppLanguage.values.asNameMap()[await _get(_languageKey)] ??
+      AppLanguage.system;
+
+  Future<void> setLanguage(AppLanguage language) =>
+      _set(_languageKey, language.name);
 
   /// Sort order saved for the playlist view [key] (FR-5.6); null keeps
   /// the playlist's own order. Saved as `field:direction`.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/track.dart';
 import '../../../shared/widgets/cover_image.dart';
 import '../../../shared/widgets/now_playing_indicator.dart';
+import '../../../l10n/l10n.dart';
 
 /// One row of the track list: cover, name, artists, like level badge and
 /// duration.
@@ -81,13 +82,13 @@ class TrackTile extends StatelessWidget {
           Text(_formatDuration(track.duration)),
           if (onRemove != null)
             IconButton(
-              tooltip: 'Remove',
+              tooltip: context.l10n.commonRemove,
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: onRemove,
             ),
           if (onMore != null)
             IconButton(
-              tooltip: 'More options',
+              tooltip: context.l10n.moreOptions,
               icon: const Icon(Icons.more_vert),
               onPressed: onMore,
             ),
@@ -146,7 +147,7 @@ class _LevelBadge extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Tooltip(
-      message: 'Level $level',
+      message: context.l10n.levelN(level),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

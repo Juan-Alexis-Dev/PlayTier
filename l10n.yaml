@@ -1,0 +1,11 @@
+# gen-l10n (FR-20): `flutter gen-l10n`, or automatically on `flutter pub get`
+# because pubspec.yaml has `generate: true`. Generated files live next to the
+# ARB files and are committed.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+# Flutter 3.50.0/3.50.1 still generate `flutter_localizations` delegates
+# (issue 191072); app.dart uses material_ui's delegates instead. Remove this
+# line after upgrading to Flutter 3.50.2 or later.
+header: '// ignore_for_file: deprecated_member_use'
