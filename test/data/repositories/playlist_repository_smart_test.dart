@@ -60,7 +60,13 @@ void main() {
     expect(smart.name, 'good kid');
     expect(smart.rule, rule);
     expect(smart.autoUpdate, isTrue);
-    expect(smart.lastEvaluatedAt!.isBefore(before), isFalse);
+    // The database keeps whole seconds.
+    expect(
+      smart.lastEvaluatedAt!.isBefore(
+        before.subtract(const Duration(seconds: 1)),
+      ),
+      isFalse,
+    );
   });
 
   test('"Add new songs automatically" off keeps the rule', () async {
