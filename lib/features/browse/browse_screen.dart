@@ -5,10 +5,10 @@ import '../../shared/widgets/card_grid.dart';
 import '../../shared/widgets/cover_mosaic.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_view.dart';
-import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/playlist_card.dart';
 import 'browse_view_model.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Content shown by [BrowseScreen].
 enum BrowseKind { genres, artists }
@@ -88,6 +88,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
   }
 
   Widget _content(BrowseViewModel vm, AppLocalizations l10n, IconData icon) {
+    if (vm.loading) {
+      return const SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        sliver: SkeletonCardGrid(),
+      );
+    }
     final message = _message(vm, l10n, icon);
     if (message != null) {
       return SliverPadding(
@@ -123,7 +129,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
   Widget? _message(BrowseViewModel vm, AppLocalizations l10n, IconData icon) {
     final genres = widget.kind == BrowseKind.genres;
     final error = vm.errorMessage;
-    if (vm.loading) return const LoadingView();
     if (error != null) return ErrorView(message: error);
     if (vm.totalCount == 0) {
       return EmptyState(

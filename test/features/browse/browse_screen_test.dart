@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:playtier/features/browse/browse_screen.dart';
 import 'package:playtier/features/browse/browse_view_model.dart';
+import 'package:playtier/shared/widgets/skeleton.dart';
 import 'package:provider/provider.dart';
 
 BrowseItem item(String name, {int count = 2}) =>
@@ -27,13 +28,14 @@ void main() {
     return source;
   }
 
-  testWidgets('shows a spinner, then the cards', (tester) async {
+  testWidgets('shows skeleton cards, then the cards', (tester) async {
     final source = await pumpScreen(tester);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SkeletonCard), findsWidgets);
 
     source.add([item('rock', count: 12), item('pop', count: 1)]);
     await tester.pump();
 
+    expect(find.byType(SkeletonCard), findsNothing);
     expect(find.text('rock'), findsOneWidget);
     expect(find.text('12 tracks'), findsOneWidget);
     expect(find.text('1 track'), findsOneWidget);

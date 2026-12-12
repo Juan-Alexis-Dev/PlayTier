@@ -351,5 +351,11 @@
   "settingsThemeMode": "Modo",
   "themeModeSystem": "Sistema",
   "themeModeLight": "Claro",
-  "themeModeDark": "Oscuro"
+  "themeModeDark": "Oscuro",
+  "loading": "Cargando",
+  "homeContinue": "Continuar",
+  "homeFrom": "De {name}",
+  "homeSummaryTitle": "Tu playlist principal",
+  "homeTopGenres": "Géneros principales",
+  "homeTopArtists": "Artistas principales"
 }

@@ -269,7 +269,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | Folder | Files | Notes |
 |---|---|---|
 | `onboarding/` | `onboarding_screen.dart`, `onboarding_view_model.dart` | Login → main playlist → Home option → palette. |
-| `home/` | `home_screen.dart`, `home_view_model.dart` | Main + Liked cards, "Your playlists" grid. |
+| `home/` | `home_screen.dart`, `home_view_model.dart` | Current track or "Continue" header, Main + Liked cards, quick Shuffle actions, main playlist summary (top genres and artists from the local streams), "Your playlists" grid. |
 | `playlist/` | `playlist_screen.dart`, `playlist_view_model.dart`, `widgets/` (`playlist_header.dart`, `action_row.dart`, `track_tile.dart`, `level_filter_bar.dart`) | One screen for main, liked, genre, artist and permanent playlists. |
 | `filters/` | `filter_sheet.dart`, `filter_view_model.dart` | Multi-filter panel → preview. |
 | `preview/` | `preview_screen.dart`, `preview_view_model.dart` | Name, image, removable tracks, Temporary/Permanent. |
@@ -283,7 +283,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 `app_en.arb` (template) and `app_es.arb`; `flutter gen-l10n` (or `flutter pub get`, `generate: true`) writes `app_localizations*.dart` next to them (committed). `l10n.dart` exports them and adds `appLocalizationsDelegates` (the app's texts + `GlobalMaterialLocalizations.delegates` from material_ui; not `AppLocalizations.localizationsDelegates`, which still uses `flutter_localizations` on Flutter 3.50.1) and `context.l10n`, which falls back to English when a widget is built without the delegates (widget tests). Widgets read texts with `context.l10n.someKey`; ViewModels, repositories and helpers without a context use `AppText.current` (`app_text.dart`, updated in `MaterialApp.builder`, English by default so tests are unchanged). `discover_mode_text.dart` translates the Discover modes (the domain enum keeps English). Spotify data and genre names are never translated.
 
 ### `lib/shared/widgets/`
-Reusable UI: `level_stars.dart`, `now_playing_indicator.dart` (equalizer bars of the playing track, FR-11.11), `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`.
+Reusable UI: `level_stars.dart`, `now_playing_indicator.dart` (equalizer bars of the playing track, FR-11.11), `cover_image.dart` (disk-cached cover decoded at the size shown, NFR-11), `cover_mosaic.dart`, `card_grid.dart`, `spotify_attribution.dart`, `empty_state.dart`, `error_view.dart`, `loading_view.dart`, `skeleton.dart` (loading placeholders shaped like the content: `SkeletonTrackList`, `SkeletonCardGrid`, `SkeletonParagraph`, NFR-13).
 
 ### Outside `lib/`
 
