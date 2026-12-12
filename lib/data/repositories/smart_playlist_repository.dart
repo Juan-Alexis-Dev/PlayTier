@@ -161,8 +161,7 @@ class SmartPlaylistRepository {
         return;
       }
     }
-    await (_db.update(_db.appPlaylists)
-          ..where((p) => p.id.equals(playlist.id)))
+    await (_db.update(_db.appPlaylists)..where((p) => p.id.equals(playlist.id)))
         .write(AppPlaylistsCompanion(lastEvaluatedAt: Value(checkedUpTo)));
     if (plan.toAdd.isNotEmpty) {
       _additions.add((
