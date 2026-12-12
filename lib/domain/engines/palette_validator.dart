@@ -27,7 +27,9 @@ typedef PaletteCheck = ({Palette? palette, List<String> errors});
 /// `background`/`surface` at least [minTextContrast], checked with the
 /// dimmer secondary text ([secondaryTextColor]) so every text passes (this
 /// also keeps them dark, FR-15.1), and `lyricsHighlight` on the background
-/// at least [minHighlightContrast].
+/// at least [minHighlightContrast]. Overrides apply to dark mode only;
+/// light mode is generated from the seed, which is readable with any seed
+/// (checked in `palette_contrast_test.dart`).
 abstract final class PaletteValidator {
   static const version = 1;
   static const maxNameLength = 40;

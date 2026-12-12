@@ -166,7 +166,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `dependencies.dart` | Creates services and repositories, chooses the `PlaybackService` per platform, returns the provider list. |
 | `config.dart` | `AppConfig`: Spotify Client ID, redirect URIs, ListenBrainz token (`LISTENBRAINZ_TOKEN`), read from `--dart-define-from-file`. |
 | `app_info.dart` | App name, version and links (Settings → About). |
-| `theme/app_theme.dart` | Builds dark `ThemeData` from a `Palette` (`ColorScheme.fromSeed` + overrides). |
+| `theme/app_theme.dart` | Builds `ThemeData` from a `Palette`: `dark` (`ColorScheme.fromSeed` + overrides) and `light` (seed only, FR-15.1); `app.dart` picks one with `themeMode`. |
 | `theme/preset_palettes.dart` | The 5 built-in palettes (green, purple, blue, amber, coral). |
 | `shell/adaptive_shell.dart` | Bottom navigation bar on narrow screens, `NavigationRail` on wide screens; hosts the mini-player. |
 
@@ -181,6 +181,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `playlist_summary.dart` | Id, name, cover, track count, type (main, liked, genre, artist, permanent). |
 | `like_level.dart` | Value 1–5 with validation. |
 | `app_language.dart` | Language chosen in Settings: system, Spanish, English (FR-20.1); saved in `settings` (`language`). |
+| `app_theme_mode.dart` | Mode chosen in Settings: system, light, dark (FR-15.1); saved in `settings` (`theme_mode`). |
 | `shuffle_mode.dart` | Shuffle mode: normal (each track once) or by levels (FR-4.8). The last one used is saved in `settings` (`shuffle_mode`). |
 | `filter_criteria.dart` | Selected genres, artists, albums, levels, year range, date-added range. |
 | `sort_option.dart` | Enum of sort fields + direction. |

@@ -11,6 +11,7 @@ import '../../domain/models/palette.dart';
 import '../../domain/models/result.dart';
 import '../../l10n/app_text.dart';
 import '../../shared/error_message.dart';
+import '../../domain/models/app_theme_mode.dart';
 
 /// Outcome of an import/export for the View: a short [message], and
 /// whether it failed (shown as a dialog) or worked (a snack bar).
@@ -31,6 +32,7 @@ class SettingsViewModel extends ChangeNotifier {
   bool _onboardingDone = false;
   bool _lyricsEnabled = true;
   AppLanguage _language = AppLanguage.system;
+  AppThemeMode _themeMode = AppThemeMode.system;
   bool _fileBusy = false;
 
   Palette get palette => _palette;
@@ -51,6 +53,9 @@ class SettingsViewModel extends ChangeNotifier {
   /// Language of the app (FR-20.1).
   AppLanguage get language => _language;
 
+  /// Light, dark or the device's mode (FR-15.1).
+  AppThemeMode get themeMode => _themeMode;
+
   /// Loads saved values. Call once at startup.
   Future<void> load() async {
     _imported = await _themes.getImported();
@@ -63,6 +68,7 @@ class SettingsViewModel extends ChangeNotifier {
     _onboardingDone = await _repository.isOnboardingDone();
     _lyricsEnabled = await _repository.isLyricsEnabled();
     _language = await _repository.getLanguage();
+    _themeMode = await _repository.getThemeMode();
     notifyListeners();
   }
 
@@ -72,6 +78,14 @@ class SettingsViewModel extends ChangeNotifier {
     _language = language;
     notifyListeners();
     await _repository.setLanguage(language);
+  }
+
+  /// Applies [mode] at once and saves it (FR-15.1).
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    if (mode == _themeMode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _repository.setThemeMode(mode);
   }
 
   /// Applies [palette] immediately without saving it (onboarding preview).
