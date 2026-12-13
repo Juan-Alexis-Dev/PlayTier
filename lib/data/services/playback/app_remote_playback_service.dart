@@ -50,6 +50,16 @@ class AppRemotePlaybackService implements PlaybackService {
   /// True after [transferTo]: play where the user chose, not on the phone.
   bool _keepDevice = false;
 
+  /// The App Remote gives `spotify:image:<id>`, not a URL; the same image
+  /// is at `https://i.scdn.co/image/<id>` (as the Web API returns it).
+  /// Null for anything else.
+  static String? coverUrlOf(String? imageUri) {
+    const prefix = 'spotify:image:';
+    if (imageUri == null || !imageUri.startsWith(prefix)) return null;
+    final id = imageUri.substring(prefix.length);
+    return id.isEmpty ? null : 'https://i.scdn.co/image/$id';
+  }
+
   static const _connectTimeout = Duration(seconds: 30);
   static const _authorizeTimeout = Duration(seconds: 90);
   static const _stateTimeout = Duration(seconds: 5);
@@ -322,6 +332,7 @@ class AppRemotePlaybackService implements PlaybackService {
       albumName: track.album.name ?? '',
       duration: Duration(milliseconds: track.duration),
       position: Duration(milliseconds: s.playbackPosition),
+      coverUrl: coverUrlOf(track.imageUri.raw),
       isPlaying: !s.isPaused,
       updatedAt: _clock(),
       isShuffling: s.playbackOptions.isShuffling,

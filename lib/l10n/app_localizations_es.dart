@@ -1412,4 +1412,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get smartShuffleFailed =>
       'No se pudieron obtener sugerencias: la ronda va por niveles.';
+
+  @override
+  String get widgetNothingPlaying => 'Sin reproducción';
+
+  @override
+  String get widgetNotInMain => 'No está en tu principal';
 }
