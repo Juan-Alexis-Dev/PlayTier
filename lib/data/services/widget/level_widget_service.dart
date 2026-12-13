@@ -2,19 +2,28 @@ import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
 
-/// What the home screen widget shows (FR-21.1): the current track (title
-/// and artists) and its level as 1–5 stars, or a short text when there
-/// are no stars to show.
+/// What the home screen widget shows (FR-21.1), laid out like the "Now
+/// playing" card at the top of Home: cover, "Now playing"/"Paused",
+/// title, artists, and the level as 1–5 stars (or a short text when there
+/// are no stars to show), on the same gradient.
 typedef LevelWidgetData = ({
+  /// "Now playing" or "Paused"; empty when nothing is playing.
+  String label,
+
   /// Empty when nothing is playing.
   String title,
   String artists,
+
+  /// The cover as a local file (the widget cannot download it), or null
+  /// for the placeholder.
+  String? coverPath,
 
   /// 1–5, or null to show [text] instead.
   int? stars,
   String text,
   String description,
-  int background,
+  int gradientStart,
+  int gradientEnd,
   int starOn,
   int starOff,
   int textColor,
@@ -51,12 +60,18 @@ class AndroidLevelWidgetService implements LevelWidgetService {
   @override
   Future<void> show(LevelWidgetData data) async {
     await Future.wait([
+      HomeWidget.saveWidgetData<String>('track_label', data.label),
       HomeWidget.saveWidgetData<String>('track_title', data.title),
       HomeWidget.saveWidgetData<String>('track_artists', data.artists),
+      HomeWidget.saveWidgetData<String>('cover_path', data.coverPath ?? ''),
       HomeWidget.saveWidgetData<int>('level_stars', data.stars ?? 0),
       HomeWidget.saveWidgetData<String>('level_text', data.text),
       HomeWidget.saveWidgetData<String>('level_description', data.description),
-      HomeWidget.saveWidgetData<int>('color_background', data.background),
+      HomeWidget.saveWidgetData<int>(
+        'color_gradient_start',
+        data.gradientStart,
+      ),
+      HomeWidget.saveWidgetData<int>('color_gradient_end', data.gradientEnd),
       HomeWidget.saveWidgetData<int>('color_star_on', data.starOn),
       HomeWidget.saveWidgetData<int>('color_star_off', data.starOff),
       HomeWidget.saveWidgetData<int>('color_text', data.textColor),

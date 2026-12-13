@@ -95,11 +95,13 @@ class _AppState extends State<App> {
     final repository = context.read<LevelWidgetRepository?>();
     if (repository == null) return;
     final colors = Theme.of(context).colorScheme;
+    // The same gradient and text color as Home's "Now playing" card.
     final value = (
-      background: colors.surfaceContainer.toARGB32(),
+      gradientStart: colors.primaryContainer.toARGB32(),
+      gradientEnd: colors.tertiaryContainer.toARGB32(),
       starOn: colors.primary.toARGB32(),
-      starOff: colors.outlineVariant.toARGB32(),
-      text: colors.onSurface.toARGB32(),
+      starOff: colors.onPrimaryContainer.withValues(alpha: 0.3).toARGB32(),
+      text: colors.onPrimaryContainer.toARGB32(),
     );
     // After the frame: no work for the platform channel during build.
     WidgetsBinding.instance.addPostFrameCallback(

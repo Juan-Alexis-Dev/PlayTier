@@ -29,15 +29,16 @@ class FakeWidget implements LevelWidgetService {
   Future<bool> launchedFromWidget() async => false;
 }
 
-PlaybackState playing(String id) => PlaybackState(
+PlaybackState playing(String id, {bool isPlaying = true}) => PlaybackState(
   trackUri: 'spotify:track:$id',
   trackName: 'Song $id',
   artistNames: const ['Muse', 'Guest'],
   albumName: '',
   duration: const Duration(minutes: 3),
   position: Duration.zero,
-  isPlaying: true,
+  isPlaying: isPlaying,
   updatedAt: DateTime(2026),
+  coverUrl: 'https://i.scdn.co/image/$id',
 );
 
 /// The Android widget shows the current track's level, on events only
@@ -48,6 +49,7 @@ void main() {
   late StreamController<Map<String, int>> levelChanges;
   late FakeWidget widget;
   late LevelWidgetRepository repo;
+  late List<String> coversAsked;
 
   setUp(() {
     levels = MockLevels();
@@ -55,10 +57,15 @@ void main() {
     levelChanges = StreamController.broadcast();
     when(levels.watchLevels).thenAnswer((_) => levelChanges.stream);
     widget = FakeWidget();
+    coversAsked = [];
     repo = LevelWidgetRepository(
       service: widget,
       states: player.stream,
       levels: levels,
+      coverFile: (url) async {
+        coversAsked.add(url);
+        return '/cache/${url.split('/').last}.jpg';
+      },
     )..start();
   });
   tearDown(() async {
@@ -78,6 +85,8 @@ void main() {
     expect(last().stars, isNull);
     expect(last().text, 'Nothing playing');
     expect(last().title, isEmpty);
+    expect(last().label, isEmpty);
+    expect(last().coverPath, isNull);
   });
 
   test('a track of the main playlist: its stars', () async {
@@ -89,6 +98,32 @@ void main() {
     expect(last().artists, 'Muse, Guest');
     expect(last().stars, 4);
     expect(last().description, 'Song t1. Muse, Guest. Like level 4 of 5');
+  });
+
+  test('like Home: "Now playing" or "Paused", and the cover', () async {
+    levelChanges.add({'t1': 4});
+    player.add(playing('t1'));
+    await settle();
+    expect(last().label, 'Now playing');
+    expect(last().coverPath, '/cache/t1.jpg');
+
+    player.add(playing('t1', isPlaying: false));
+    await settle();
+    expect(last().label, 'Paused');
+    expect(coversAsked, ['https://i.scdn.co/image/t1'], reason: 'once');
+  });
+
+  test('a new track never shows the old cover', () async {
+    levelChanges.add({'t1': 4});
+    player.add(playing('t1'));
+    await settle();
+
+    player.add(playing('t2'));
+    await settle();
+
+    final t2 = widget.shown.where((d) => d.title == 'Song t2').toList();
+    expect(t2.first.coverPath, isNull, reason: 'placeholder meanwhile');
+    expect(t2.last.coverPath, '/cache/t2.jpg');
   });
 
   test('a level change from the app updates it; repeats are skipped', () async {
@@ -122,7 +157,8 @@ void main() {
     levelChanges.add(const {});
     await settle();
     const colors = (
-      background: 0xFFFFFFFF,
+      gradientStart: 0xFF9AF7BE,
+      gradientEnd: 0xFFB6EBFA,
       starOn: 0xFF006D3B,
       starOff: 0xFFC0C9C0,
       text: 0xFF171D19,
@@ -133,6 +169,7 @@ void main() {
     repo.setColors(colors);
 
     expect(last().starOn, 0xFF006D3B);
+    expect(last().gradientEnd, 0xFFB6EBFA);
     expect(widget.shown.length, count);
   });
 
