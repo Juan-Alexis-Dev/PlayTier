@@ -2,9 +2,14 @@ import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
 
-/// What the home screen widget shows (FR-21.1): the current track's level
-/// as 1–5 stars, or a short text when there are no stars to show.
+/// What the home screen widget shows (FR-21.1): the current track (title
+/// and artists) and its level as 1–5 stars, or a short text when there
+/// are no stars to show.
 typedef LevelWidgetData = ({
+  /// Empty when nothing is playing.
+  String title,
+  String artists,
+
   /// 1–5, or null to show [text] instead.
   int? stars,
   String text,
@@ -46,6 +51,8 @@ class AndroidLevelWidgetService implements LevelWidgetService {
   @override
   Future<void> show(LevelWidgetData data) async {
     await Future.wait([
+      HomeWidget.saveWidgetData<String>('track_title', data.title),
+      HomeWidget.saveWidgetData<String>('track_artists', data.artists),
       HomeWidget.saveWidgetData<int>('level_stars', data.stars ?? 0),
       HomeWidget.saveWidgetData<String>('level_text', data.text),
       HomeWidget.saveWidgetData<String>('level_description', data.description),

@@ -250,7 +250,7 @@ Palette file format (draft):
 - FR-20.3 Spotify data (track, artist, playlist names) and genre names are never translated.
 
 ### FR-21 Android home screen widget (v1.4)
-- FR-21.1 Android only. A small widget (2×1) shows **only the like level (stars) of the current track**, in the colors of the app's palette and mode; "Nothing playing" when there is none, and "Not in your main playlist" for a track without a level. Tapping it opens the app on Now Playing.
+- FR-21.1 Android only. A small widget (3×1, min. 2×1) shows **the current track (title and artists) and its like level (stars)**, in the colors of the app's palette and mode; "Nothing playing" when there is none, and "Not in your main playlist" for a track without a level. Tapping it opens the app on Now Playing.
 - FR-21.2 It updates on events only (track change, level change from the app or the notification). If Android closes the app, the widget keeps the last state until the app runs again. 0 API calls.
 
 ### FR-22 Android notification with level (v1.4)

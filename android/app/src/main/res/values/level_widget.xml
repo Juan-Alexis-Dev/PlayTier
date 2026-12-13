@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home screen widget (FR-21). -->
 <resources>
-    <string name="level_widget_description">Like level of the song playing</string>
+    <string name="level_widget_description">The song playing and its like level</string>
     <string name="level_widget_nothing_playing">Nothing playing</string>
 
     <style name="LevelWidgetStar">
-        <item name="android:layout_width">24dp</item>
-        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
         <item name="android:layout_marginStart">1dp</item>
         <item name="android:layout_marginEnd">1dp</item>
         <item name="android:src">@drawable/level_widget_star</item>

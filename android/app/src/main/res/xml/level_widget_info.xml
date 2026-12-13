@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×1 cells. No periodic updates: the app updates it on events (FR-21.2). -->
+<!-- 3×1 cells (min. 2×1). No periodic updates: the app updates it on events (FR-21.2). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/level_widget_description"
     android:initialLayout="@layout/level_widget"
@@ -7,7 +7,7 @@
     android:minHeight="40dp"
     android:previewLayout="@layout/level_widget"
     android:resizeMode="horizontal|vertical"
-    android:targetCellWidth="2"
+    android:targetCellWidth="3"
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

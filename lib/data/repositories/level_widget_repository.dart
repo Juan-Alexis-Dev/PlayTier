@@ -33,6 +33,8 @@ class LevelWidgetRepository {
   StreamSubscription<Map<String, int>>? _levelsSub;
 
   String? _trackId;
+  String _title = '';
+  String _artists = '';
   Map<String, int> _levelsById = const {};
   WidgetColors _colors = const (
     background: 0xFF1E2421,
@@ -71,6 +73,8 @@ class LevelWidgetRepository {
 
   void _onState(PlaybackState? state) {
     _trackId = state?.trackId;
+    _title = state?.trackName ?? '';
+    _artists = state?.artistNames.join(', ') ?? '';
     _publish();
   }
 
@@ -86,18 +90,22 @@ class LevelWidgetRepository {
     final texts = AppText.current;
     final trackId = _trackId;
     final level = trackId == null ? null : _levelsById[trackId];
+    final levelText = level == null
+        ? (trackId == null ? texts.widgetNothingPlaying : texts.widgetNotInMain)
+        : texts.likeLevelOfMax(level, LikeLevel.max);
     final data = (
+      title: trackId == null ? '' : _title,
+      artists: trackId == null ? '' : _artists,
       stars: level,
       text: trackId == null
           ? texts.widgetNothingPlaying
           : level == null
           ? texts.widgetNotInMain
           : '',
-      description: level == null
-          ? (trackId == null
-                ? texts.widgetNothingPlaying
-                : texts.widgetNotInMain)
-          : texts.likeLevelOfMax(level, LikeLevel.max),
+      // Read by TalkBack: "Song, Artist. Like level 4 of 5".
+      description: trackId == null
+          ? levelText
+          : [_title, _artists, levelText].where((t) => t.isNotEmpty).join('. '),
       background: _colors.background,
       starOn: _colors.starOn,
       starOff: _colors.starOff,

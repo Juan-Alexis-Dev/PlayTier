@@ -12,7 +12,7 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * Home screen widget: like level of the current track (FR-21).
+ * Home screen widget: the current track and its like level (FR-21).
  *
  * The app writes what to show with home_widget (LevelWidgetRepository);
  * this only draws it, so it needs no network and keeps the last state if
@@ -26,6 +26,8 @@ class LevelWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        val title = widgetData.getString("track_title", null).orEmpty()
+        val artists = widgetData.getString("track_artists", null).orEmpty()
         val stars = number(widgetData, "level_stars", 0)
         val text = widgetData.getString("level_text", null)
             ?: context.getString(R.string.level_widget_nothing_playing)
@@ -56,6 +58,10 @@ class LevelWidgetProvider : HomeWidgetProvider() {
                 )
             }
 
+            // The song playing, when there is one.
+            showText(views, R.id.level_widget_title, title, textColor)
+            showText(views, R.id.level_widget_artists, artists, textColor)
+
             if (stars in 1..5) {
                 views.setViewVisibility(R.id.level_widget_stars, View.VISIBLE)
                 views.setViewVisibility(R.id.level_widget_text, View.GONE)
@@ -74,6 +80,17 @@ class LevelWidgetProvider : HomeWidgetProvider() {
             }
             appWidgetManager.updateAppWidget(id, views)
         }
+    }
+
+    /** Shows [text] in [viewId], or hides the view when it is empty. */
+    private fun showText(views: RemoteViews, viewId: Int, text: String, color: Int) {
+        if (text.isEmpty()) {
+            views.setViewVisibility(viewId, View.GONE)
+            return
+        }
+        views.setViewVisibility(viewId, View.VISIBLE)
+        views.setTextViewText(viewId, text)
+        views.setTextColor(viewId, color)
     }
 
     /** Ints over 2^31 (ARGB colors) arrive from Dart as Long. */

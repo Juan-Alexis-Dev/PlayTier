@@ -31,8 +31,8 @@ class FakeWidget implements LevelWidgetService {
 
 PlaybackState playing(String id) => PlaybackState(
   trackUri: 'spotify:track:$id',
-  trackName: id,
-  artistNames: const [],
+  trackName: 'Song $id',
+  artistNames: const ['Muse', 'Guest'],
   albumName: '',
   duration: const Duration(minutes: 3),
   position: Duration.zero,
@@ -77,6 +77,7 @@ void main() {
 
     expect(last().stars, isNull);
     expect(last().text, 'Nothing playing');
+    expect(last().title, isEmpty);
   });
 
   test('a track of the main playlist: its stars', () async {
@@ -84,8 +85,10 @@ void main() {
     player.add(playing('t1'));
     await settle();
 
+    expect(last().title, 'Song t1');
+    expect(last().artists, 'Muse, Guest');
     expect(last().stars, 4);
-    expect(last().description, 'Like level 4 of 5');
+    expect(last().description, 'Song t1. Muse, Guest. Like level 4 of 5');
   });
 
   test('a level change from the app updates it; repeats are skipped', () async {
@@ -110,6 +113,7 @@ void main() {
     player.add(playing('other'));
     await settle();
 
+    expect(last().title, 'Song other', reason: 'the song is still shown');
     expect(last().stars, isNull);
     expect(last().text, 'Not in your main playlist');
   });
