@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -14,7 +13,6 @@ import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
-import java.io.File
 import java.util.Locale
 
 /**
@@ -55,7 +53,7 @@ class LevelWidgetProvider : HomeWidgetProvider() {
         )
         // Drawn once for all the widgets.
         val gradient = gradient(gradientStart, gradientEnd)
-        val cover = cover(coverPath)
+        val cover = CoverBitmap.decode(coverPath)
 
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.level_widget)
@@ -123,24 +121,6 @@ class LevelWidgetProvider : HomeWidgetProvider() {
         return bitmap
     }
 
-    /**
-     * The cover file, decoded at about [COVER_SIZE] px: widgets have a
-     * small memory budget. Null without a file (not downloaded yet, or
-     * already removed from the cache).
-     */
-    private fun cover(path: String): Bitmap? {
-        if (path.isEmpty() || !File(path).exists()) return null
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= COVER_SIZE &&
-            bounds.outHeight / (sample * 2) >= COVER_SIZE
-        ) {
-            sample *= 2
-        }
-        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
-    }
-
     /** Ints over 2^31 (ARGB colors) arrive from Dart as Long. */
     private fun number(prefs: SharedPreferences, key: String, default: Int): Int =
         (prefs.all[key] as? Number)?.toInt() ?: default
@@ -148,7 +128,6 @@ class LevelWidgetProvider : HomeWidgetProvider() {
     companion object {
         private const val GRADIENT_WIDTH = 200
         private const val GRADIENT_HEIGHT = 100
-        private const val COVER_SIZE = 256
 
         private val STAR_IDS = intArrayOf(
             R.id.level_widget_star_1,

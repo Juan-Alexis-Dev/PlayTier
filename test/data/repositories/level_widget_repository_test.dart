@@ -100,6 +100,15 @@ void main() {
     expect(last().description, 'Song t1. Muse, Guest. Like level 4 of 5');
   });
 
+  test('the current state is shared (level notification)', () async {
+    levelChanges.add({'t1': 4});
+    player.add(playing('t1'));
+    await settle();
+
+    expect(repo.current.value?.trackId, 't1');
+    expect(repo.current.value, last());
+  });
+
   test('like Home: "Now playing" or "Paused", and the cover', () async {
     levelChanges.add({'t1': 4});
     player.add(playing('t1'));

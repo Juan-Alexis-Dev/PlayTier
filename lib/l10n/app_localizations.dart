@@ -2342,6 +2342,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not in your main playlist'**
   String get widgetNotInMain;
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Song and level'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationLowerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower level'**
+  String get notificationLowerLevel;
+
+  /// No description provided for @notificationRaiseLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise level'**
+  String get notificationRaiseLevel;
+
+  /// No description provided for @notificationOpenApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PlayTier'**
+  String get notificationOpenApp;
+
+  /// No description provided for @settingsNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get settingsNotification;
+
+  /// No description provided for @settingsLevelNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification with the level'**
+  String get settingsLevelNotification;
+
+  /// No description provided for @settingsLevelNotificationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The song playing, its artists and its level, with buttons to raise or lower it. Also on the lock screen.'**
+  String get settingsLevelNotificationSubtitle;
+
+  /// No description provided for @levelNotificationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Android did not allow notifications. Turn them on in the app settings.'**
+  String get levelNotificationDenied;
 }
 
 class _AppLocalizationsDelegate

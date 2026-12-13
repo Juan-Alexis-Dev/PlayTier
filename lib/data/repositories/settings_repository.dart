@@ -20,6 +20,7 @@ class SettingsRepository {
   static const _paletteKey = 'palette';
   static const _onboardingDoneKey = 'onboarding_done';
   static const _lyricsEnabledKey = 'lyrics_enabled';
+  static const _levelNotificationKey = 'level_notification';
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
@@ -96,6 +97,14 @@ class SettingsRepository {
 
   Future<void> setLyricsEnabled(bool enabled) =>
       _set(_lyricsEnabledKey, '$enabled');
+
+  /// Android notification with the level (FR-22). Off by default: turning
+  /// it on asks Android for permission.
+  Future<bool> isLevelNotificationEnabled() async =>
+      await _get(_levelNotificationKey) == 'true';
+
+  Future<void> setLevelNotificationEnabled(bool enabled) =>
+      _set(_levelNotificationKey, '$enabled');
 
   /// Last Shuffle mode used (FR-4.8); by levels until one is chosen, as
   /// in v1.0.

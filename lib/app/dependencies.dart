@@ -50,6 +50,8 @@ import '../data/repositories/shuffle_suggestions_repository.dart';
 import '../data/repositories/level_widget_repository.dart';
 import '../data/services/widget/level_widget_service.dart';
 import '../shared/cover_cache.dart';
+import '../data/repositories/level_notification_repository.dart';
+import '../data/services/notification/level_notification_service.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -233,6 +235,14 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     coverFile: (url) async =>
         (await CoverCache.instance.getSingleFile(url)).path,
   )..start();
+  // Android notification with the level (FR-22): same state as the widget.
+  final levelNotificationRepository = LevelNotificationRepository(
+    service: LevelNotificationService.forPlatform(),
+    current: levelWidgetRepository.current,
+    levels: levelsRepository,
+    settings: settingsRepository,
+  );
+  unawaited(levelNotificationRepository.start());
 
   // App-wide ViewModels
   final themeRepository = ThemeRepository(db: database, files: fileService);
@@ -271,6 +281,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: smartPlaylistRepository),
     Provider.value(value: levelWidgetService),
     Provider.value(value: levelWidgetRepository),
+    Provider.value(value: levelNotificationRepository),
     Provider.value(value: playbackCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
