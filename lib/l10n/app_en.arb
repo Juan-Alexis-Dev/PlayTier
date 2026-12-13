@@ -819,5 +819,7 @@
     }
   },
   "smartShuffleNone": "No suggestions found for this list: the round is by levels.",
-  "smartShuffleFailed": "Could not get suggestions: the round is by levels."
+  "smartShuffleFailed": "Could not get suggestions: the round is by levels.",
+  "widgetNothingPlaying": "Nothing playing",
+  "widgetNotInMain": "Not in your main playlist"
 }

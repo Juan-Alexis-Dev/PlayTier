@@ -47,6 +47,8 @@ import '../features/settings/settings_view_model.dart';
 import 'config.dart';
 import '../data/repositories/smart_playlist_repository.dart';
 import '../data/repositories/shuffle_suggestions_repository.dart';
+import '../data/repositories/level_widget_repository.dart';
+import '../data/services/widget/level_widget_service.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -219,6 +221,15 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     loggedIn: authRepository.isLoggedIn,
   )..start();
 
+  // Android home screen widget (FR-21): level of the current track.
+  final levelWidgetService = LevelWidgetService.forPlatform();
+  final levelWidgetRepository = LevelWidgetRepository(
+    service: levelWidgetService,
+    states: playbackService.state,
+    levels: levelsRepository,
+    loggedIn: authRepository.isLoggedIn,
+  )..start();
+
   // App-wide ViewModels
   final themeRepository = ThemeRepository(db: database, files: fileService);
   final settingsViewModel = SettingsViewModel(
@@ -254,6 +265,8 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: playbackRepository),
     Provider.value(value: playQueueRepository),
     Provider.value(value: smartPlaylistRepository),
+    Provider.value(value: levelWidgetService),
+    Provider.value(value: levelWidgetRepository),
     Provider.value(value: playbackCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),

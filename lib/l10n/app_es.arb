@@ -371,5 +371,7 @@
   "notInterested": "No me interesa",
   "smartShuffleWait": "Nuevas sugerencias en {seconds} s: esta ronda va sin sugerencias.",
   "smartShuffleNone": "No se encontraron sugerencias para esta lista: la ronda va por niveles.",
-  "smartShuffleFailed": "No se pudieron obtener sugerencias: la ronda va por niveles."
+  "smartShuffleFailed": "No se pudieron obtener sugerencias: la ronda va por niveles.",
+  "widgetNothingPlaying": "Sin reproducción",
+  "widgetNotInMain": "No está en tu principal"
 }

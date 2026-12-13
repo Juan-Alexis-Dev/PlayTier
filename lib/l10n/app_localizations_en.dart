@@ -1397,4 +1397,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get smartShuffleFailed =>
       'Could not get suggestions: the round is by levels.';
+
+  @override
+  String get widgetNothingPlaying => 'Nothing playing';
+
+  @override
+  String get widgetNotInMain => 'Not in your main playlist';
 }

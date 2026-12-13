@@ -2330,6 +2330,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not get suggestions: the round is by levels.'**
   String get smartShuffleFailed;
+
+  /// No description provided for @widgetNothingPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playing'**
+  String get widgetNothingPlaying;
+
+  /// No description provided for @widgetNotInMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your main playlist'**
+  String get widgetNotInMain;
 }
 
 class _AppLocalizationsDelegate

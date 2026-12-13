@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,8 @@ import 'router.dart';
 import 'theme/app_theme.dart';
 import '../l10n/app_text.dart';
 import '../domain/models/app_theme_mode.dart';
+import '../data/repositories/level_widget_repository.dart';
+import '../data/services/widget/level_widget_service.dart';
 
 /// Root widget. Expects the providers from `dependencies.dart` above it.
 class App extends StatefulWidget {
@@ -25,8 +29,31 @@ class _AppState extends State<App> {
     settings: context.read<SettingsViewModel>(),
   );
 
+  StreamSubscription<void>? _widgetTaps;
+
+  @override
+  void initState() {
+    super.initState();
+    // A tap on the home screen widget opens Now Playing (FR-21.1).
+    final service = context.read<LevelWidgetService?>();
+    if (service == null || !service.isSupported) return;
+    _widgetTaps = service.opened.listen((_) => _openNowPlaying());
+    unawaited(
+      service.launchedFromWidget().then((fromWidget) {
+        if (fromWidget) _openNowPlaying();
+      }),
+    );
+  }
+
+  void _openNowPlaying() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_router.push(AppRoutes.nowPlaying));
+    });
+  }
+
   @override
   void dispose() {
+    unawaited(_widgetTaps?.cancel());
     _router.dispose();
     super.dispose();
   }
@@ -55,9 +82,28 @@ class _AppState extends State<App> {
       // the language on screen (FR-20.2).
       builder: (context, child) {
         AppText.use(context.l10n);
+        _paintWidget(context);
         return child ?? const SizedBox.shrink();
       },
       routerConfig: _router,
+    );
+  }
+
+  /// The home screen widget uses the palette and mode on screen (FR-21.1).
+  /// It only writes when the colors changed.
+  void _paintWidget(BuildContext context) {
+    final repository = context.read<LevelWidgetRepository?>();
+    if (repository == null) return;
+    final colors = Theme.of(context).colorScheme;
+    final value = (
+      background: colors.surfaceContainer.toARGB32(),
+      starOn: colors.primary.toARGB32(),
+      starOff: colors.outlineVariant.toARGB32(),
+      text: colors.onSurface.toARGB32(),
+    );
+    // After the frame: no work for the platform channel during build.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => repository.setColors(value),
     );
   }
 }
