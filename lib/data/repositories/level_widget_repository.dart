@@ -60,7 +60,11 @@ class LevelWidgetRepository {
     starOff: 0x4D9AF7BE,
     text: 0xFF9AF7BE,
   );
-  LevelWidgetData? _shown;
+  final _current = ValueNotifier<LevelWidgetData?>(null);
+
+  /// What the widget shows now ("current track + level"). The level
+  /// notification follows it too (FR-22.3). Null until the first change.
+  ValueListenable<LevelWidgetData?> get current => _current;
 
   /// Starts following the player and the levels. Does nothing where there
   /// is no widget (Linux, Windows). Call once.
@@ -133,6 +137,7 @@ class LevelWidgetRepository {
         ? (trackId == null ? texts.widgetNothingPlaying : texts.widgetNotInMain)
         : texts.likeLevelOfMax(level, LikeLevel.max);
     final data = (
+      trackId: trackId,
       label: trackId == null
           ? ''
           : _playing
@@ -157,8 +162,8 @@ class LevelWidgetRepository {
       starOff: _colors.starOff,
       textColor: _colors.text,
     );
-    if (data == _shown) return;
-    _shown = data;
+    if (data == _current.value) return;
+    _current.value = data;
     unawaited(
       _service.show(data).catchError((Object e) {
         debugPrint('Level widget not updated: $e');
@@ -170,5 +175,6 @@ class LevelWidgetRepository {
     _loggedIn?.removeListener(_onLoginChanged);
     await _stateSub?.cancel();
     await _levelsSub?.cancel();
+    _current.dispose();
   }
 }

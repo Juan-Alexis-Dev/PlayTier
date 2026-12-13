@@ -250,7 +250,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | File | Responsibility |
 |---|---|
 | `auth_repository.dart` | Session state, login/logout. |
-| `settings_repository.dart` | Main playlist id, Home option, lyrics on/off, selected palette. |
+| `settings_repository.dart` | Main playlist id, Home option, lyrics on/off, level notification on/off, selected palette. |
 | `library_repository.dart` | Sync main playlist (snapshot), cached tracks/artists streams, add to main, remove from main (keeps the new snapshot). |
 | `genre_repository.dart` | Genre enrichment chain (Spotify → MusicBrainz). |
 | `levels_repository.dart` | Get/set levels, stream of levels, delete on removal; levels file support: liked levels, count in main, replace all levels (transaction). |
@@ -261,6 +261,7 @@ Only file directly in `lib/`. Initializes Flutter bindings, loads `AppConfig`, b
 | `library_source.dart` | Where the main playlist lives (FR-16): `PlaylistSource` (snapshot_id) or `LikedSongsSource` (`/me/tracks`, `/me/library`, version from the first page); used only by `library_repository.dart`. |
 | `shuffle_suggestions_repository.dart` | Suggestions for the smart shuffle: one `DiscoverRepository.similarTo` search seeded with the shuffled list, reused 30 min per list, 60 s cooldown between searches, minus "Not interested" (FR-19.2). |
 | `level_widget_repository.dart` | Android home screen widget (FR-21), like Home's "Now playing" card: current track, cached cover file + level → `LevelWidgetService` (`services/widget/`, `home_widget`; does nothing on Linux and Windows). Native side: `android/.../LevelWidgetProvider.kt`, `res/layout/level_widget.xml`, `res/xml/level_widget_info.xml`. |
+| `level_notification_repository.dart` | Android notification with the level (FR-22): shows the widget's `current` state through `LevelNotificationService` (`services/notification/`, method channel `playtier/level_notification`); its Lower/Raise buttons save the level with `LevelsRepository`. Native side: `android/.../LevelNotification.kt`, `LevelNotificationReceiver.kt`, `MainActivity.kt` (channel, permission), `res/layout/level_notification*.xml`. |
 | `smart_playlist_repository.dart` | Adds new matching songs to smart playlists after the library changes (FR-17.2); `additions` feeds the notice in the tab shell (`features/smart/smart_notices.dart`). |
 | `play_queue_repository.dart` | Queue sheet data (FR-18): what PlayTier started, followed with the player state (0 calls, only while logged in), saved in `settings` (`play_queue`, `play_queue_cursor`, `play_queue_queued`). |
 | `playback_cover_repository.dart` | Cover of the playback playlist: default asset or imported image (`CoverEncoder`), uploaded once per playlist/cover. |

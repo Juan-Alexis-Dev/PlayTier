@@ -1403,4 +1403,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetNotInMain => 'Not in your main playlist';
+
+  @override
+  String get notificationChannelName => 'Song and level';
+
+  @override
+  String get notificationLowerLevel => 'Lower level';
+
+  @override
+  String get notificationRaiseLevel => 'Raise level';
+
+  @override
+  String get notificationOpenApp => 'Open PlayTier';
+
+  @override
+  String get settingsNotification => 'Notification';
+
+  @override
+  String get settingsLevelNotification => 'Notification with the level';
+
+  @override
+  String get settingsLevelNotificationSubtitle =>
+      'The song playing, its artists and its level, with buttons to raise or lower it. Also on the lock screen.';
+
+  @override
+  String get levelNotificationDenied =>
+      'Android did not allow notifications. Turn them on in the app settings.';
 }

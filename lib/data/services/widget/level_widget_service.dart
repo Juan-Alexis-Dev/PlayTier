@@ -7,6 +7,10 @@ import 'package:home_widget/home_widget.dart';
 /// title, artists, and the level as 1–5 stars (or a short text when there
 /// are no stars to show), on the same gradient.
 typedef LevelWidgetData = ({
+  /// The track playing, or null when nothing is. Not drawn: the level
+  /// notification (FR-22) uses it to change the level.
+  String? trackId,
+
   /// "Now playing" or "Paused"; empty when nothing is playing.
   String label,
 

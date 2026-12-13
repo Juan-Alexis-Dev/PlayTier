@@ -821,5 +821,13 @@
   "smartShuffleNone": "No suggestions found for this list: the round is by levels.",
   "smartShuffleFailed": "Could not get suggestions: the round is by levels.",
   "widgetNothingPlaying": "Nothing playing",
-  "widgetNotInMain": "Not in your main playlist"
+  "widgetNotInMain": "Not in your main playlist",
+  "notificationChannelName": "Song and level",
+  "notificationLowerLevel": "Lower level",
+  "notificationRaiseLevel": "Raise level",
+  "notificationOpenApp": "Open PlayTier",
+  "settingsNotification": "Notification",
+  "settingsLevelNotification": "Notification with the level",
+  "settingsLevelNotificationSubtitle": "The song playing, its artists and its level, with buttons to raise or lower it. Also on the lock screen.",
+  "levelNotificationDenied": "Android did not allow notifications. Turn them on in the app settings."
 }

@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import 'settings_view_model.dart';
 import 'widgets/about_section.dart';
 import 'widgets/api_keys_section.dart';
+import 'widgets/level_notification_section.dart';
 import 'widgets/levels_backup_section.dart';
 import 'widgets/library_section.dart';
 import 'widgets/palette_picker.dart';
@@ -14,7 +15,7 @@ import '../../domain/models/app_theme_mode.dart';
 
 /// Settings tab (screen 5): library and account (FR-1.5), API keys, like
 /// levels file (FR-3.5), playback playlist cover, palettes (FR-15), lyrics
-/// (FR-13), about and attributions.
+/// (FR-13), level notification on Android (FR-22), about and attributions.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -110,6 +111,7 @@ class SettingsScreen extends StatelessWidget {
                 value: vm.lyricsEnabled,
                 onChanged: vm.setLyricsEnabled,
               ),
+              const LevelNotificationSection(header: _header),
               const Divider(),
               _header(l10n.about),
               const AboutSection(),

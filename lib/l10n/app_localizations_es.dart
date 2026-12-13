@@ -1418,4 +1418,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetNotInMain => 'No está en tu principal';
+
+  @override
+  String get notificationChannelName => 'Canción y nivel';
+
+  @override
+  String get notificationLowerLevel => 'Bajar nivel';
+
+  @override
+  String get notificationRaiseLevel => 'Subir nivel';
+
+  @override
+  String get notificationOpenApp => 'Abrir PlayTier';
+
+  @override
+  String get settingsNotification => 'Notificación';
+
+  @override
+  String get settingsLevelNotification => 'Notificación con nivel';
+
+  @override
+  String get settingsLevelNotificationSubtitle =>
+      'La canción que suena, sus artistas y su nivel, con botones para subirlo o bajarlo. También en la pantalla de bloqueo.';
+
+  @override
+  String get levelNotificationDenied =>
+      'Android no permitió las notificaciones. Actívalas en los ajustes de la app.';
 }
