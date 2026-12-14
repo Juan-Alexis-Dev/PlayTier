@@ -4,9 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app_info.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/app_logo.dart';
+import 'update_section.dart';
 
-/// Settings → About: app version, open-source licenses and the data
-/// sources PlayTier uses (attributions).
+/// Settings → About: app version, new-version notice (FR-23),
+/// open-source licenses and the data sources PlayTier uses
+/// (attributions).
 class AboutSection extends StatelessWidget {
   const AboutSection({super.key});
 
@@ -51,6 +53,7 @@ class AboutSection extends StatelessWidget {
           applicationLegalese: '${AppInfo.license}\n${l10n.aboutNotAffiliated}',
           child: Text(l10n.aboutApp(AppInfo.name, AppInfo.version)),
         ),
+        const UpdateSection(),
         ListTile(
           leading: const Icon(Icons.code),
           title: Text(l10n.aboutSourceCode),

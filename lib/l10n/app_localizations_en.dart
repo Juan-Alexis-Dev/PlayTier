@@ -1480,4 +1480,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get likedChangeCoverSubtitle =>
       'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'PlayTier $version is available';
+  }
+
+  @override
+  String updateInstalled(String version) {
+    return 'You have $version. Tap to open the release and download it.';
+  }
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateCheckSubtitle =>
+      'Once a day, looks at the latest release on GitHub.';
 }

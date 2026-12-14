@@ -396,5 +396,9 @@
   "appBackgroundFailed": "No se pudo guardar el fondo.",
   "smartShuffleSearching": "Buscando sugerencias…",
   "discoverSearching": "Buscando… tarda unos segundos.",
-  "likedChangeCoverSubtitle": "Una imagen de tu dispositivo, recortada en cuadrado. Solo en PlayTier: Liked no es una playlist de Spotify."
+  "likedChangeCoverSubtitle": "Una imagen de tu dispositivo, recortada en cuadrado. Solo en PlayTier: Liked no es una playlist de Spotify.",
+  "updateAvailable": "PlayTier {version} está disponible",
+  "updateInstalled": "Tienes la {version}. Toca para abrir la versión y descargarla.",
+  "updateCheck": "Buscar actualizaciones",
+  "updateCheckSubtitle": "Una vez al día revisa la última versión en GitHub."
 }

@@ -55,6 +55,9 @@ import '../data/services/notification/level_notification_service.dart';
 import '../data/repositories/app_background_repository.dart';
 import '../data/repositories/playlist_cover_repository.dart';
 import '../features/settings/app_background_view_model.dart';
+import '../data/repositories/update_repository.dart';
+import '../data/services/github/github_release_service.dart';
+import 'app_info.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -154,6 +157,15 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     playbackService = connect;
   }
   final settingsRepository = SettingsRepository(database);
+  // Update check (FR-23): the latest GitHub Release, once a day.
+  final updateRepository = UpdateRepository(
+    service: GitHubReleaseService(
+      externalClient,
+      repository: AppInfo.repository,
+    ),
+    settings: settingsRepository,
+    installedVersion: AppInfo.version,
+  );
   final playlistRepository = PlaylistRepository(api: apiService, db: database);
   final levelsRepository = LevelsRepository(database);
   final levelsBackupRepository = LevelsBackupRepository(
@@ -272,6 +284,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
   await authRepository.init();
   await settingsViewModel.load();
   await appBackgroundViewModel.load();
+  unawaited(updateRepository.start());
   playerViewModel.init();
 
   return [
@@ -297,6 +310,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: levelNotificationRepository),
     Provider.value(value: playbackCoverRepository),
     Provider.value(value: playlistCoverRepository),
+    Provider.value(value: updateRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
     ChangeNotifierProvider.value(value: settingsViewModel),

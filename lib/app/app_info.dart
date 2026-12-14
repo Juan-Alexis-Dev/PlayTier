@@ -3,8 +3,9 @@
 /// Keep [version] in step with `pubspec.yaml` when tagging a release.
 abstract final class AppInfo {
   static const name = 'PlayTier';
-  static const version = '1.0.0';
-  static const repositoryUrl = 'https://github.com/Juan-Alexis-Dev/PlayTier';
+  static const version = '2.0.0';
+  static const repository = 'Juan-Alexis-Dev/PlayTier';
+  static const repositoryUrl = 'https://github.com/$repository';
   static const license = 'MIT License';
 
   /// Android package, for the Spotify Dashboard (Android packages).
