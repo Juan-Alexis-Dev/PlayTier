@@ -30,6 +30,7 @@ Second public release. It brings together the internal versions 1.1–1.4 and in
 
 ### Fixed
 - Android: covers were missing in Home, the mini-player and Now Playing (the App Remote gives an image URI, now turned into its URL).
+- The database upgrade no longer stops the app from opening when a previous upgrade was left half way ("duplicate column name").
 
 ### Notes for 1.0 users
 - Install on top of 1.0; do not uninstall (on Android that deletes the like levels).
