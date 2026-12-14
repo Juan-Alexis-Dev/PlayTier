@@ -52,9 +52,9 @@ class AppDatabase extends _$AppDatabase {
       // Version 4 (v1.3): smart playlists keep their rule (FR-17.1).
       // Existing permanent playlists stay as they are: no rule.
       if (from < 4) {
-        await m.addColumn(appPlaylists, appPlaylists.criteria);
-        await m.addColumn(appPlaylists, appPlaylists.autoUpdate);
-        await m.addColumn(appPlaylists, appPlaylists.lastEvaluatedAt);
+        await _addMissingColumn(m, appPlaylists, appPlaylists.criteria);
+        await _addMissingColumn(m, appPlaylists, appPlaylists.autoUpdate);
+        await _addMissingColumn(m, appPlaylists, appPlaylists.lastEvaluatedAt);
       }
     },
     beforeOpen: (details) async {
@@ -62,4 +62,20 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Adds [column] to [table] unless it is already there. Migrations are
+  /// not one transaction: if a previous upgrade stopped half way, the file
+  /// can have the new columns with the old `user_version`, and adding them
+  /// again ("duplicate column name") would stop the app from opening.
+  Future<void> _addMissingColumn(
+    Migrator m,
+    TableInfo<Table, Object?> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final columns = await customSelect(
+      'PRAGMA table_info("${table.actualTableName}")',
+    ).get();
+    if (columns.any((row) => row.read<String>('name') == column.name)) return;
+    await m.addColumn(table, column);
+  }
 }

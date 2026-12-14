@@ -20,7 +20,7 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<void> seedAsVersion(int version) async {
+  Future<void> seedAsVersion(int version, {bool keepNewColumns = false}) async {
     final db = AppDatabase(NativeDatabase(file));
     await db
         .into(db.tracks)
@@ -55,7 +55,7 @@ void main() {
       "VALUES ('p1', 'Rock', 'permanent', 0)",
     );
     // Before schema 4 app playlists had no smart columns (FR-17).
-    if (version < 4) {
+    if (version < 4 && !keepNewColumns) {
       for (final column in ['criteria', 'auto_update', 'last_evaluated_at']) {
         await db.customStatement(
           'ALTER TABLE app_playlists DROP COLUMN $column',
@@ -105,5 +105,20 @@ void main() {
     final version = await db.customSelect('PRAGMA user_version').getSingle();
     expect(version.data.values.single, db.schemaVersion);
     expect(db.schemaVersion, 4);
+  });
+
+  test('a half-done upgrade (new columns, old version) still opens', () async {
+    // E.g. an earlier v2 → v4 upgrade stopped after adding the columns.
+    await seedAsVersion(2, keepNewColumns: true);
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final playlist = await db.select(db.appPlaylists).getSingle();
+    expect(playlist.id, 'p1');
+    expect(playlist.criteria, isNull);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 4);
+    expect((await db.select(db.trackLevels).getSingle()).level, 4);
   });
 }
