@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 import '../../data/repositories/levels_repository.dart';
 import '../../data/repositories/library_repository.dart';
@@ -104,10 +105,12 @@ class PlaylistViewModel extends ChangeNotifier {
       : AppText.current.playlistKindPlaylist;
   String? _coverUrl;
   String? _mainId;
+  ImageProvider? _ownCover;
   bool _changingCover = false;
   bool _loaded = false;
   bool _syncing = false;
   int _starting = 0;
+  int _shuffling = 0;
   String? _errorMessage;
 
   /// Visible tracks (filtered and sorted).
@@ -181,6 +184,10 @@ class PlaylistViewModel extends ChangeNotifier {
 
   /// True while playback is being prepared.
   bool get starting => _starting > 0;
+
+  /// While a Shuffle is starting (the smart ones search first): the
+  /// Shuffle button shows progress.
+  bool get shuffling => _shuffling > 0;
   String? get errorMessage => _errorMessage;
 
   Duration get totalDuration =>
@@ -239,11 +246,12 @@ class PlaylistViewModel extends ChangeNotifier {
     };
   }
 
-  /// A Spotify playlist of the user (main, permanent or their own); not
-  /// virtual playlists nor Liked Songs as the main playlist.
+  /// A Spotify playlist of the user (main, permanent or their own), or the
+  /// Liked page (its cover stays on this device); not genre or artist
+  /// playlists, nor Liked Songs as the main playlist.
   bool get canChangeCover {
     if (_covers == null) return false;
-    if (playlistId != null) return true;
+    if (playlistId != null || isLiked) return true;
     final mainId = _mainId;
     return isMain && mainId != null && !MainPlaylist.isLikedSongs(mainId);
   }
@@ -251,12 +259,29 @@ class PlaylistViewModel extends ChangeNotifier {
   /// While a new cover is uploading.
   bool get changingCover => _changingCover;
 
+  /// The Liked page's own cover; null shows the default mosaic.
+  ImageProvider? get ownCover => _ownCover;
+
+  /// Goes back to the Liked page's default cover. Returns a message for
+  /// a snack bar on error.
+  Future<String?> removeOwnCover() async {
+    final covers = _covers;
+    if (covers == null || !isLiked) return null;
+    final result = await covers.removeLikedCover();
+    if (result is Error) return AppText.current.playlistCoverFailed;
+    _ownCover = null;
+    notifyListeners();
+    return null;
+  }
+
   /// Asks for an image and makes it the playlist's cover in Spotify.
   /// Returns a message for a snack bar, or null when cancelled.
   Future<String?> changeCover() async {
     final covers = _covers;
+    if (covers == null || _changingCover) return null;
+    if (isLiked) return _changeLikedCover(covers);
     final id = playlistId ?? _mainId;
-    if (covers == null || id == null || _changingCover) return null;
+    if (id == null) return null;
     _changingCover = true;
     notifyListeners();
 
@@ -268,6 +293,25 @@ class PlaylistViewModel extends ChangeNotifier {
         message = null;
       case Ok(:final value):
         if (value?.coverUrl case final url?) _coverUrl = url;
+        message = AppText.current.coverUpdated;
+      case Error(:final error):
+        message = coverChangeErrorText(error);
+    }
+    notifyListeners();
+    return message;
+  }
+
+  Future<String?> _changeLikedCover(PlaylistCoverRepository covers) async {
+    _changingCover = true;
+    notifyListeners();
+    final result = await covers.changeLikedCover();
+    _changingCover = false;
+    final String? message;
+    switch (result) {
+      case Ok(value: null):
+        message = null;
+      case Ok(:final value):
+        _ownCover = MemoryImage(value!);
         message = AppText.current.coverUpdated;
       case Error(:final error):
         message = coverChangeErrorText(error);
@@ -322,8 +366,13 @@ class PlaylistViewModel extends ChangeNotifier {
       }),
     ]);
     _shuffleMode = await _settings.getShuffleMode();
-    if (isMain && _covers != null) {
+    final covers = _covers;
+    if (isMain && covers != null) {
       _mainId = await _settings.getMainPlaylistId();
+    }
+    if (isLiked && covers != null) {
+      final bytes = await covers.likedCover();
+      if (bytes != null) _ownCover = MemoryImage(bytes);
     }
     notifyListeners();
     if (isMain) await _loadInfo();
@@ -496,13 +545,15 @@ class PlaylistViewModel extends ChangeNotifier {
   /// In the smart mode the suggestions are like the list on screen
   /// (FR-19.2); a round without them says why.
   Future<void> shuffle() async {
+    _shuffling++;
     await _start(
       () => _playback.playShuffled(_tracks, name: name, mode: _shuffleMode),
     );
+    _shuffling--;
     if (_shuffleMode.isSmart && _errorMessage == null) {
       _errorMessage = smartShuffleNotice(_playback.lastSuggestions);
-      if (_errorMessage != null) notifyListeners();
     }
+    notifyListeners();
   }
 
   /// The smart shuffle can add suggestions (FR-19.4): Discover has its

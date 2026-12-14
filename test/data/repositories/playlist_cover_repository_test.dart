@@ -145,4 +145,44 @@ void main() {
       CoverErrorKind.missingPermission,
     );
   });
+
+  group('the Liked page (only on this device)', () {
+    test('none by default', () async {
+      expect(await repo.likedCover(), isNull);
+    });
+
+    test('a picked image is saved, not uploaded, and announced', () async {
+      pick([9]);
+      final changes = <CoverChange>[];
+      repo.changes.listen(changes.add);
+
+      final result = await repo.changeLikedCover();
+
+      expect((result as Ok<Uint8List?>).value, isNotNull);
+      expect(await repo.likedCover(), isNotNull);
+      verifyNever(() => api.uploadPlaylistCover(any(), any()));
+      await pumpEventQueue();
+      expect(changes.single.playlistId, PlaylistCoverRepository.likedPageId);
+    });
+
+    test('remove goes back to the default', () async {
+      pick([9]);
+      await repo.changeLikedCover();
+
+      await repo.removeLikedCover();
+
+      expect(await repo.likedCover(), isNull);
+    });
+
+    test('not an image is refused', () async {
+      pick([0]);
+
+      final result = await repo.changeLikedCover();
+
+      expect(
+        ((result as Error).error as CoverException).kind,
+        CoverErrorKind.invalidImage,
+      );
+    });
+  });
 }

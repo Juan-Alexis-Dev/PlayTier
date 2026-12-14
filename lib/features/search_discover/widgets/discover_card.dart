@@ -74,6 +74,7 @@ class DiscoverCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 switch ((comingSoon, waitLeft)) {
+                  _ when loading => context.l10n.discoverSearching,
                   (true, _) => context.l10n.discoverComingSoon,
                   (_, final Duration left) => waitText(context.l10n, left),
                   _ => mode.descriptionIn(context.l10n),

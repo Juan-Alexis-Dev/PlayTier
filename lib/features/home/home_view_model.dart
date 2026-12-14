@@ -22,6 +22,8 @@ import '../../l10n/app_text.dart';
 import '../../shared/smart_shuffle_notice.dart';
 import '../../data/repositories/playlist_cover_repository.dart';
 
+import 'package:flutter/painting.dart';
+
 /// State of Home (screen 1): the "Continue" card, Main and Liked cards,
 /// quick Shuffle actions, a summary of the main playlist and "Your
 /// playlists".
@@ -68,6 +70,7 @@ class HomeViewModel extends ChangeNotifier {
 
   String _mainName = AppText.current.settingsMainPlaylist;
   String? _mainCoverUrl;
+  ImageProvider? _likedCover;
   int _trackCount = 0;
   int _likedCount = 0;
   List<PlaylistSummary> _playlistsList = const [];
@@ -84,6 +87,9 @@ class HomeViewModel extends ChangeNotifier {
 
   String get mainName => _mainName;
   String? get mainCoverUrl => _mainCoverUrl;
+
+  /// The Liked page's own cover; null shows the heart.
+  ImageProvider? get likedCover => _likedCover;
   int get trackCount => _trackCount;
   int get likedCount => _likedCount;
   List<PlaylistSummary> get playlists => _playlistsList;
@@ -155,10 +161,15 @@ class HomeViewModel extends ChangeNotifier {
       _topArtists = artists.take(topCount).toList();
       _notify();
     });
-    _coversSub = _covers?.changes.listen((_) {
+    _coversSub = _covers?.changes.listen((change) {
+      if (change.playlistId == PlaylistCoverRepository.likedPageId) {
+        unawaited(_loadLikedCover());
+        return;
+      }
       unawaited(_loadMainInfo());
       unawaited(loadPlaylists());
     });
+    await _loadLikedCover();
     _playQueue = _queue.current;
     _queueSub = _queue.watch().listen((queue) {
       _playQueue = queue;
@@ -258,6 +269,14 @@ class HomeViewModel extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _loadLikedCover() async {
+    final covers = _covers;
+    if (covers == null) return;
+    final bytes = await covers.likedCover();
+    _likedCover = bytes == null ? null : MemoryImage(bytes);
+    _notify();
   }
 
   Future<void> _loadMainInfo() async {

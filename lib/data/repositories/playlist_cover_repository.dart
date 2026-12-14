@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,9 @@ typedef CoverChange = ({String playlistId, String? coverUrl});
 /// from the device (the main playlist, permanent subplaylists and the
 /// user's own playlists). Spotify only lets the owner do it, with the
 /// `ugc-image-upload` scope.
+///
+/// The Liked page (levels 2–5) is not a Spotify playlist: its cover is
+/// kept only on this device ([likedCover], [changeLikedCover]).
 ///
 /// Errors: `FileServiceException` (file) or [CoverException]: invalid
 /// image, missing permission (log in again) or upload failed.
@@ -52,6 +56,9 @@ class PlaylistCoverRepository {
   static Future<String> _encodeInIsolate(Uint8List bytes) =>
       Isolate.run(() => CoverEncoder.encode(bytes));
 
+  /// [CoverChange.playlistId] of the Liked page's cover.
+  static const likedPageId = 'liked-page';
+
   /// Every cover changed, so Home can reload its cards.
   Stream<CoverChange> get changes => _changes.stream;
 
@@ -63,19 +70,8 @@ class PlaylistCoverRepository {
     String? currentCoverUrl,
   }) async {
     try {
-      final file = await _files.pickImage(
-        title: AppText.current.coverChooseImage,
-      );
-      if (file == null) return const Result.ok(null);
-
-      final String cover;
-      try {
-        cover = await _encode(file.bytes);
-      } on FormatException catch (e) {
-        return Result.error(
-          CoverException(CoverErrorKind.invalidImage, e.message),
-        );
-      }
+      final cover = await _pickEncoded();
+      if (cover == null) return const Result.ok(null);
       await _api.uploadPlaylistCover(playlistId, cover);
 
       final coverUrl = await _newCoverUrl(playlistId, currentCoverUrl);
@@ -97,6 +93,51 @@ class PlaylistCoverRepository {
       return Result.error(CoverException(kind, '$e'));
     } on Exception catch (e) {
       return Result.error(e);
+    }
+  }
+
+  /// The Liked page's own cover (JPEG bytes), or null for the default.
+  Future<Uint8List?> likedCover() async {
+    final saved = await _settings.getLikedCover();
+    return saved == null ? null : base64Decode(saved);
+  }
+
+  /// Asks for a JPEG/PNG and makes it the Liked page's cover (only on this
+  /// device). Ok(null) when cancelled; otherwise the new cover.
+  Future<Result<Uint8List?>> changeLikedCover() async {
+    try {
+      final cover = await _pickEncoded();
+      if (cover == null) return const Result.ok(null);
+      await _settings.setLikedCover(cover);
+      _changes.add((playlistId: likedPageId, coverUrl: null));
+      return Result.ok(base64Decode(cover));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  /// Back to the default cover of the Liked page.
+  Future<Result<void>> removeLikedCover() async {
+    try {
+      await _settings.setLikedCover(null);
+      _changes.add((playlistId: likedPageId, coverUrl: null));
+      return const Result.ok(null);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  /// Base64 JPEG cover of an image the user picks; null when cancelled.
+  /// Throws [CoverException] for an invalid image.
+  Future<String?> _pickEncoded() async {
+    final file = await _files.pickImage(
+      title: AppText.current.coverChooseImage,
+    );
+    if (file == null) return null;
+    try {
+      return await _encode(file.bytes);
+    } on FormatException catch (e) {
+      throw CoverException(CoverErrorKind.invalidImage, e.message);
     }
   }
 

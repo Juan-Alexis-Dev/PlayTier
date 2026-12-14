@@ -90,7 +90,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: vm.syncing || vm.changingCover
+        bottom: vm.syncing || vm.changingCover || vm.starting
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -109,6 +109,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 name: vm.name,
                 coverUrl: vm.coverUrl,
                 coverUrls: vm.coverUrls,
+                coverImage: vm.ownCover,
                 label: vm.genre != null
                     ? l10n.playlistKindGenre
                     : vm.artistId != null
@@ -126,6 +127,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     ? null
                     : () => _shuffleWith(context, vm, vm.shuffleMode),
                 shuffleMode: vm.shuffleMode,
+                shuffling: vm.shuffling,
                 onShuffleModeSelected: tracks.isEmpty
                     ? null
                     : (mode) => _shuffleWith(context, vm, mode),
@@ -261,20 +263,36 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
-    final changeCover = await showModalBottomSheet<bool>(
+    // true: change it; false: back to the default (Liked page only).
+    final change = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: ListTile(
-          leading: const Icon(Icons.image_outlined),
-          title: Text(l10n.playlistChangeCover),
-          subtitle: Text(l10n.playlistChangeCoverSubtitle),
-          onTap: () => Navigator.pop(context, true),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(l10n.playlistChangeCover),
+              subtitle: Text(
+                vm.isLiked
+                    ? l10n.likedChangeCoverSubtitle
+                    : l10n.playlistChangeCoverSubtitle,
+              ),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            if (vm.ownCover != null)
+              ListTile(
+                leading: const Icon(Icons.hide_image_outlined),
+                title: Text(l10n.coverUseDefault),
+                onTap: () => Navigator.pop(context, false),
+              ),
+          ],
         ),
       ),
     );
-    if (changeCover != true || !context.mounted) return;
-    final message = await vm.changeCover();
+    if (change == null || !context.mounted) return;
+    final message = change ? await vm.changeCover() : await vm.removeOwnCover();
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }

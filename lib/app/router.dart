@@ -188,6 +188,7 @@ GoRouter createRouter({
                     builder: (context, state) => ChangeNotifierProvider(
                       create: (context) => PlaylistViewModel(
                         isLiked: true,
+                        covers: context.read(),
                         library: context.read(),
                         levels: context.read(),
                         playback: context.read(),

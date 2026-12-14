@@ -1485,4 +1485,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get appBackgroundFailed => 'No se pudo guardar el fondo.';
+
+  @override
+  String get smartShuffleSearching => 'Buscando sugerencias…';
+
+  @override
+  String get discoverSearching => 'Buscando… tarda unos segundos.';
+
+  @override
+  String get likedChangeCoverSubtitle =>
+      'Una imagen de tu dispositivo, recortada en cuadrado. Solo en PlayTier: Liked no es una playlist de Spotify.';
 }

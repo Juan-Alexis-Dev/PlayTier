@@ -217,6 +217,10 @@ class DiscoverRepository {
   }) => _withSearchBudget(() async {
     if (_musicData == null) return Result.error(_noMusicData);
     final (:artists, :genres) = await _seedsOf(tracks);
+    // The genres' artists come from this list too, not from the whole
+    // main playlist: otherwise a big artist of the library that is barely
+    // in this list fills the suggestions.
+    final listArtists = {for (final t in tracks) ...t.artistIds};
     final found = <String, SearchResult>{};
     Exception? lastError;
 
@@ -253,6 +257,7 @@ class DiscoverRepository {
         await _newFromYourGenres(
           genres: genres,
           maxTracks: maxTracks - found.length,
+          onlyArtists: listArtists,
         ),
       );
     }
@@ -385,6 +390,7 @@ class DiscoverRepository {
   Future<Result<PlaylistDraft>> _newFromYourGenres({
     List<String>? genres,
     int maxTracks = defaultMaxTracks,
+    Set<String>? onlyArtists,
   }) async {
     final musicData = _musicData;
     if (musicData == null) return Result.error(_noMusicData);
@@ -398,6 +404,7 @@ class DiscoverRepository {
       final artistPools = await _topArtistsOfGenres(
         genres,
         perGenre: artistsPerGenrePool,
+        onlyArtists: onlyArtists,
       );
       final artistsByGenre = {
         for (final MapEntry(:key, :value) in artistPools.entries)
@@ -941,15 +948,18 @@ class DiscoverRepository {
   }
 
   /// For each of [genres], its main artists (position 0) with the most
-  /// tracks in the main playlist, up to [perGenre]; ties by name.
+  /// tracks in the main playlist, up to [perGenre]; ties by name. With
+  /// [onlyArtists] (ids), only those artists (the smart shuffle's list).
   Future<Map<String, List<String>>> _topArtistsOfGenres(
     List<String> genres, {
     required int perGenre,
+    Set<String>? onlyArtists,
   }) async {
     if (genres.isEmpty) return {};
     final rows = await _db
         .customSelect(
-          'SELECT ag.genre AS genre, a.name AS name, COUNT(*) AS c '
+          'SELECT ag.genre AS genre, a.id AS id, a.name AS name, '
+          'COUNT(*) AS c '
           'FROM artist_genres ag '
           'JOIN artists a ON a.id = ag.artist_id '
           'JOIN track_artists ta ON ta.artist_id = a.id '
@@ -964,6 +974,10 @@ class DiscoverRepository {
     for (final row in rows) {
       final genre = row.read<String>('genre');
       if (!wanted.contains(genre)) continue;
+      if (onlyArtists != null &&
+          !onlyArtists.contains(row.read<String>('id'))) {
+        continue;
+      }
       final list = result.putIfAbsent(genre, () => []);
       if (list.length < perGenre) list.add(row.read<String>('name'));
     }

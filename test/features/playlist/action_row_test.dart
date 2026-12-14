@@ -9,6 +9,7 @@ void main() {
     ShuffleMode mode = ShuffleMode.byLevels,
     VoidCallback? onShuffle,
     ValueChanged<ShuffleMode>? onModeSelected,
+    bool shuffling = false,
   }) {
     return tester.pumpWidget(
       MaterialApp(
@@ -16,12 +17,20 @@ void main() {
           body: ActionRow(
             onShuffle: onShuffle,
             shuffleMode: mode,
+            shuffling: shuffling,
             onShuffleModeSelected: onModeSelected,
           ),
         ),
       ),
     );
   }
+
+  testWidgets('a starting smart shuffle shows progress', (tester) async {
+    await pumpRow(tester, mode: ShuffleMode.smart, shuffling: true);
+
+    expect(find.text('Finding suggestions…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
 
   testWidgets('the Shuffle button shows its mode (FR-4.8)', (tester) async {
     await pumpRow(tester);

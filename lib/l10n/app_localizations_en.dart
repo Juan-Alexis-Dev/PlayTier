@@ -1470,4 +1470,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appBackgroundFailed => 'The background could not be saved.';
+
+  @override
+  String get smartShuffleSearching => 'Finding suggestions…';
+
+  @override
+  String get discoverSearching => 'Searching… this takes a few seconds.';
+
+  @override
+  String get likedChangeCoverSubtitle =>
+      'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.';
 }

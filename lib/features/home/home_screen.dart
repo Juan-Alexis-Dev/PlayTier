@@ -49,7 +49,7 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: vm.syncing
+        bottom: vm.syncing || vm.starting != null
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -317,14 +317,17 @@ class _MainCards extends StatelessWidget {
           Expanded(
             child: PlaylistCard(
               large: true,
-              artwork: ColoredBox(
-                color: colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.favorite,
-                  size: 64,
-                  color: colorScheme.onPrimaryContainer,
+              artwork: switch (vm.likedCover) {
+                final image? => Image(image: image, fit: BoxFit.cover),
+                null => ColoredBox(
+                  color: colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.favorite,
+                    size: 64,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
                 ),
-              ),
+              },
               title: l10n.homeLiked,
               subtitle: l10n.homeLikedSubtitle(vm.likedCount),
               onTap: () => context.go(AppRoutes.liked),
@@ -370,7 +373,11 @@ class _QuickActions extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Icon(icon),
-        label: Text(label),
+        label: Text(
+          vm.starting == mode && mode.isSmart
+              ? l10n.smartShuffleSearching
+              : label,
+        ),
       );
     }
 

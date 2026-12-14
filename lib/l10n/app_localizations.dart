@@ -2462,6 +2462,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The background could not be saved.'**
   String get appBackgroundFailed;
+
+  /// No description provided for @smartShuffleSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding suggestions…'**
+  String get smartShuffleSearching;
+
+  /// No description provided for @discoverSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching… this takes a few seconds.'**
+  String get discoverSearching;
+
+  /// No description provided for @likedChangeCoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.'**
+  String get likedChangeCoverSubtitle;
 }
 
 class _AppLocalizationsDelegate

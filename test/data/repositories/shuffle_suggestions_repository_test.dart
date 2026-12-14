@@ -60,14 +60,36 @@ void main() {
     verify(() => discover.similarTo(rock)).called(1);
   });
 
-  test('the same list again reuses its suggestions: no search', () async {
+  test('the same list within 60 s reuses its last search', () async {
     await repo.load(rock);
-    now = now.add(const Duration(minutes: 5));
+    now = now.add(const Duration(seconds: 30));
 
     final again = await repo.load([rock[1], rock[0]]);
 
     expect(again.suggestions, isNotEmpty);
+    expect(again.wait, isNull);
     verify(() => discover.similarTo(any())).called(1);
+  });
+
+  test('after the cooldown the same list searches again (no cache)', () async {
+    await repo.load(rock);
+    now = now.add(const Duration(seconds: 61));
+
+    await repo.load(rock);
+
+    verify(() => discover.similarTo(rock)).called(2);
+  });
+
+  test('another list never gets the suggestions of the last one', () async {
+    await repo.load(rock);
+    now = now.add(const Duration(minutes: 5));
+    await repo.load(jazz);
+    now = now.add(const Duration(seconds: 10));
+
+    final rockAgain = await repo.load(rock);
+
+    expect(rockAgain.suggestions, isEmpty, reason: 'jazz was the last');
+    expect(rockAgain.wait, const Duration(seconds: 50));
   });
 
   test('another list within 60 s waits; after it, it searches', () async {

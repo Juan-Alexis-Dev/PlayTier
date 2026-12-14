@@ -841,5 +841,8 @@
   "appBackgroundRemove": "Remove background",
   "appBackgroundChooseImage": "Choose a background image",
   "appBackgroundUpdated": "Background updated.",
-  "appBackgroundFailed": "The background could not be saved."
+  "appBackgroundFailed": "The background could not be saved.",
+  "smartShuffleSearching": "Finding suggestions…",
+  "discoverSearching": "Searching… this takes a few seconds.",
+  "likedChangeCoverSubtitle": "An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist."
 }
