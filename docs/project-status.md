@@ -1,6 +1,6 @@
 # PlayTier — Project status (handoff for new chats)
 
-> Last updated: 2026-12-02. Read this together with `docs/requirements.md`, `docs/architecture.md` and `docs/roadmap.md`.
+> Last updated: 2026-12-13. Read this together with `docs/requirements.md`, `docs/architecture.md` and `docs/roadmap.md`.
 
 ## 1. What it is
 
@@ -27,30 +27,20 @@
 | v0.6.1 — API budget | ✅ |
 | v0.7 — About, lyrics, palettes and levels file | ✅ `docs/testing/v0.7.md` |
 | v0.8 — Playback and fixes | ✅ `docs/testing/v0.8.md`, tag `v0.8.0`. Closing issue: #187 (this docs update). |
-| v1.0 — Polish and release | ⏭️ **Next.** Issues #188–#197, created with `tool/create_v1.0_issues.sh`. |
+| v1.0 — Polish and release | ✅ `v1.0.0`, public GitHub Release, `docs/testing/v1.0.md` |
+| v1.1 — Covers and playback *(internal)* | ✅ |
+| v1.2 — Languages, light mode and Home *(internal)* | ✅ |
+| v1.3 — Smart playlists and library *(internal)* | ✅ |
+| v1.4 — Android extras *(internal)* | ✅ |
+| v2.0 — Public release | ⏭️ **Draft Release `v2.0.0`** with the 6 packages; tested on the 3 systems (`docs/testing/v2.0.md`). Left: publish it (paste `docs/release-notes/v2.0.0.md`), then measure the API budget. |
 
-### v1.0 issues (in order)
+## 3. What changed in v1.1–v2.0
 
-1. FIX: pasada de bugs en Android, Linux y Windows
-2. FEAT: estados de error y vacíos en todas las pantallas
-3. PERF: filtros y shuffle en menos de 200 ms con 2,000 canciones y presupuesto de API
-4. FEAT: accesibilidad (tamaños de texto, contraste y tooltips)
-5. FEAT: nombre final, logo e íconos de la app (Q-3)
-6. DOCS: README final con guía de configuración
-7. FEAT: builds de Android (APK), Linux (tar.gz o AppImage) y Windows (zip)
-8. TEST: probar la v1.0 en Android, Linux y Windows
-9. DOCS: GitHub Release v1.0.0 con builds y changelog
-10. DOCS: fijar el repositorio en GitHub y agregarlo a LinkedIn y al CV
-
-## 3. What changed in v0.8
-
-- **Playback** (`PlaybackRepository`): `playList`, `playTracks` (writes the visible list) and `playShuffled` run one at a time; a new request makes the running one stale (it returns `Ok` without playing). `_startChecked` watches the player for the expected first track and starts the playback playlist again (≤ 2 times, `startTimeout` 4 s) because Spotify sometimes plays its old content. The shuffle session listens before playing. Desktop: confirmation poll after `commandSettleDelay`. Android: shuffle off before and after `skipToIndex`.
-- **Tap a track**: `PlaylistViewModel.playFrom(index)` → `playTracks(tracks.sublist(index))` (always the playback playlist: list indexes do not match Spotify positions).
-- **Android resync**: `AppRemotePlaybackService.resync()` on start (after login, post-frame) and on resume; quiet connect (10 s, never the consent screen); `subscribeConnectionStatus` → emits `null` when Spotify closes; `disconnect()` before reconnecting a dead connection.
-- **Track options sheet** (`TrackOptionsSheet`, replaced `LevelSheet`): `SetLevelOption`, `AddToQueueOption`, `RemoveOption`. Queue: `POST /me/player/queue` / App Remote `queue`; queued tracks do not end a shuffle session. Remove: `DELETE /playlists/{id}/items` (main with confirmation → `LibraryRepository.removeFromMain` keeps the new snapshot; permanent/own playlists → `PlaylistRepository.removeTrack`).
-- **Playback cover**: `PlaybackCoverRepository` + `CoverEncoder` (`image` package): default asset `assets/images/playback_cover.png` or a JPEG/PNG imported in Settings → Playback cover; uploaded once per playlist/cover (`PUT /playlists/{id}/images`, scope `ugc-image-upload`).
-- **Music data** (Last.fm needs Pro since 2026-12-01): `MusicDataSource` interface; `OpenMusicService` = MusicBrainz (artist ids/search, genres, genre list, Wikidata links) + ListenBrainz (top recordings, `lb-radio/tags`, `lb-radio/artist`, metadata, sitewide stats; token) + Wikipedia (EN then ES; via Wikidata, else by title if the article is about music). `LastFmService` still implements the interface but is not used.
-- **Own parameters**: `DiscoverParameterRepository` (artist search cached 20 queries × 10 min, genre list once) + `DiscoverViewModel.searchSuggestions` (600 ms debounce; library first; typed text as genre unless it is a suggested artist).
+- **v1.1:** covers closest to 300 px with a disk cache (`CoverCache`, `cached_network_image`); playing song highlighted; queue view saved in the database (`PlayQueueRepository`); shuffle modes; saved sort per playlist; search in the filter panel.
+- **v1.2:** `gen-l10n` (ARB files in `lib/l10n/`, generated `app_localizations*.dart` committed; `context.l10n` in widgets, `AppText.current` in ViewModels and repositories); light/dark/system mode; new Home; skeletons.
+- **v1.3:** smart playlists (schema v4: `criteria`, `autoUpdate`, `lastEvaluatedAt`; `SmartPlaylistRepository` + planner); Liked Songs as main (`LibrarySource`, `MainPlaylist.likedSongsId = 'liked'`, scopes `user-library-read/modify`); smart shuffle (`ShuffleSuggestionsRepository` → `DiscoverRepository.similarTo`, 60 s between searches).
+- **v1.4:** Android widget (`home_widget`, Kotlin `LevelWidgetProvider`, `LevelWidgetRepository.current` = shared "current track + level"); level notification (Kotlin `LevelNotification` + method channel `playtier/level_notification`, off by default, POST_NOTIFICATIONS); update check (`UpdateRepository` + `GitHubReleaseService`, `AppInfo.version` must equal `pubspec.yaml`, checked by `test/app/app_info_test.dart`).
+- **During v2.0 testing:** 4 shuffle modes (`ShuffleMode.smartSimple`; `smart` = smart by levels); playlist covers (`PlaylistCoverRepository`, FR-24) and Liked page cover; app background (`AppBackgroundRepository`, FR-15.7); App Remote covers (`spotify:image:<id>` → `https://i.scdn.co/image/<id>`); progress while a smart shuffle or Discover starts; suggestions only from the list's artists.
 
 ## 4. Known issues and gotchas
 
@@ -71,6 +61,11 @@
 - Windows: run `git restore linux/flutter windows/flutter pubspec.lock` before switching branches; commit only from Linux. If "Building native assets failed" (sqlite3 hook), close any running `playtier.exe` and/or delete `build\windows`.
 - Honor: set Spotify and PlayTier battery launch to "manage manually", or Spotify freezes in background.
 - build_runner: `dart run build_runner build` (no `--delete-conflicting-outputs`).
+- **Release builds:** run `flutter clean` first. A previous `flutter run` leaves `kernel_blob.bin` (~114 MB) in `build/flutter_assets`, which ended up in the Linux bundle (46 MB tar.gz instead of ~13 MB).
+- **AppImage:** `appimagetool` is in `~/.local/bin`, which is not in the zsh `PATH`: use `APPIMAGETOOL=~/.local/bin/appimagetool tool/build_release.sh linux` (or add it to `PATH`). Needs `libfuse2t64`.
+- **Windows copy of the repo:** after the history rewrite (author fix, force-push), it was reset with `git reset --hard origin/main` (old history kept in branch `respaldo-windows-viejo`). Use Windows only to build and test.
+- **Changes are delivered as `.diff` files** (`git apply --3way`); the user commits and pushes. Commit (or stash) before applying, or it fails with "no concuerda con el índice".
+- **Updates keep data:** Android app data (same release key, higher `+N`); Linux/Windows `playtier.sqlite` in Documents and the keys in the keyring / Credential Manager.
 
 ## 5. Spike findings to reuse
 
@@ -82,9 +77,9 @@
 
 - Language: chat in **Spanish**; code, comments and docs in **English**; issue titles in Spanish.
 - Step-by-step guidance; user shares terminal output/screenshots. Minimal, modular solutions.
-- Answers for each issue: what the changes do → branch → destination path of each file → how to test → how to commit/push → the files (download cards).
+- Answers for each issue: branch → apply → regenerate/check → manual tests → commit/push, then what/why, files and limitations.
 - Imports: **`package:material_ui/material_ui.dart`** (never `package:flutter/material.dart`).
 - Private named constructor params (`required this._repo`) are used (Dart 3.14); lint `prefer_initializing_formals` is on.
 - Commit messages: `<TYPE>: change` (FEAT, FIX, DOCS, STYLE, REFACTOR, PERF, TEST), Spanish descriptions, `Closes #<issue>`.
 - Git flow: merge the previous PR first, then `git checkout main && git pull origin main && git checkout -b <type>/<name>`; one branch per issue; PR with CI green; tag at the end of each milestone; never push to `main`.
-- Deliver complete files with their destination path; paste with Ctrl+A to replace the whole file.
+- Deliver changes as a `.diff` (`git diff --full-index`, no author) applied with `git apply --3way`; complete files only as a fallback for conflicts.

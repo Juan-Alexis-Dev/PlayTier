@@ -258,6 +258,8 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 
 **Definition of done:** covers show without gaps on Android while scrolling fast and are not downloaded again on a second launch; the queue matches the next 5 tracks and stays right after closing the app for 3 tracks; normal shuffle plays each track once; each playlist's sort survives a restart; tag `v1.1.0`.
 
+**Status:** ✅ done (merged into `main`).
+
 ---
 
 ## v1.2 — Languages, light mode and Home *(internal)*
@@ -270,6 +272,8 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 4. New Home: current track header, quick shuffle actions, main playlist summary with top genres and artists, recent subplaylists.
 
 **Definition of done:** no English text with the app in Spanish; every screen reads well in light and dark with every bundled palette; new Home screenshots in both modes; tag `v1.2.0`.
+
+**Status:** ✅ done (merged into `main`).
 
 ---
 
@@ -284,6 +288,8 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 
 **Definition of done:** a new track by an artist of a smart playlist appears in it after the next sync; a track removed by hand does not come back; filters, levels, shuffle, add and remove work with Liked Songs as main and a normal playlist still works as in v1.0; a smart round has marked suggestions that can be saved or dismissed; tag `v1.3.0`.
 
+**Status:** ✅ done (merged into `main`).
+
 ---
 
 ## v1.4 — Android extras *(internal)*
@@ -296,6 +302,8 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 
 **Definition of done:** on the Honor phone the widget shows the right stars after a track change with the app in the background; the level can be changed from the lock screen and the app shows it; a 1.0.0 build reports that a newer version exists; tag `v1.4.0`.
 
+**Status:** ✅ done (merged into `main`).
+
 ---
 
 ## v2.0 — Public release
@@ -303,7 +311,11 @@ Issues created with `tool/create_v1.0_issues.sh` (milestone `v1.0`).
 1. Test v1.1–v1.4 on Android, Linux and Windows with release builds (`docs/testing/v2.0.md`), including the update from 1.0.0 to 2.0.0 on Android **without uninstalling** (same signing key; the drift migration keeps levels and playlists), and the API budget with the request counter.
 2. Docs (`requirements.md`, `architecture.md`, `roadmap.md`, `project-status.md`), README with new screenshots, `version: 2.0.0+N`, tag `v2.0.0` and GitHub Release with APK, Linux bundle, Windows zip and one changelog for v1.1–v1.4 (mention the logout/login for the new scope).
 
+Added during v2.0 testing, from user feedback: four shuffle modes (smart without levels too), playlist covers from the device and a Liked page cover (FR-24), app background (FR-15.7), visible progress while a smart shuffle or Discover mode starts, and smart shuffle suggestions only from the list on screen.
+
 **Definition of done:** a public `v2.0.0` Release that a v1.0 user can install over the old version without losing levels or playlists.
+
+**Status:** ✅ tested on Android, Linux and Windows with the release packages, including the update from 1.0.0 (`docs/testing/v2.0.md`); API budget still to measure. Release notes: `docs/release-notes/v2.0.0.md`. Next: publish the `v2.0.0` draft Release.
 
 ---
 

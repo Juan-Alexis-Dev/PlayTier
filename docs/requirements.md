@@ -1,7 +1,7 @@
-# Music Program — Requirements
+# PlayTier — Requirements
 
-> Working name. Final name and logo pending (author's own design).
-> Last updated: 2026-12-10 (v2.0 scope: FR-16 to FR-23)
+> Called "Music Program" (working name) before v1.0; the final name is PlayTier (Q-3).
+> Last updated: 2026-12-13 (v2.0.0: FR-16 to FR-24, FR-15.7)
 
 ## 1. Overview
 
@@ -373,7 +373,7 @@ Layout must be symmetric and responsive.
 | v1.2 *(internal)* | Languages, light mode, new Home (FR-20, FR-15.1, NFR-12) |
 | v1.3 *(internal)* | Smart playlists, Liked Songs as main, smart shuffle (FR-17, FR-8.3, FR-16, FR-19) |
 | v1.4 *(internal)* | Android widget and notification, update check (FR-21, FR-22, FR-23) |
-| v2.0 | Public Release of v1.1–v1.4 |
+| v2.0 | Public Release of v1.1–v1.4, plus four shuffle modes, playlist covers and app background (FR-4.8, FR-24, FR-15.7) |
 
 Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` is published.
 
