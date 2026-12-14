@@ -184,13 +184,39 @@ void main() {
       expect(repository.isSuggestion('spotify:track:S'), isFalse);
     });
 
-    test('without the token it is the normal shuffle (FR-19.4)', () async {
+    test('without the token it is the same mode without suggestions '
+        '(FR-19.4)', () async {
       when(() => suggestions.isAvailable).thenReturn(false);
+      when(() => levels.watchLevels())
+          .thenAnswer((_) => Stream.value({'A': 3}));
 
       await repository.playShuffled(tracks, mode: ShuffleMode.smart);
 
-      expect(writtenRound().length, tracks.length);
+      expect(writtenRound().length, tracks.length + 2, reason: 'by levels');
       verifyNever(() => suggestions.load(any()));
+    });
+
+    test('the simple smart shuffle ignores levels', () async {
+      when(() => levels.watchLevels())
+          .thenAnswer((_) => Stream.value({'A': 3}));
+
+      await repository.playShuffled(tracks, mode: ShuffleMode.smartSimple);
+
+      final round = writtenRound();
+      expect(round.length, tracks.length + 1, reason: '5 once + 1 suggestion');
+      expect(round.where((u) => u == 'spotify:track:A'), hasLength(1));
+      expect(round, contains('spotify:track:S'));
+    });
+
+    test('the smart shuffle by levels repeats by level', () async {
+      when(() => levels.watchLevels())
+          .thenAnswer((_) => Stream.value({'A': 3}));
+
+      await repository.playShuffled(tracks, mode: ShuffleMode.smart);
+
+      final round = writtenRound();
+      expect(round.where((u) => u == 'spotify:track:A'), hasLength(3));
+      expect(round, contains('spotify:track:S'));
     });
   });
 

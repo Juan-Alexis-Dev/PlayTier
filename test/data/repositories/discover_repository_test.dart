@@ -1617,6 +1617,71 @@ void main() {
       expect(creep.artistNames, ['Radiohead']);
     });
 
+    test('the genres\' artists come from the list, not the library', () async {
+      // A big artist of the library with the same genre, not in the list.
+      await db
+          .into(db.artists)
+          .insert(ArtistsCompanion.insert(id: 'jg', name: 'Juan Gabriel'));
+      for (final (i, id) in ['g1', 'g2', 'g3'].indexed) {
+        await db
+            .into(db.tracks)
+            .insert(
+              TracksCompanion.insert(
+                id: id,
+                uri: 'spotify:track:$id',
+                name: id,
+                albumId: 'al',
+                albumName: 'Album',
+                durationMs: 200000,
+                position: 10 + i,
+              ),
+            );
+        await db
+            .into(db.trackArtists)
+            .insert(
+              TrackArtistsCompanion.insert(
+                trackId: id,
+                artistId: 'jg',
+                position: 0,
+              ),
+            );
+      }
+      for (final artist in ['muse', 'jg']) {
+        await db
+            .into(db.artistGenres)
+            .insert(
+              ArtistGenresCompanion.insert(
+                artistId: artist,
+                genre: 'rock',
+                source: GenreSource.musicBrainz,
+              ),
+            );
+      }
+      when(
+        () => musicData.getArtistTopTracks(any(), limit: any(named: 'limit')),
+      ).thenAnswer((_) async => const []);
+      when(() => musicData.getTagTopTracks(any(), limit: any(named: 'limit')))
+          .thenAnswer((_) async => const []);
+      const own = Track(
+        id: 'own',
+        uri: 'spotify:track:own',
+        name: 'Starlight',
+        artistIds: ['muse'],
+        albumId: 'al',
+        albumName: 'Black Holes',
+        duration: Duration(minutes: 4),
+      );
+
+      await repo.similarTo([own]);
+
+      verifyNever(
+        () => musicData.getArtistTopTracks(
+          'Juan Gabriel',
+          limit: any(named: 'limit'),
+        ),
+      );
+    });
+
     test('a list without artists asks for nothing', () async {
       expect(okValue(await repo.similarTo(const [])), isEmpty);
       verifyNever(

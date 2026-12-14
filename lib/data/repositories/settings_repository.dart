@@ -21,6 +21,8 @@ class SettingsRepository {
   static const _onboardingDoneKey = 'onboarding_done';
   static const _lyricsEnabledKey = 'lyrics_enabled';
   static const _levelNotificationKey = 'level_notification';
+  static const _appBackgroundKey = 'app_background';
+  static const _likedCoverKey = 'liked_cover';
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
@@ -191,6 +193,24 @@ class SettingsRepository {
     final value = await _get(_playbackCoverKey);
     return value == null || value.isEmpty ? null : value;
   }
+
+  /// Background image of the app (base64 JPEG), or null for none.
+  Future<String?> getAppBackground() async {
+    final value = await _get(_appBackgroundKey);
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> setAppBackground(String? jpegBase64) =>
+      _set(_appBackgroundKey, jpegBase64 ?? '');
+
+  /// Own cover of the Liked page (base64 JPEG), or null for the default.
+  Future<String?> getLikedCover() async {
+    final value = await _get(_likedCoverKey);
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> setLikedCover(String? jpegBase64) =>
+      _set(_likedCoverKey, jpegBase64 ?? '');
 
   /// Saves an imported cover; null goes back to the default one.
   Future<void> setPlaybackCover(String? jpegBase64) =>

@@ -2280,13 +2280,13 @@ abstract class AppLocalizations {
   /// No description provided for @shuffleSmart.
   ///
   /// In en, this message translates to:
-  /// **'Smart shuffle'**
+  /// **'Smart shuffle by levels'**
   String get shuffleSmart;
 
   /// No description provided for @shuffleSmartDescription.
   ///
   /// In en, this message translates to:
-  /// **'Smart shuffle: by levels, with 1 song like this list every 4'**
+  /// **'Smart shuffle by levels: ★N plays N times, with 1 song like this list every 4'**
   String get shuffleSmartDescription;
 
   /// No description provided for @smartShuffleFeature.
@@ -2390,6 +2390,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Android did not allow notifications. Turn them on in the app settings.'**
   String get levelNotificationDenied;
+
+  /// No description provided for @shuffleSmartSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle'**
+  String get shuffleSmartSimple;
+
+  /// No description provided for @shuffleSmartSimpleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle: every song once, with 1 song like this list every 4'**
+  String get shuffleSmartSimpleDescription;
+
+  /// No description provided for @playlistChangeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get playlistChangeCover;
+
+  /// No description provided for @playlistChangeCoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An image from your device, cropped to a square. It also changes in Spotify.'**
+  String get playlistChangeCoverSubtitle;
+
+  /// No description provided for @playlistCoverNeedsLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify did not allow it. Log out and log in again to let PlayTier change covers.'**
+  String get playlistCoverNeedsLogin;
+
+  /// No description provided for @playlistCoverFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The cover could not be changed. Try again.'**
+  String get playlistCoverFailed;
+
+  /// No description provided for @appBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'App background'**
+  String get appBackground;
+
+  /// No description provided for @appBackgroundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An image from your device behind the screens, softened so text stays readable.'**
+  String get appBackgroundSubtitle;
+
+  /// No description provided for @appBackgroundRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove background'**
+  String get appBackgroundRemove;
+
+  /// No description provided for @appBackgroundChooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a background image'**
+  String get appBackgroundChooseImage;
+
+  /// No description provided for @appBackgroundUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Background updated.'**
+  String get appBackgroundUpdated;
+
+  /// No description provided for @appBackgroundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The background could not be saved.'**
+  String get appBackgroundFailed;
+
+  /// No description provided for @smartShuffleSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding suggestions…'**
+  String get smartShuffleSearching;
+
+  /// No description provided for @discoverSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching… this takes a few seconds.'**
+  String get discoverSearching;
+
+  /// No description provided for @likedChangeCoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.'**
+  String get likedChangeCoverSubtitle;
 }
 
 class _AppLocalizationsDelegate

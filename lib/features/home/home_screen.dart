@@ -49,7 +49,7 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: vm.syncing
+        bottom: vm.syncing || vm.starting != null
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -317,14 +317,17 @@ class _MainCards extends StatelessWidget {
           Expanded(
             child: PlaylistCard(
               large: true,
-              artwork: ColoredBox(
-                color: colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.favorite,
-                  size: 64,
-                  color: colorScheme.onPrimaryContainer,
+              artwork: switch (vm.likedCover) {
+                final image? => Image(image: image, fit: BoxFit.cover),
+                null => ColoredBox(
+                  color: colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.favorite,
+                    size: 64,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
                 ),
-              ),
+              },
               title: l10n.homeLiked,
               subtitle: l10n.homeLikedSubtitle(vm.likedCount),
               onTap: () => context.go(AppRoutes.liked),
@@ -351,9 +354,9 @@ class _QuickActions extends StatelessWidget {
       return FilledButton.tonalIcon(
         onPressed: vm.canShuffleMain
             ? () async {
-                // Without the token: explained first, then the normal
-                // shuffle plays (FR-19.4).
-                if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+                // Without the token: explained first, then the same
+                // mode plays without suggestions (FR-19.4).
+                if (mode.isSmart && !vm.canSmartShuffle) {
                   await showMissingApiDialog(
                     context,
                     kind: ApiKind.listenBrainz,
@@ -370,7 +373,11 @@ class _QuickActions extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Icon(icon),
-        label: Text(label),
+        label: Text(
+          vm.starting == mode && mode.isSmart
+              ? l10n.smartShuffleSearching
+              : label,
+        ),
       );
     }
 
@@ -380,6 +387,11 @@ class _QuickActions extends StatelessWidget {
       children: [
         button(ShuffleMode.normal, Icons.shuffle, l10n.shuffleNormal),
         button(ShuffleMode.byLevels, Icons.star, l10n.shuffleByLevels),
+        button(
+          ShuffleMode.smartSimple,
+          Icons.auto_awesome_outlined,
+          l10n.shuffleSmartSimple,
+        ),
         button(ShuffleMode.smart, Icons.auto_awesome, l10n.shuffleSmart),
       ],
     );

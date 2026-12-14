@@ -163,6 +163,7 @@ GoRouter createRouter({
                     settings: context.read(),
                     playback: context.read(),
                     queue: context.read(),
+                    covers: context.read(),
                   )..init(),
                   child: const HomeScreen(),
                 ),
@@ -172,6 +173,7 @@ GoRouter createRouter({
                     path: 'main',
                     builder: (context, state) => ChangeNotifierProvider(
                       create: (context) => PlaylistViewModel(
+                        covers: context.read(),
                         library: context.read(),
                         levels: context.read(),
                         playback: context.read(),
@@ -186,6 +188,7 @@ GoRouter createRouter({
                     builder: (context, state) => ChangeNotifierProvider(
                       create: (context) => PlaylistViewModel(
                         isLiked: true,
+                        covers: context.read(),
                         library: context.read(),
                         levels: context.read(),
                         playback: context.read(),
@@ -200,6 +203,7 @@ GoRouter createRouter({
                     builder: (context, state) => ChangeNotifierProvider(
                       create: (context) => PlaylistViewModel(
                         playlistId: state.pathParameters['id'],
+                        covers: context.read(),
                         library: context.read(),
                         levels: context.read(),
                         playback: context.read(),

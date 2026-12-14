@@ -18,6 +18,7 @@ class ActionRow extends StatelessWidget {
     this.onPlay,
     this.onShuffle,
     this.shuffleMode = ShuffleMode.byLevels,
+    this.shuffling = false,
     this.onShuffleModeSelected,
     this.onSort,
     this.onNewSubplaylist,
@@ -29,6 +30,10 @@ class ActionRow extends StatelessWidget {
   final VoidCallback? onPlay;
   final VoidCallback? onShuffle;
   final ShuffleMode shuffleMode;
+
+  /// A Shuffle is starting: a spinner, and "Finding suggestions…" for the
+  /// smart modes, so a slow start does not look like nothing happened.
+  final bool shuffling;
 
   /// A mode chosen in the menu next to Shuffle; null disables the menu.
   final ValueChanged<ShuffleMode>? onShuffleModeSelected;
@@ -43,6 +48,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormal,
         ShuffleMode.byLevels => l10n.shuffleByLevels,
+        ShuffleMode.smartSimple => l10n.shuffleSmartSimple,
         ShuffleMode.smart => l10n.shuffleSmart,
       };
 
@@ -51,6 +57,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormalDescription,
         ShuffleMode.byLevels => l10n.shuffleByLevelsDescription,
+        ShuffleMode.smartSimple => l10n.shuffleSmartSimpleDescription,
         ShuffleMode.smart => l10n.shuffleSmartDescription,
       };
 
@@ -71,8 +78,17 @@ class ActionRow extends StatelessWidget {
           ),
           FilledButton.tonalIcon(
             onPressed: onShuffle,
-            icon: const Icon(Icons.shuffle),
-            label: Text(shuffleLabel(l10n, shuffleMode)),
+            icon: shuffling
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.shuffle),
+            label: Text(
+              shuffling && shuffleMode.isSmart
+                  ? l10n.smartShuffleSearching
+                  : shuffleLabel(l10n, shuffleMode),
+            ),
           ),
           PopupMenuButton<ShuffleMode>(
             tooltip: l10n.shuffleMode,

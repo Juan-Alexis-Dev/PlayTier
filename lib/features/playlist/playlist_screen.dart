@@ -90,7 +90,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: vm.syncing
+        bottom: vm.syncing || vm.changingCover || vm.starting
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -109,6 +109,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 name: vm.name,
                 coverUrl: vm.coverUrl,
                 coverUrls: vm.coverUrls,
+                coverImage: vm.ownCover,
                 label: vm.genre != null
                     ? l10n.playlistKindGenre
                     : vm.artistId != null
@@ -126,6 +127,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     ? null
                     : () => _shuffleWith(context, vm, vm.shuffleMode),
                 shuffleMode: vm.shuffleMode,
+                shuffling: vm.shuffling,
                 onShuffleModeSelected: tracks.isEmpty
                     ? null
                     : (mode) => _shuffleWith(context, vm, mode),
@@ -141,6 +143,9 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     : () => _openFilters(context, vm),
                 onAddMusic: vm.canAddMusic && vm.loaded
                     ? () => _addMusic(context, vm)
+                    : null,
+                onMore: vm.canChangeCover && !vm.changingCover
+                    ? () => _showPlaylistOptions(context, vm)
                     : null,
               ),
             ),
@@ -248,6 +253,48 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
+    }
+  }
+
+  /// Options of the playlist itself: change its cover in Spotify.
+  Future<void> _showPlaylistOptions(
+    BuildContext context,
+    PlaylistViewModel vm,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    // true: change it; false: back to the default (Liked page only).
+    final change = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(l10n.playlistChangeCover),
+              subtitle: Text(
+                vm.isLiked
+                    ? l10n.likedChangeCoverSubtitle
+                    : l10n.playlistChangeCoverSubtitle,
+              ),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            if (vm.ownCover != null)
+              ListTile(
+                leading: const Icon(Icons.hide_image_outlined),
+                title: Text(l10n.coverUseDefault),
+                onTap: () => Navigator.pop(context, false),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (change == null || !context.mounted) return;
+    final message = change ? await vm.changeCover() : await vm.removeOwnCover();
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -361,7 +408,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     PlaylistViewModel vm,
     ShuffleMode mode,
   ) async {
-    if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+    if (mode.isSmart && !vm.canSmartShuffle) {
       await showMissingApiDialog(
         context,
         kind: ApiKind.listenBrainz,

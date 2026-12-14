@@ -6,7 +6,8 @@ import '../../../l10n/l10n.dart';
 
 /// Cover, name and "N tracks · duration". Side by side on wide screens,
 /// stacked and centered on narrow ones. With [coverUrls] the cover is a
-/// mosaic (genre and artist playlists).
+/// mosaic (genre and artist playlists); [coverImage] (the Liked page's own
+/// cover) wins over both.
 class PlaylistHeader extends StatelessWidget {
   const PlaylistHeader({
     super.key,
@@ -15,6 +16,7 @@ class PlaylistHeader extends StatelessWidget {
     required this.totalDuration,
     this.coverUrl,
     this.coverUrls = const [],
+    this.coverImage,
     this.label,
   });
 
@@ -23,6 +25,7 @@ class PlaylistHeader extends StatelessWidget {
   final Duration totalDuration;
   final String? coverUrl;
   final List<String> coverUrls;
+  final ImageProvider? coverImage;
 
   /// Small text above the name ("Genre", "Artist"); "Playlist" when null.
   final String? label;
@@ -46,7 +49,18 @@ class PlaylistHeader extends StatelessWidget {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 600;
         final size = wide ? 192.0 : 160.0;
-        final cover = coverUrls.isNotEmpty
+        final image = coverImage;
+        final cover = image != null
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image(
+                  image: image,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                ),
+              )
+            : coverUrls.isNotEmpty
             ? CoverMosaic(coverUrls, size: size)
             : CoverImage(coverUrl, size: size, borderRadius: 8);
         final texts = Column(

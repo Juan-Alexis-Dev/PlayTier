@@ -20,6 +20,9 @@ import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../../l10n/app_text.dart';
 import '../../shared/smart_shuffle_notice.dart';
+import '../../data/repositories/playlist_cover_repository.dart';
+
+import 'package:flutter/painting.dart';
 
 /// State of Home (screen 1): the "Continue" card, Main and Liked cards,
 /// quick Shuffle actions, a summary of the main playlist and "Your
@@ -37,6 +40,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._settings,
     required this._playback,
     required this._queue,
+    this._covers,
   });
 
   final LibraryRepository _library;
@@ -46,6 +50,9 @@ class HomeViewModel extends ChangeNotifier {
   final SettingsRepository _settings;
   final PlaybackRepository _playback;
   final PlayQueueRepository _queue;
+
+  /// Playlist covers changed in the app: the cards reload.
+  final PlaylistCoverRepository? _covers;
 
   /// Genres and artists in the summary.
   static const topCount = 5;
@@ -58,10 +65,12 @@ class HomeViewModel extends ChangeNotifier {
   StreamSubscription<List<VirtualPlaylist>>? _genresSub;
   StreamSubscription<List<VirtualPlaylist>>? _artistsSub;
   StreamSubscription<PlayQueue>? _queueSub;
+  StreamSubscription<CoverChange>? _coversSub;
   bool _disposed = false;
 
   String _mainName = AppText.current.settingsMainPlaylist;
   String? _mainCoverUrl;
+  ImageProvider? _likedCover;
   int _trackCount = 0;
   int _likedCount = 0;
   List<PlaylistSummary> _playlistsList = const [];
@@ -78,6 +87,9 @@ class HomeViewModel extends ChangeNotifier {
 
   String get mainName => _mainName;
   String? get mainCoverUrl => _mainCoverUrl;
+
+  /// The Liked page's own cover; null shows the heart.
+  ImageProvider? get likedCover => _likedCover;
   int get trackCount => _trackCount;
   int get likedCount => _likedCount;
   List<PlaylistSummary> get playlists => _playlistsList;
@@ -149,6 +161,15 @@ class HomeViewModel extends ChangeNotifier {
       _topArtists = artists.take(topCount).toList();
       _notify();
     });
+    _coversSub = _covers?.changes.listen((change) {
+      if (change.playlistId == PlaylistCoverRepository.likedPageId) {
+        unawaited(_loadLikedCover());
+        return;
+      }
+      unawaited(_loadMainInfo());
+      unawaited(loadPlaylists());
+    });
+    await _loadLikedCover();
     _playQueue = _queue.current;
     _queueSub = _queue.watch().listen((queue) {
       _playQueue = queue;
@@ -229,9 +250,7 @@ class HomeViewModel extends ChangeNotifier {
     _starting = null;
     _notify();
     return switch (result) {
-      Ok() when mode == ShuffleMode.smart => smartShuffleNotice(
-        _playback.lastSuggestions,
-      ),
+      Ok() when mode.isSmart => smartShuffleNotice(_playback.lastSuggestions),
       Ok() => null,
       Error(:final error) => playbackErrorMessage(error),
     };
@@ -252,6 +271,14 @@ class HomeViewModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  Future<void> _loadLikedCover() async {
+    final covers = _covers;
+    if (covers == null) return;
+    final bytes = await covers.likedCover();
+    _likedCover = bytes == null ? null : MemoryImage(bytes);
+    _notify();
+  }
+
   Future<void> _loadMainInfo() async {
     final info = await _library.getMainPlaylistInfo();
     _mainName = info.name ?? _mainName;
@@ -269,6 +296,7 @@ class HomeViewModel extends ChangeNotifier {
     _genresSub?.cancel();
     _artistsSub?.cancel();
     _queueSub?.cancel();
+    _coversSub?.cancel();
     _disposed = true;
     super.dispose();
   }

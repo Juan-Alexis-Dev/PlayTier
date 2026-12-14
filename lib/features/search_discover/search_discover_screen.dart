@@ -6,6 +6,8 @@ import 'widgets/discover_section.dart';
 import 'widgets/search_panel.dart';
 import '../../l10n/l10n.dart';
 
+import 'package:provider/provider.dart';
+
 /// Search & Discover tab: Spotify search with an "Add" button per result
 /// (FR-9) and, while the search bar is empty, the Discover cards (FR-10).
 ///
@@ -16,8 +18,18 @@ class SearchDiscoverScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A Discover mode takes a few seconds: a bar under the title too.
+    final discovering = context.watch<DiscoverViewModel?>()?.busy ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.searchDiscoverTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.searchDiscoverTitle),
+        bottom: discovering
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              )
+            : null,
+      ),
       body: const SearchPanel(idle: DiscoverSection()),
     );
   }

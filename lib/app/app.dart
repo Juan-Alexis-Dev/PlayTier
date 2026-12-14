@@ -13,6 +13,8 @@ import '../l10n/app_text.dart';
 import '../domain/models/app_theme_mode.dart';
 import '../data/repositories/level_widget_repository.dart';
 import '../data/services/widget/level_widget_service.dart';
+import '../features/settings/app_background_view_model.dart';
+import '../shared/widgets/app_background.dart';
 
 /// Root widget. Expects the providers from `dependencies.dart` above it.
 class App extends StatefulWidget {
@@ -83,7 +85,12 @@ class _AppState extends State<App> {
       builder: (context, child) {
         AppText.use(context.l10n);
         _paintWidget(context);
-        return child ?? const SizedBox.shrink();
+        final page = child ?? const SizedBox.shrink();
+        // Image chosen in Settings, behind every screen.
+        final background = context.watch<AppBackgroundViewModel?>()?.image;
+        return background == null
+            ? page
+            : AppBackground(image: background, child: page);
       },
       routerConfig: _router,
     );

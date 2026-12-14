@@ -17,15 +17,15 @@ typedef SuggestionsLoad = ({
 /// one Discover search seeded with its artists and genres
 /// (`DiscoverRepository.similarTo`), minus "Not interested" tracks.
 ///
-/// API limits: a new search runs at most once per [cooldown]. The
-/// results of each list are kept for [reuseFor], so shuffling the same
-/// list again costs nothing.
+/// Every start searches again, with new random seeds from the list, so
+/// nothing found for another list is reused. API limit: a new search runs
+/// at most once per [cooldown]; within it, the same list reuses what its
+/// last search found and another list waits.
 class ShuffleSuggestionsRepository {
   ShuffleSuggestionsRepository({
     required this._discover,
     required this._settings,
     this.cooldown = const Duration(seconds: 60),
-    this.reuseFor = const Duration(minutes: 30),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -36,11 +36,10 @@ class ShuffleSuggestionsRepository {
   /// Time between two new searches (FR-10.10).
   final Duration cooldown;
 
-  /// How long the suggestions of one list are reused.
-  final Duration reuseFor;
-
   DateTime? _lastRun;
-  final Map<int, ({DateTime at, List<SearchResult> results})> _byList = {};
+
+  /// The list of the last search and what it found.
+  ({int list, List<SearchResult> results})? _last;
 
   /// Discover needs the ListenBrainz token (FR-19.4).
   bool get isAvailable => _discover.isAvailable;
@@ -49,13 +48,13 @@ class ShuffleSuggestionsRepository {
   Future<SuggestionsLoad> load(List<Track> tracks) async {
     final now = _clock();
     final key = Object.hashAllUnordered(tracks.map((t) => t.id));
-    _byList.removeWhere((_, v) => now.difference(v.at) >= reuseFor);
-
-    final kept = _byList[key];
-    if (kept != null) return _withoutDismissed(kept.results);
 
     final last = _lastRun;
     if (last != null && now.difference(last) < cooldown) {
+      final previous = _last;
+      if (previous != null && previous.list == key) {
+        return _withoutDismissed(previous.results);
+      }
       return (
         suggestions: const <SearchResult>[],
         wait: cooldown - now.difference(last),
@@ -64,9 +63,10 @@ class ShuffleSuggestionsRepository {
     }
 
     _lastRun = now;
+    _last = null;
     switch (await _discover.similarTo(tracks)) {
       case Ok(:final value):
-        _byList[key] = (at: now, results: value);
+        _last = (list: key, results: value);
         return _withoutDismissed(value);
       case Error(:final error):
         return (suggestions: const <SearchResult>[], wait: null, error: error);

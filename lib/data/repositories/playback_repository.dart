@@ -61,7 +61,7 @@ class PlaybackRepository {
   /// Told what PlayTier starts, so the Queue sheet can show it (FR-18).
   final PlayQueueRepository? _playQueue;
 
-  /// Discover suggestions for [ShuffleMode.smart] (FR-19).
+  /// Discover suggestions for the smart modes (FR-19).
   final ShuffleSuggestionsRepository? _suggestions;
 
   /// How long to wait for the expected first track before starting the
@@ -238,13 +238,14 @@ class PlaybackRepository {
       if (tracks.isEmpty) return const Result.ok(null);
 
       try {
-        // Without the ListenBrainz token the normal shuffle is used
-        // (FR-19.4; the View has already shown the missing-key dialog).
-        _shuffleMode = mode == ShuffleMode.smart && !canSmartShuffle
-            ? ShuffleMode.normal
+        // Without the ListenBrainz token the same mode plays without
+        // suggestions (FR-19.4; the View has already shown the
+        // missing-key dialog).
+        _shuffleMode = mode.isSmart && !canSmartShuffle
+            ? mode.withoutSuggestions
             : mode;
         _lastSuggestions = null;
-        if (_shuffleMode == ShuffleMode.smart) {
+        if (_shuffleMode.isSmart) {
           _suggestionPool = await _loadSuggestions(tracks);
           if (isStale()) return const Result.ok(null);
         }
@@ -537,7 +538,7 @@ class PlaybackRepository {
     List<Track> tracks, {
     String? avoidFirst,
   }) async {
-    final levels = _shuffleMode == ShuffleMode.normal
+    final levels = !_shuffleMode.usesLevels
         ? const <String, int>{}
         : await _levels.watchLevels().first;
     final round = WeightedShuffle.generate(
@@ -546,7 +547,7 @@ class PlaybackRepository {
       avoidFirst: avoidFirst,
       random: _random,
     );
-    if (_shuffleMode != ShuffleMode.smart || _suggestionPool.isEmpty) {
+    if (!_shuffleMode.isSmart || _suggestionPool.isEmpty) {
       return round;
     }
     final mixed = SmartShuffle.mix(round, [

@@ -98,7 +98,8 @@ From v1.3 the file is `"version": 2`: a smart playlist (FR-17.6) adds `"smart": 
 - FR-4.8 **Shuffle modes** (v1.1), chosen from the Shuffle button:
   - **Normal:** every track once per round, whatever its level.
   - **By levels:** FR-4.2 to FR-4.6 (the v1.0 behavior).
-  - **Smart:** by levels plus suggested tracks (FR-19).
+  - **Smart:** every track once, plus suggested tracks (FR-19).
+  - **Smart by levels:** by levels, plus suggested tracks (FR-19).
   The last mode used is remembered. All modes use the same API budget as a weighted round (NFR-3).
 
 ### FR-5 Filters & sorting
@@ -197,6 +198,7 @@ From v1.3 the file is `"version": 2`: a smart playlist (FR-17.6) adds `"smart": 
 - FR-15.4 The user can **import** a palette from a JSON file and **export** any palette to share it.
 - FR-15.5 Imported palettes are validated (valid hex colors, required fields, minimum text contrast in both modes) before being applied; invalid files show an error.
 - FR-15.6 Palette selection applies immediately and persists across launches.
+- FR-15.7 **App background:** an image from the device (JPEG or PNG) behind every screen, under a layer of the palette's surface color so text stays readable in both modes. Kept only on this device (resized to at most 1600 px); can be removed.
 
 Palette file format (draft):
 
@@ -239,10 +241,10 @@ Palette file format (draft):
 - FR-18.6 Optional setting **"Sync queue with Spotify"** (off by default): reads Spotify's real queue on each track change and when the app opens, to also show tracks queued from the Spotify app (1 call per track change). Requires the Web API queue endpoint to be available in Development Mode (checked before building it).
 
 ### FR-19 Smart shuffle (v1.3)
-- FR-19.1 Third shuffle mode (FR-4.8): a round by levels mixed with tracks **like the list on screen** (filters included), about **1 suggestion per 4 tracks**, never tracks already in the main playlist.
-- FR-19.2 Each smart shuffle of a list makes **one** Discover search seeded with that list: new tracks of its most frequent artists (FR-10.1) and genres (FR-10.2), about half each (≤ 40 searches; cached matches are free). The results of a list are reused for 30 minutes; a search for another list waits for a **60 s cooldown**, and meanwhile the round has no suggestions and says how long to wait. Never one search per round.
+- FR-19.1 Two shuffle modes (FR-4.8), **Smart** (every track once) and **Smart by levels**: a round of that kind mixed with tracks **like the list on screen** (filters included), about **1 suggestion per 4 tracks**, never tracks already in the main playlist.
+- FR-19.2 Each smart shuffle of a list makes **one** Discover search seeded with that list: new tracks of its most frequent artists (FR-10.1) and genres (FR-10.2), about half each (≤ 40 searches; cached matches are free). Every start searches again (no reuse between lists); artists and genres, and the artists of those genres, come only from that list, never from the rest of the library. Searches are at least **60 s** apart: within that time the same list reuses its last search, and another list gets no suggestions and says how long to wait. Never one search per round. While it searches, the Shuffle button says "Finding suggestions…".
 - FR-19.3 Suggested tracks are marked in the queue and in Now Playing, with **Save to main playlist** (FR-2.6) and **Not interested** (kept in a local list; never suggested again).
-- FR-19.4 Without a ListenBrainz token, the missing-key dialog is shown and the normal shuffle is used.
+- FR-19.4 Without a ListenBrainz token, the missing-key dialog is shown and the same mode plays without suggestions (Smart → Normal, Smart by levels → By levels).
 
 ### FR-20 Languages (v1.2)
 - FR-20.1 The app is available in **English and Spanish**. Settings has a language selector: **System** (default), **Español**, **English**; the choice persists.
@@ -261,6 +263,10 @@ Palette file format (draft):
 ### FR-23 Update check (v1.4)
 - FR-23.1 At most once a day the app reads the latest GitHub Release of the repository. If its version is newer than the installed one, Settings and About show a notice with a link to the Release.
 - FR-23.2 Can be turned off in Settings. No Spotify calls.
+
+### FR-24 Playlist covers
+- FR-24.1 From **More options** in a playlist, **Change cover** uploads an image from the device (JPEG or PNG, cropped to a square) as the cover in Spotify. Offered for the main playlist, permanent subplaylists and the user's own playlists; not for genre/artist playlists or Liked Songs. The **Liked** page (levels 2–5) also gets a cover, kept only on this device (it is not a Spotify playlist), with **Use default cover** to go back. Spotify only lets the owner do it (`ugc-image-upload`).
+- FR-24.2 The new cover shows in the playlist and in Home without a manual refresh (up to 3 extra calls to read the new cover URL).
 
 ## 5. Screens and navigation
 
@@ -306,7 +312,7 @@ Layout must be symmetric and responsive.
   | Open the app, Liked Songs as main | 1 (FR-16.3) |
   | Smart playlists after a sync | 1 per 100 new matching tracks, per playlist (FR-17.2) |
   | Queue view | 0; with "Sync queue with Spotify" on, 1 per track change (FR-18.6) |
-  | Smart shuffle | Same as a weighted round, plus one Discover search per list when it starts (≤ 40 searches; reused 30 min, 60 s between searches, FR-19.2) |
+  | Smart shuffles (both) | Same as a weighted round, plus one Discover search per list when it starts (≤ 40 searches; 60 s between searches, FR-19.2) |
   | Widget, notification, update check | 0 |
 
 - NFR-4 Core logic (filters, sort, weighted shuffle, name generator, LRC parser, palette validation, levels file codec) is pure Dart and covered by unit tests.
@@ -421,3 +427,5 @@ Internal versions get a git tag (`v1.x.0`) but no GitHub Release; only `v2.0.0` 
 | 2026-12-13 | Android widget (FR-21) with `home_widget` and a classic `AppWidgetProvider` (RemoteViews), not Jetpack Glance: one small layout does not need Compose. `LevelWidgetRepository` follows the player state the app already receives and the levels in the database, and writes to the widget only when what it shows changes (stars, text, colors); `updatePeriodMillis` is 0. The theme's colors come from `MaterialApp.builder`; the rounded background takes them from Android 12. |
 | 2026-12-13 | The widget copies Home's "Now playing" card. The cover is the file the app already cached for Home (`CoverCache`), so the widget does not download anything; the gradient is a small bitmap drawn by the provider, clipped to the rounded corners from Android 12. On Android, the App Remote gives `spotify:image:<id>` instead of a URL; it is turned into `https://i.scdn.co/image/<id>`, which also gives Home, the mini-player and Now Playing their cover on Android. |
 | 2026-12-13 | Level notification (FR-22) written in Kotlin with the platform `Notification` API and a method channel, not `flutter_local_notifications`: it needs a custom layout like the widget's, and its buttons must reach the running app, not a background isolate (the level is saved by the app's own database connection, so every stream updates). Stars are text (★/☆) in the system's notification text style, readable on light and dark shades. It is off by default because Android 13+ asks for permission. |
+| 2026-12-13 | Four shuffle modes (FR-4.8): the smart shuffle also comes without levels. `smart` keeps its saved name and means "smart by levels"; the new mode is `smartSimple`. The app background (FR-15.7) is stored as a resized base64 JPEG in the settings table, like the playback cover, so it needs no new package or file paths; Scaffolds become transparent and the image sits under the surface color at 82 %. Playlist covers (FR-24) reuse `CoverEncoder` and the upload of the playback cover; the encoder now applies the EXIF rotation of phone photos. |
+| 2026-12-13 | Smart shuffle suggestions came from big library artists barely in the list: the genres' artists were taken from the whole main playlist. They now come from the list only, and the 30-minute reuse per list is gone (only within the 60 s cooldown). The Spotify match cache stays: it only maps a song name to its Spotify track and never adds artists. Slow starts (smart shuffle, Discover modes) show a progress bar under the title and a text in the button or card. |

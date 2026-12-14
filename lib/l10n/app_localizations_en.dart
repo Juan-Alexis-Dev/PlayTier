@@ -1366,11 +1366,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get likedSongsSubtitle => 'Your saved songs in Spotify';
 
   @override
-  String get shuffleSmart => 'Smart shuffle';
+  String get shuffleSmart => 'Smart shuffle by levels';
 
   @override
   String get shuffleSmartDescription =>
-      'Smart shuffle: by levels, with 1 song like this list every 4';
+      'Smart shuffle by levels: ★N plays N times, with 1 song like this list every 4';
 
   @override
   String get smartShuffleFeature => 'Smart shuffle';
@@ -1429,4 +1429,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get levelNotificationDenied =>
       'Android did not allow notifications. Turn them on in the app settings.';
+
+  @override
+  String get shuffleSmartSimple => 'Smart shuffle';
+
+  @override
+  String get shuffleSmartSimpleDescription =>
+      'Smart shuffle: every song once, with 1 song like this list every 4';
+
+  @override
+  String get playlistChangeCover => 'Change cover';
+
+  @override
+  String get playlistChangeCoverSubtitle =>
+      'An image from your device, cropped to a square. It also changes in Spotify.';
+
+  @override
+  String get playlistCoverNeedsLogin =>
+      'Spotify did not allow it. Log out and log in again to let PlayTier change covers.';
+
+  @override
+  String get playlistCoverFailed =>
+      'The cover could not be changed. Try again.';
+
+  @override
+  String get appBackground => 'App background';
+
+  @override
+  String get appBackgroundSubtitle =>
+      'An image from your device behind the screens, softened so text stays readable.';
+
+  @override
+  String get appBackgroundRemove => 'Remove background';
+
+  @override
+  String get appBackgroundChooseImage => 'Choose a background image';
+
+  @override
+  String get appBackgroundUpdated => 'Background updated.';
+
+  @override
+  String get appBackgroundFailed => 'The background could not be saved.';
+
+  @override
+  String get smartShuffleSearching => 'Finding suggestions…';
+
+  @override
+  String get discoverSearching => 'Searching… this takes a few seconds.';
+
+  @override
+  String get likedChangeCoverSubtitle =>
+      'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.';
 }
