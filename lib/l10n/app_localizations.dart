@@ -2480,6 +2480,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.'**
   String get likedChangeCoverSubtitle;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'PlayTier {version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {version}. Tap to open the release and download it.'**
+  String updateInstalled(String version);
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateCheckSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, looks at the latest release on GitHub.'**
+  String get updateCheckSubtitle;
 }
 
 class _AppLocalizationsDelegate

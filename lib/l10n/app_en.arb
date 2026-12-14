@@ -844,5 +844,23 @@
   "appBackgroundFailed": "The background could not be saved.",
   "smartShuffleSearching": "Finding suggestions…",
   "discoverSearching": "Searching… this takes a few seconds.",
-  "likedChangeCoverSubtitle": "An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist."
+  "likedChangeCoverSubtitle": "An image from your device, cropped to a square. Only in PlayTier: Liked is not a Spotify playlist.",
+  "updateAvailable": "PlayTier {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstalled": "You have {version}. Tap to open the release and download it.",
+  "@updateInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheck": "Check for updates",
+  "updateCheckSubtitle": "Once a day, looks at the latest release on GitHub."
 }

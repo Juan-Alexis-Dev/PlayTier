@@ -23,6 +23,9 @@ class SettingsRepository {
   static const _levelNotificationKey = 'level_notification';
   static const _appBackgroundKey = 'app_background';
   static const _likedCoverKey = 'liked_cover';
+  static const _updateCheckKey = 'update_check';
+  static const _updateCheckedAtKey = 'update_checked_at';
+  static const _updateLatestKey = 'update_latest';
   static const _playbackCoverKey = 'playback_cover';
   static const _playbackCoverUploadedKey = 'playback_cover_uploaded';
   static const _shuffleModeKey = 'shuffle_mode';
@@ -202,6 +205,36 @@ class SettingsRepository {
 
   Future<void> setAppBackground(String? jpegBase64) =>
       _set(_appBackgroundKey, jpegBase64 ?? '');
+
+  /// Update check (FR-23.2). On by default.
+  Future<bool> isUpdateCheckEnabled() async =>
+      await _get(_updateCheckKey) != 'false';
+
+  Future<void> setUpdateCheckEnabled(bool enabled) =>
+      _set(_updateCheckKey, '$enabled');
+
+  /// The last update check: when it ran and the latest release it found
+  /// (null when the repository had none). Null if it never ran.
+  Future<({DateTime at, String? tag, String? url})?>
+  getLastUpdateCheck() async {
+    final at = DateTime.tryParse(await _get(_updateCheckedAtKey) ?? '');
+    if (at == null) return null;
+    final latest = await _get(_updateLatestKey);
+    final (tag, url) = switch (latest?.split('\n')) {
+      [final tag, final url] when tag.isNotEmpty => (tag, url),
+      _ => (null, null),
+    };
+    return (at: at, tag: tag, url: url);
+  }
+
+  Future<void> setLastUpdateCheck({
+    required DateTime at,
+    String? tag,
+    String? url,
+  }) async {
+    await _set(_updateCheckedAtKey, at.toIso8601String());
+    await _set(_updateLatestKey, tag == null ? '' : '$tag\n${url ?? ''}');
+  }
 
   /// Own cover of the Liked page (base64 JPEG), or null for the default.
   Future<String?> getLikedCover() async {
