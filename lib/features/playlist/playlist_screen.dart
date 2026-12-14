@@ -90,7 +90,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: vm.syncing
+        bottom: vm.syncing || vm.changingCover
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -141,6 +141,9 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     : () => _openFilters(context, vm),
                 onAddMusic: vm.canAddMusic && vm.loaded
                     ? () => _addMusic(context, vm)
+                    : null,
+                onMore: vm.canChangeCover && !vm.changingCover
+                    ? () => _showPlaylistOptions(context, vm)
                     : null,
               ),
             ),
@@ -248,6 +251,32 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
+    }
+  }
+
+  /// Options of the playlist itself: change its cover in Spotify.
+  Future<void> _showPlaylistOptions(
+    BuildContext context,
+    PlaylistViewModel vm,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final changeCover = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.image_outlined),
+          title: Text(l10n.playlistChangeCover),
+          subtitle: Text(l10n.playlistChangeCoverSubtitle),
+          onTap: () => Navigator.pop(context, true),
+        ),
+      ),
+    );
+    if (changeCover != true || !context.mounted) return;
+    final message = await vm.changeCover();
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -361,7 +390,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     PlaylistViewModel vm,
     ShuffleMode mode,
   ) async {
-    if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+    if (mode.isSmart && !vm.canSmartShuffle) {
       await showMissingApiDialog(
         context,
         kind: ApiKind.listenBrainz,

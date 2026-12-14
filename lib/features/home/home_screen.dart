@@ -351,9 +351,9 @@ class _QuickActions extends StatelessWidget {
       return FilledButton.tonalIcon(
         onPressed: vm.canShuffleMain
             ? () async {
-                // Without the token: explained first, then the normal
-                // shuffle plays (FR-19.4).
-                if (mode == ShuffleMode.smart && !vm.canSmartShuffle) {
+                // Without the token: explained first, then the same
+                // mode plays without suggestions (FR-19.4).
+                if (mode.isSmart && !vm.canSmartShuffle) {
                   await showMissingApiDialog(
                     context,
                     kind: ApiKind.listenBrainz,
@@ -380,6 +380,11 @@ class _QuickActions extends StatelessWidget {
       children: [
         button(ShuffleMode.normal, Icons.shuffle, l10n.shuffleNormal),
         button(ShuffleMode.byLevels, Icons.star, l10n.shuffleByLevels),
+        button(
+          ShuffleMode.smartSimple,
+          Icons.auto_awesome_outlined,
+          l10n.shuffleSmartSimple,
+        ),
         button(ShuffleMode.smart, Icons.auto_awesome, l10n.shuffleSmart),
       ],
     );

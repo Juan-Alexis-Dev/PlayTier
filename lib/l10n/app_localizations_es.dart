@@ -1381,11 +1381,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get likedSongsSubtitle => 'Las canciones que guardaste en Spotify';
 
   @override
-  String get shuffleSmart => 'Aleatorio inteligente';
+  String get shuffleSmart => 'Aleatorio inteligente por niveles';
 
   @override
   String get shuffleSmartDescription =>
-      'Aleatorio inteligente: por niveles, con 1 canción parecida a esta lista cada 4';
+      'Aleatorio inteligente por niveles: ★N suena N veces, con 1 canción parecida a esta lista cada 4';
 
   @override
   String get smartShuffleFeature => 'El aleatorio inteligente';
@@ -1444,4 +1444,45 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get levelNotificationDenied =>
       'Android no permitió las notificaciones. Actívalas en los ajustes de la app.';
+
+  @override
+  String get shuffleSmartSimple => 'Aleatorio inteligente';
+
+  @override
+  String get shuffleSmartSimpleDescription =>
+      'Aleatorio inteligente: cada canción 1 vez, con 1 parecida a esta lista cada 4';
+
+  @override
+  String get playlistChangeCover => 'Cambiar portada';
+
+  @override
+  String get playlistChangeCoverSubtitle =>
+      'Una imagen de tu dispositivo, recortada en cuadrado. También cambia en Spotify.';
+
+  @override
+  String get playlistCoverNeedsLogin =>
+      'Spotify no lo permitió. Cierra sesión y vuelve a entrar para que PlayTier pueda cambiar portadas.';
+
+  @override
+  String get playlistCoverFailed =>
+      'No se pudo cambiar la portada. Inténtalo de nuevo.';
+
+  @override
+  String get appBackground => 'Fondo de la app';
+
+  @override
+  String get appBackgroundSubtitle =>
+      'Una imagen de tu dispositivo detrás de las pantallas, atenuada para que el texto se lea.';
+
+  @override
+  String get appBackgroundRemove => 'Quitar fondo';
+
+  @override
+  String get appBackgroundChooseImage => 'Elige una imagen de fondo';
+
+  @override
+  String get appBackgroundUpdated => 'Fondo actualizado.';
+
+  @override
+  String get appBackgroundFailed => 'No se pudo guardar el fondo.';
 }

@@ -43,6 +43,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormal,
         ShuffleMode.byLevels => l10n.shuffleByLevels,
+        ShuffleMode.smartSimple => l10n.shuffleSmartSimple,
         ShuffleMode.smart => l10n.shuffleSmart,
       };
 
@@ -51,6 +52,7 @@ class ActionRow extends StatelessWidget {
       switch (mode) {
         ShuffleMode.normal => l10n.shuffleNormalDescription,
         ShuffleMode.byLevels => l10n.shuffleByLevelsDescription,
+        ShuffleMode.smartSimple => l10n.shuffleSmartSimpleDescription,
         ShuffleMode.smart => l10n.shuffleSmartDescription,
       };
 

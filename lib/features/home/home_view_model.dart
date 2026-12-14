@@ -20,6 +20,7 @@ import '../../shared/error_message.dart';
 import '../../shared/playback_error_message.dart';
 import '../../l10n/app_text.dart';
 import '../../shared/smart_shuffle_notice.dart';
+import '../../data/repositories/playlist_cover_repository.dart';
 
 /// State of Home (screen 1): the "Continue" card, Main and Liked cards,
 /// quick Shuffle actions, a summary of the main playlist and "Your
@@ -37,6 +38,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._settings,
     required this._playback,
     required this._queue,
+    this._covers,
   });
 
   final LibraryRepository _library;
@@ -46,6 +48,9 @@ class HomeViewModel extends ChangeNotifier {
   final SettingsRepository _settings;
   final PlaybackRepository _playback;
   final PlayQueueRepository _queue;
+
+  /// Playlist covers changed in the app: the cards reload.
+  final PlaylistCoverRepository? _covers;
 
   /// Genres and artists in the summary.
   static const topCount = 5;
@@ -58,6 +63,7 @@ class HomeViewModel extends ChangeNotifier {
   StreamSubscription<List<VirtualPlaylist>>? _genresSub;
   StreamSubscription<List<VirtualPlaylist>>? _artistsSub;
   StreamSubscription<PlayQueue>? _queueSub;
+  StreamSubscription<CoverChange>? _coversSub;
   bool _disposed = false;
 
   String _mainName = AppText.current.settingsMainPlaylist;
@@ -149,6 +155,10 @@ class HomeViewModel extends ChangeNotifier {
       _topArtists = artists.take(topCount).toList();
       _notify();
     });
+    _coversSub = _covers?.changes.listen((_) {
+      unawaited(_loadMainInfo());
+      unawaited(loadPlaylists());
+    });
     _playQueue = _queue.current;
     _queueSub = _queue.watch().listen((queue) {
       _playQueue = queue;
@@ -229,9 +239,7 @@ class HomeViewModel extends ChangeNotifier {
     _starting = null;
     _notify();
     return switch (result) {
-      Ok() when mode == ShuffleMode.smart => smartShuffleNotice(
-        _playback.lastSuggestions,
-      ),
+      Ok() when mode.isSmart => smartShuffleNotice(_playback.lastSuggestions),
       Ok() => null,
       Error(:final error) => playbackErrorMessage(error),
     };
@@ -269,6 +277,7 @@ class HomeViewModel extends ChangeNotifier {
     _genresSub?.cancel();
     _artistsSub?.cancel();
     _queueSub?.cancel();
+    _coversSub?.cancel();
     _disposed = true;
     super.dispose();
   }

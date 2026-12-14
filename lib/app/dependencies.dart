@@ -52,6 +52,9 @@ import '../data/services/widget/level_widget_service.dart';
 import '../shared/cover_cache.dart';
 import '../data/repositories/level_notification_repository.dart';
 import '../data/services/notification/level_notification_service.dart';
+import '../data/repositories/app_background_repository.dart';
+import '../data/repositories/playlist_cover_repository.dart';
+import '../features/settings/app_background_view_model.dart';
 
 /// Default cover of the playback playlist (JPEG or PNG; replace the file
 /// to change it).
@@ -250,6 +253,15 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     settingsRepository,
     themes: themeRepository,
   );
+  // Playlist covers and app background, from images on the device.
+  final playlistCoverRepository = PlaylistCoverRepository(
+    api: apiService,
+    files: fileService,
+    settings: settingsRepository,
+  );
+  final appBackgroundViewModel = AppBackgroundViewModel(
+    AppBackgroundRepository(settings: settingsRepository, files: fileService),
+  );
   final playerViewModel = PlayerViewModel(
     playback: playbackRepository,
     levels: levelsRepository,
@@ -259,6 +271,7 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
 
   await authRepository.init();
   await settingsViewModel.load();
+  await appBackgroundViewModel.load();
   playerViewModel.init();
 
   return [
@@ -283,9 +296,11 @@ Future<List<SingleChildWidget>> buildProviders(AppConfig config) async {
     Provider.value(value: levelWidgetRepository),
     Provider.value(value: levelNotificationRepository),
     Provider.value(value: playbackCoverRepository),
+    Provider.value(value: playlistCoverRepository),
     Provider.value(value: aboutRepository),
     Provider.value(value: lyricsRepository),
     ChangeNotifierProvider.value(value: settingsViewModel),
     ChangeNotifierProvider.value(value: playerViewModel),
+    ChangeNotifierProvider.value(value: appBackgroundViewModel),
   ];
 }

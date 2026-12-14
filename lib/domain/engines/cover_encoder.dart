@@ -25,10 +25,12 @@ abstract final class CoverEncoder {
     if (format != img.ImageFormat.jpg && format != img.ImageFormat.png) {
       throw const FormatException('The image must be a JPEG or PNG file.');
     }
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) {
+    final read = img.decodeImage(bytes);
+    if (read == null) {
       throw const FormatException('The image could not be read.');
     }
+    // Phone photos are often stored sideways with an EXIF rotation.
+    final decoded = img.bakeOrientation(read);
 
     final side = min(decoded.width, decoded.height);
     var square = img.copyCrop(
